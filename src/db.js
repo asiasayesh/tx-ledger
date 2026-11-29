@@ -4,8 +4,8 @@ import { absorb, adoptOthers, linkOthers, read, rows } from './merge.js'
 const file = '/registry.sqlite3'
 const keep = 7
 const schema = `
-  CREATE TABLE IF NOT EXISTS entities (id INTEGER PRIMARY KEY, name TEXT, kind TEXT);
-  CREATE TABLE IF NOT EXISTS records (id INTEGER PRIMARY KEY, entity_id INTEGER, party TEXT, at INTEGER, opened INTEGER, cancelled INTEGER);
+  CREATE TABLE IF NOT EXISTS entities (id INTEGER PRIMARY KEY, name TEXT, kind TEXT, debt REAL DEFAULT 0);
+  CREATE TABLE IF NOT EXISTS records (id INTEGER PRIMARY KEY, entity_id INTEGER, party TEXT, at INTEGER, opened INTEGER, cancelled INTEGER, side TEXT DEFAULT 'sale');
   CREATE TABLE IF NOT EXISTS items (record_id INTEGER, n INTEGER, description TEXT, qty TEXT, unit REAL, total REAL);
   CREATE TABLE IF NOT EXISTS payments (record_id INTEGER, n INTEGER, amount REAL, at INTEGER, note TEXT);
   CREATE INDEX IF NOT EXISTS items_record ON items (record_id);
@@ -33,17 +33,19 @@ const migrations = [
     'side',
     `ALTER TABLE records ADD COLUMN side TEXT DEFAULT 'sale'`,
   ],
-  [
-    'entities',
-    'role',
-    `ALTER TABLE entities ADD COLUMN role TEXT DEFAULT 'buyer'`,
-  ],
 ]
 
+const wipeAged = `
+  DROP TABLE IF EXISTS payments;
+  DROP TABLE IF EXISTS items;
+  DROP TABLE IF EXISTS records;
+  DROP TABLE IF EXISTS entities;`
+
 const migrate = (db) => {
-  db.exec(schema)
   const cols = (table) =>
     rows(db, `PRAGMA table_info(${table})`).map((c) => c.name)
+  if (cols('entities').includes('role')) db.exec(wipeAged)
+  db.exec(schema)
   migrations
     .filter(([table, col]) => !cols(table).includes(col))
     .map(([, , sql]) => db.transaction((tx) => tx.exec(sql)))

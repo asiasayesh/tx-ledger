@@ -1,7 +1,7 @@
 import { apply, letter, showLogo, values } from '@/brand.js'
 import { controls, dirty, entries, gate, hint, read, recalc } from '@/form.js'
 import { setLang, t, toNum } from '@/i18n.js'
-import { owed } from '@/ledger.js'
+import { net } from '@/ledger.js'
 import * as db from '@/store.js'
 import { lines, paper } from '@/view.js'
 
@@ -172,6 +172,16 @@ const acts = {
   },
   theme: () => setTheme(tone() === 'dark' ? 'light' : 'dark'),
   palette: ({ dataset: { palette } }) => setPalette(palette),
+  sign: (el) => {
+    const box = el.closest('.signbox')
+    box.querySelector('[name=sign]').value = el.value
+    ;[...box.querySelectorAll('[data-act=sign]')].map(
+      (b) => (b.ariaPressed = `${b === el}`),
+    )
+    box
+      .querySelector('[name=debt]')
+      .dispatchEvent(new Event('input', { bubbles: true }))
+  },
   layout: (
     { dataset: { layout } },
     { state },
@@ -200,16 +210,15 @@ const submits = {
   },
   entities: async ({ target }, { state, drop, reload }) => {
     if (!gate(target)) return toast('del', t.need)
-    const role = target.role.value
     await db.sync(
       entries(target, 'entities')
         .filter((e) => e.party)
         .map((e) => ({
           ...e,
-          role,
-          debt: Math.max(0, e.debt - owed(state.list, e.ref)),
+          debt:
+            (e.sign === 'minus' ? -1 : 1) * toNum(e.debt) -
+            net(state.list, e.ref),
         })),
-      role,
     )
     drop('record')
     await reload()
@@ -226,17 +235,14 @@ const submits = {
     letter(target)
     toast('credit', t.saved)
   },
-  born: async ({ target }, { state, drop, reload }) => {
+  born: async ({ target }, { drop, reload }) => {
     if (!gate(target)) return toast('del', t.need)
-    const role = target.role.value
     await db.put({
       name: target.party.value.trim(),
       kind: target.kind.value,
-      debt: Math.max(0, toNum(target.debt.value)),
-      role,
+      debt: (target.sign.value === 'minus' ? -1 : 1) * toNum(target.debt.value),
     })
     drop('record')
-    state.rosterRole = role
     await reload()
     toast('credit', t.saved)
     location.hash = '#/entities'

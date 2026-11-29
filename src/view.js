@@ -1,9 +1,24 @@
 import brand from '@/brand.js'
-import { fields, fit, grids, link as linked, roleOf } from '@/fields.js'
-import { date, digits, lang, num, t, toNum, tr, ts, words } from '@/i18n.js'
-import { balance, owed, tally } from '@/ledger.js'
+import { fields, fit, grids, link as linked } from '@/fields.js'
+import {
+  date,
+  digits,
+  lang,
+  money,
+  num,
+  pole,
+  sense,
+  t,
+  toNum,
+  tr,
+  ts,
+  words,
+} from '@/i18n.js'
+import { balance, effect, net, tally } from '@/ledger.js'
 import { hit, match, terms } from '@/search.js'
 
+const byName = (a, b) =>
+  `${a.name ?? ''}`.localeCompare(`${b.name ?? ''}`, lang())
 const h = (s) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt()};`)
 
@@ -11,11 +26,11 @@ const sn = (id) => digits(String(id).padStart(3, '0'))
 const tag = (r) => (r.cancelled ? ` · ${t.cancelled}` : '')
 const sideOf = (r) => r?.side || 'sale'
 const bits = (...xs) => xs.filter(Boolean).join(' · ')
-const owe = (r) =>
+const owe = (r, n = effect(r)) =>
   !r.cancelled &&
   r.paid > 0 &&
   r.sum > r.paid &&
-  `<small data-owe title="${t.rest}">${num(r.sum - r.paid)}</small>`
+  `<small data-sign="${pole(n)}" title="${sense(n)}">${money(n)}</small>`
 const link = (
   r,
   title,
@@ -128,9 +143,10 @@ export const paper = (r, acts = '', side = sideOf(r)) => `
 
 const dues = (v, keys = Object.keys(v), side = 'sale') =>
   keys
-    .map(
-      (k) =>
-        `<p class="due"><span>${ts(side, k)}</span><output name="${k}" data-owe="${v[k] > 0}"${k === 'paid' ? ' data-tone="credit"' : ''}>${num(v[k])}</output></p>`,
+    .map((k) =>
+      k === 'paid'
+        ? `<p class="due"><span>${ts(side, k)}</span><output name="${k}" data-tone="credit">${num(v[k])}</output></p>`
+        : `<p class="due"><span>${ts(side, k)}</span><output name="${k}" data-sign="${pole(v[k])}" title="${sense(v[k])}">${money(v[k])} <small>${sense(v[k])}</small></output></p>`,
     )
     .join('')
 
@@ -175,8 +191,8 @@ const control = (name, value, extra) =>
 export const opts = (pairs, cur) =>
   pairs
     .map(
-      ([v, l]) =>
-        `<option value="${h(v)}"${`${v}` === `${cur ?? ''}` ? ' selected' : ''}>${h(l)}</option>`,
+      ([v, l, sign]) =>
+        `<option value="${h(v)}"${sign ? ` data-sign="${sign}"` : ''}${`${v}` === `${cur ?? ''}` ? ' selected' : ''}>${h(l)}</option>`,
     )
     .join('')
 const kindOpts = (cur, blank) =>
@@ -187,18 +203,26 @@ const kindOpts = (cur, blank) =>
     ],
     cur,
   )
-export const entityOpts = (entities, kind, side, id) =>
+export const entityOpts = (entities, kind, id, list = []) =>
   opts(
     [
-      ['', t.pick],
+      ['', kind == null ? t.allEntities : t.pick],
       ...entities
-        .filter((x) => fit(x, kind, side))
-        .map((x) => [x.id, x.name || t.need]),
+        .filter((e) => kind == null || fit(e, kind))
+        .toSorted(byName)
+        .map((e) => {
+          const n = (e.debt || 0) + net(list, e.id)
+          return [
+            e.id,
+            `${e.name || t.need} · ${t[e.kind] ?? ''} · ${money(n)}`,
+            pole(n),
+          ]
+        }),
     ],
     id ?? '',
   )
-export const entitySelect = (entities, kind, side, id) =>
-  `<select name="entity" aria-invalid="${kind && !id ? 'true' : 'false'}" aria-label="${ts(side, 'party')}"${kind ? ' required' : ''}>${entityOpts(entities, kind, side, id)}</select>`
+export const entitySelect = (entities, kind, side, id, list) =>
+  `<select name="entity" aria-invalid="${kind && !id ? 'true' : 'false'}" aria-label="${ts(side, 'party')}"${kind ? ' required' : ''}>${entityOpts(entities, kind, id, list)}</select>`
 const tools = (attrs = '') =>
   `<td class="tools"><button type="button" data-act="del" data-tone="del" aria-label="${t.del}"${attrs}>×</button></td>`
 const pick = (name, values, cur, act) =>
@@ -207,24 +231,26 @@ const row = (it = {}) =>
   `<tr><td></td>${['description', 'qty', 'unit', 'total'].map((name) => `<td>${control(name, it[name] || '')}</td>`).join('')}${tools()}</tr>`
 const pay = ({ stamp = Date.now(), note, amount } = {}) =>
   `<tr><td></td><td><input type="hidden" name="stamp" value="${stamp}">${control('note', note)}</td><td>${date(stamp)}</td><td>${control('amount', amount || '')}</td>${tools()}</tr>`
+const signbox = (n, sign = n < 0 ? 'minus' : 'plus') =>
+  `<span class="signbox" data-sign="${pole(n)}"><input type="hidden" name="sign" value="${sign}"><span class="switch"><button type="button" data-act="sign" value="plus" aria-pressed="${sign === 'plus'}" aria-label="${t.theyOwe}" title="${t.theyOwe}">+</button><button type="button" data-act="sign" value="minus" aria-pressed="${sign === 'minus'}" aria-label="${t.weOwe}" title="${t.weOwe}">−</button></span>${control('debt', Math.abs(n))}</span>`
 const ent = (
   e = {},
   list = [],
   n = list.filter((r) => r.entity_id === e.id).length,
-  due = owed(list, e.id),
+  due = (e.debt || 0) + net(list, e.id),
 ) =>
-  `<tr><td>${e.id ? sn(e.id) : ''}</td><td><input type="hidden" name="ref" value="${e.id ?? ''}">${control('party', e.name)}</td><td><select name="kind" ${attr('kind')}>${kindOpts(e.kind || 'person')}</select></td><td>${digits(n)}</td><td>${control('debt', (e.debt || 0) + due, `min="${due}"`)}</td>${tools(n && e.name?.trim() && e.kind !== 'other' ? ' disabled' : '')}</tr>`
+  `<tr><td>${e.id ? sn(e.id) : ''}</td><td><input type="hidden" name="ref" value="${e.id ?? ''}">${control('party', e.name)}</td><td><select name="kind" ${attr('kind')}>${kindOpts(e.kind || 'person')}</select></td><td>${digits(n)}</td><td>${signbox(due)}</td>${tools(n && e.name?.trim() && e.kind !== 'other' ? ' disabled' : '')}</tr>`
 
 export const lines = { items: row, pays: pay, entities: ent }
 
 const party = (
   r,
   entities,
+  list,
   kind = r.kind ?? '',
   side = sideOf(r),
   { free, entity, name } = linked(entities, {
     kind,
-    side,
     entity_id: r.entity_id,
     party: r.party,
   }),
@@ -232,7 +258,7 @@ const party = (
     ? `placeholder="${ts(side, 'partyName')}" aria-invalid="${name ? 'false' : 'true'}" title="${name ? '' : t.need}"${name ? '' : ' required'}`
     : `placeholder="${ts(side, 'partyName')}" disabled`,
 ) =>
-  `<fieldset class="party"><select name="kind" required aria-invalid="${kind ? 'false' : 'true'}" aria-label="${t.kind}">${kindOpts(kind, t.kind)}</select>${free ? '' : entitySelect(entities, kind, side, entity?.id)}${input('party', name, nameAttrs)}</fieldset>`
+  `<fieldset class="party"><select name="kind" required aria-invalid="${kind ? 'false' : 'true'}" aria-label="${t.kind}">${kindOpts(kind, t.kind)}</select>${free ? '' : entitySelect(entities, kind, side, entity?.id, list)}${input('party', name, nameAttrs)}</fieldset>`
 
 const editor = (
   r,
@@ -248,7 +274,7 @@ const editor = (
     <input type="hidden" name="serial" value="${r.id}">
     <input type="hidden" name="fresh" value="${r.fresh ? 1 : ''}">
     ${r.fresh ? '' : `<input type="hidden" name="side" value="${side}">`}
-    ${head(r, sn(r.id), party(r, entities, r.kind ?? '', side), r.fresh ? pick('side', ['sale', 'buy'], side) : '')}
+    ${head(r, sn(r.id), party(r, entities, list, r.kind ?? '', side), r.fresh ? pick('side', ['sale', 'buy'], side) : '')}
     ${grid('items', r.items.map(row).join(''), ts(side, 'items'), side)}
     ${grid('pays', r.payments.map(pay).join(''), ts(side, 'payments'), side)}
     <footer>
@@ -262,26 +288,23 @@ const editor = (
     </footer>
   </form>`
 
-const entry = (role = 'buyer') => `
+const entry = () => `
   <form id="born" class="doc" novalidate>
-    ${pick('role', ['buyer', 'seller'], role)}
     <label><span>${t.kind}</span><select name="kind" ${attr('kind')}>${kindOpts('person')}</select></label>
     <label><span>${t.name}</span>${control('party', '', 'autofocus')}</label>
-    <label><span>${t.owed}</span>${control('debt', 0)}</label>
+    <div class="field"><span>${t.balance}</span>${signbox(0)}</div>
     <nav class="acts"><a class="btn" data-tone="cancel" href="#/entities">${t.cancel}</a><button class="primary">${t.save}</button></nav>
   </form>`
 
-const team = (entities, list, role = 'buyer') => `
+const team = (entities, list) => `
   <form id="entities" class="doc" novalidate>
-    ${pick('role', ['buyer', 'seller'], role)}
     ${grid(
       'entities',
       entities
-        .filter((e) => roleOf(e) === role)
+        .toSorted(byName)
         .map((e) => ent(e, list))
         .join(''),
       t.entities,
-      role === 'seller' ? 'buy' : 'sale',
     )}
     <nav class="acts"><button type="button" data-act="revert" data-tone="cancel">${t.cancel}</button><button class="primary">${t.save}</button></nav>
   </form>`
@@ -311,14 +334,14 @@ const stack = (rows) =>
   `<p class="hint">${t.none}</p>`
 
 const shown = [
-  [(s) => s.roster, (s) => team(s.entities, s.list, s.rosterRole)],
+  [(s) => s.roster, (s) => team(s.entities, s.list)],
   [(s) => s.cur, (s) => doc(s.cur, s.list)],
   [(s) => s.span, (s) => stack(s.span)],
   [() => true, (s) => empty(s.list, s.layout ?? 'cards')],
 ]
 const opened = [
   [(s) => s.edit, (s) => editor(s.edit, s.list, s.entities)],
-  [(s) => s.born, (s) => entry(s.rosterRole)],
+  [(s) => s.born, () => entry()],
   [() => true, () => ''],
 ]
 const take = (rows, s) => rows.find(([on]) => on(s))[1](s)

@@ -1,5 +1,5 @@
 import { fields, link } from '@/fields.js'
-import { ascii, grouped, num, t, toNum } from '@/i18n.js'
+import { ascii, grouped, money, num, pole, sense, t, toNum } from '@/i18n.js'
 import { balance } from '@/ledger.js'
 import { entityOpts, entitySelect } from '@/view.js'
 
@@ -40,7 +40,6 @@ const sideOf = (form) => form.side?.value || 'sale'
 const tied = (form, entities) =>
   link(entities, {
     kind: form.kind.value,
-    side: sideOf(form),
     entity_id: toNum(form.entity?.value),
     party: form.party.value,
   })
@@ -70,8 +69,22 @@ const auto = (
 const sumOf = (form, k, name) =>
   rows(form, k).reduce((s, tr) => s + toNum(cell(tr, name).value), 0)
 const put = (out, v) => {
-  out.value = num(v)
-  out.dataset.owe = v > 0
+  if (['sum', 'paid'].includes(out.name)) {
+    out.value = num(v)
+    return
+  }
+  const cap = document.createElement('small')
+  cap.textContent = sense(v)
+  out.dataset.sign = pole(v)
+  out.title = cap.textContent
+  out.replaceChildren(document.createTextNode(`${money(v)} `), cap)
+}
+const paintSign = (box) => {
+  if (!box) return
+  const sign = box.querySelector('[name=sign]').value
+  const n =
+    (sign === 'minus' ? -1 : 1) * toNum(box.querySelector('[name=debt]').value)
+  box.dataset.sign = pole(n)
 }
 const cap = (form, sum, paid) =>
   rows(form, 'pays')
@@ -90,7 +103,11 @@ export const recalc = (
     sum,
     ...balance(
       list,
-      { id: toNum(form.serial.value), entity_id: hit.entity?.id ?? null },
+      {
+        id: toNum(form.serial.value),
+        entity_id: hit.entity?.id ?? null,
+        side: sideOf(form),
+      },
       sum,
       paid,
       hit.entity?.debt,
@@ -122,13 +139,13 @@ export const gate = (root) => {
 const relax = (el) =>
   ['editor', 'entities', 'born'].includes(el.form?.id) && hint(el)
 
-const slot = (form, entities, kind, side, id) => {
+const slot = (form, state, kind, side, id) => {
   if (!form.entity)
     return form.kind.insertAdjacentHTML(
       'afterend',
-      entitySelect(entities, kind, side, id),
+      entitySelect(state.entities, kind, side, id, state.list),
     )
-  form.entity.innerHTML = entityOpts(entities, kind, side, id)
+  form.entity.innerHTML = entityOpts(state.entities, kind, id, state.list)
   form.entity.required = !!kind
 }
 
@@ -140,7 +157,7 @@ const tune = (
   hit = tied(form, state.entities),
 ) => {
   if (hit.free) form.entity?.remove()
-  if (!hit.free) slot(form, state.entities, kind, side, hit.entity?.id ?? '')
+  if (!hit.free) slot(form, state, kind, side, hit.entity?.id ?? '')
   form.party.disabled = !hit.free
   if (!hit.free) form.party.value = hit.name
   form.party.required = hit.free
@@ -186,7 +203,7 @@ export const beforeDigits = (e) =>
 export const typed = (e, state) => {
   mask(e.target)
   if (e.target.form?.id === 'editor') edit(e, state)
+  if (e.target.name === 'debt') paintSign(e.target.closest('.signbox'))
   relax(e.target)
-  if (e.target.name === 'role') return
   dirty(e.target.form)
 }

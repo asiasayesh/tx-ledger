@@ -36,7 +36,7 @@
   --shadow: 0 1px 2px light-dark(oklch(0% 0 0 / 5%), oklch(0% 0 0 / 40%));
   --r: 8px;
   --r-sm: 6px;
-  --h: 36px;
+  --h: 34px;
   color-scheme: light dark;
   accent-color: var(--accent);
   font:
@@ -131,6 +131,15 @@
 [data-tone="credit"] {
   --tone: var(--credit);
 }
+[data-sign="plus"] {
+  color: light-dark(oklch(44% 0.14 155), oklch(78% 0.14 155));
+}
+[data-sign="minus"] {
+  color: light-dark(oklch(50% 0.19 25), oklch(76% 0.15 25));
+}
+[data-sign="zero"] {
+  color: var(--muted);
+}
 [data-tone="out"] {
   --tone: var(--out);
 }
@@ -157,12 +166,12 @@ body {
   gap: 14px;
   height: 100dvh;
   padding: 14px;
-  background: var(--bg);
 }
 
 :focus-visible {
   outline: none;
   outline-offset: 2px;
+  background: var(--surface);
 }
 
 input,
@@ -177,7 +186,7 @@ button,
   padding: 2px 0px;
 }
 :is(input, select) {
-  height: var(--h);
+  height: max-content;
   padding-inline: 10px;
   min-width: 0;
   background: var(--bg);
@@ -449,9 +458,7 @@ main {
   grid-template-columns: 1fr 1fr;
   gap: 8px;
   padding: 12px;
-  & [type="search"],
-  & fieldset,
-  & .days {
+  & :is([type="search"], fieldset, .days, select) {
     grid-column: 1 / -1;
   }
   & .days {
@@ -485,12 +492,14 @@ main {
 .switch {
   display: flex;
   gap: 3px;
-  padding: 3px;
+  /* padding: 3px; */
   border: 1px solid var(--seg-line);
   border-radius: var(--r);
   background: var(--seg);
   & label {
     flex: 1;
+    height: max-content;
+    align-self: center;
     text-align: center;
     line-height: 34px;
     border-radius: var(--r-sm);
@@ -626,8 +635,7 @@ main {
       color: var(--tone-ink);
       font-weight: 800;
     }
-    & [data-owe] {
-      color: light-dark(oklch(52% 0.2 25), oklch(74% 0.16 25));
+    & [data-sign] {
       font-weight: 700;
       font-size: 0.78em;
     }
@@ -932,18 +940,25 @@ dialog {
     align-content: start;
     align-items: end;
     width: min(100%, 36rem);
-    grid-template-columns: max-content minmax(0, 1fr) max-content;
-    & :is(.switch, .acts) {
+    grid-template-columns: max-content minmax(0, 1fr);
+    & > .acts {
       grid-column: 1 / -1;
     }
-    & label {
+    & :is(label, .field) {
       display: grid;
       gap: 6px;
-      & span {
+      & > span:not(.signbox) {
         color: var(--seg-line);
         font-size: 0.85em;
         font-weight: 600;
       }
+    }
+    & .field {
+      grid-column: 1 / -1;
+    }
+    & .signbox {
+      grid-template-columns: max-content minmax(0, 1fr);
+      gap: 8px;
     }
     & label:has([name="party"]) {
       min-width: 0;
@@ -954,10 +969,6 @@ dialog {
     & select[name="kind"] {
       width: max-content;
       min-width: max-content;
-      field-sizing: content;
-    }
-    & input[name="debt"] {
-      min-width: 16rem;
       field-sizing: content;
     }
   }

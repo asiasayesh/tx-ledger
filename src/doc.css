@@ -108,34 +108,6 @@
   & tbody {
     counter-reset: row;
   }
-  & select {
-    &::picker(select) {
-      appearance: base-select;
-      align-items: center;
-    }
-    &::picker(select) {
-      border: 1px solid var(--edge);
-      border-radius: var(--r-sm);
-      background: var(--surface);
-      color: var(--ink);
-      padding: 4px;
-      box-shadow: var(--shadow);
-    }
-    &::picker-icon {
-      color: var(--muted);
-    }
-    & option {
-      padding: 8px 12px;
-      border-radius: 8px;
-      &:is(:hover, :focus) {
-        background: var(--bg);
-      }
-      &:checked {
-        background: var(--accent-soft);
-        font-weight: 700;
-      }
-    }
-  }
   & caption {
     padding-block-end: 6px;
     text-align: start;
@@ -225,7 +197,10 @@
     }
     & :is(th, td):nth-child(2) {
       width: 100%;
-      min-width: 0;
+      min-width: 4.5rem;
+      & input {
+        width: 100%;
+      }
     }
     & :is(th, td):nth-child(3),
     & :is(th, td):nth-child(4) {
@@ -238,8 +213,7 @@
       field-sizing: content;
     }
     & :is(th, td):nth-child(5) {
-      width: 16rem;
-      min-width: 16rem;
+      width: 7.5rem;
     }
     & :is(th, td):last-child {
       width: 2.6rem;
@@ -347,9 +321,15 @@
       color: var(--ink);
       font-weight: 600;
     }
-    & output:not([name="paid"])[data-owe="true"] {
-      color: light-dark(oklch(55% 0.24 25), oklch(70% 0.2 25));
+    & output[data-sign] {
+      display: inline-flex;
+      gap: 8px;
+      align-items: baseline;
       font-weight: 800;
+      & small {
+        font-size: 0.72em;
+        font-weight: 700;
+      }
     }
     &:last-of-type {
       font-size: 1.05em;
@@ -401,4 +381,78 @@
 
 :lang(fa) .doc tbody td:first-child:empty::before {
   content: counter(row, persian);
+}
+
+:is(.doc, #filters) select {
+  appearance: base-select;
+  &::picker(select) {
+    appearance: base-select;
+    align-items: center;
+    border: 1px solid var(--edge);
+    border-radius: var(--r-sm);
+    background: var(--surface);
+    color: var(--ink);
+    padding: 4px;
+    box-shadow: var(--shadow);
+  }
+  &::picker-icon {
+    color: var(--muted);
+  }
+  & option {
+    padding: 8px 12px;
+    border-radius: 8px;
+    &:is(:hover, :focus) {
+      background: var(--bg);
+    }
+    &:checked {
+      background: var(--accent-soft);
+      font-weight: 700;
+    }
+  }
+}
+
+.signbox {
+  display: grid;
+  grid-template-columns: auto minmax(4.5rem, 1fr);
+  align-items: center;
+  justify-items: stretch;
+  gap: 4px 6px;
+  width: 100%;
+  min-width: 0;
+  & .switch {
+    grid-column: 1;
+    grid-row: 1;
+    flex: none;
+    height: var(--h);
+    padding: 0;
+    gap: 4px;
+    border: 0;
+    background: transparent;
+    align-items: stretch;
+    & button {
+      width: var(--h);
+      height: var(--h);
+      padding: 0;
+      border: 0;
+      border-radius: var(--r-sm);
+      background: color-mix(in oklab, var(--ink) 8%, transparent);
+      color: var(--muted);
+      box-shadow: none;
+    }
+    & button[value="plus"][aria-pressed="true"] {
+      background: light-dark(oklch(48% 0.14 155), oklch(40% 0.1 155));
+      color: white;
+    }
+    & button[value="minus"][aria-pressed="true"] {
+      background: light-dark(oklch(52% 0.18 25), oklch(44% 0.14 25));
+      color: white;
+    }
+  }
+  & input[name="debt"] {
+    grid-column: 2;
+    grid-row: 1;
+    width: 100%;
+    min-width: 0;
+    height: var(--h);
+  }
 }

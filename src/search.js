@@ -52,8 +52,9 @@ export const terms = (q) => norm(q).split(/\s+/).filter(Boolean)
 export const hit = (ws, r, d) =>
   ws.every((w) => bag(r, d).some((p) => near(w, p)))
 export const match =
-  ({ q = '', from, to, side }, ws = terms(q)) =>
+  ({ q = '', from, to, side, entity }, ws = terms(q)) =>
   (r) =>
+    (!entity || r.entity_id === +entity) &&
     (!side || (r.side || 'sale') === side) &&
     (!from || day(r.at) >= from) &&
     (!to || day(r.at) <= to) &&

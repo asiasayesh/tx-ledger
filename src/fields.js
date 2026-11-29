@@ -28,30 +28,22 @@ export const grids = {
   },
   entities: {
     add: 'addEntity',
-    cols: ['row', 'name', 'kind', 'records', 'owed'],
+    cols: ['row', 'name', 'kind', 'records', 'balance'],
   },
 }
 
-export const roles = { sale: 'buyer', buy: 'seller' }
-export const roleOf = (e) => e?.role || 'buyer'
-export const fit = (e, kind, side) =>
-  !!e && e.kind === kind && roleOf(e) === roles[side]
+export const fit = (e, kind) => !!e && e.kind === kind
 
 const trim = (s) => `${s ?? ''}`.trim()
-export const link = (entities, { kind, side, entity_id, party } = {}) => {
+export const link = (entities, { kind, entity_id, party } = {}) => {
   const free = kind === 'other'
   const typed = trim(party)
   const found = free
     ? typed &&
       entities
-        .filter(
-          (e) =>
-            e.kind === 'other' &&
-            roleOf(e) === roles[side] &&
-            trim(e.name) === typed,
-        )
+        .filter((e) => e.kind === 'other' && trim(e.name) === typed)
         .toSorted((a, b) => a.id - b.id)[0]
     : entities.find((e) => e.id === +entity_id)
-  const entity = found && (free || fit(found, kind, side)) ? found : null
+  const entity = found && (free || fit(found, kind)) ? found : null
   return { free, entity, name: free ? typed : entity?.name || '' }
 }

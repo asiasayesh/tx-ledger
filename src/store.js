@@ -1,6 +1,3 @@
-import { roles } from '@/fields.js'
-import { t } from '@/i18n.js'
-
 const worker = new Worker(new URL('./db.js', import.meta.url), {
   type: 'module',
 })
@@ -75,29 +72,21 @@ export const touch = (id) =>
 
 const kept =
   'ON CONFLICT (id) DO UPDATE SET entity_id = excluded.entity_id, party = excluded.party, side = excluded.side'
-const otherOf = `kind = 'other' AND ifnull(role, 'buyer') = ? AND trim(name) = ?`
+const otherOf = `kind = 'other' AND trim(name) = trim(?)`
 const recordSql = `INSERT INTO records (id, entity_id, party, at, side) VALUES (?, ?, ?, ?, ?) ${kept}`
-const otherSql = `INSERT INTO records (id, entity_id, party, at, side) VALUES (?, (SELECT id FROM entities WHERE ${otherOf} ORDER BY id LIMIT 1), ?, ?, ?) ${kept}`
-const ensureSql = `INSERT INTO entities (name, kind, debt, role) SELECT ?, 'other', 0, ? WHERE NOT EXISTS (SELECT 1 FROM entities WHERE ${otherOf})`
+const otherSql = `INSERT INTO records (id, entity_id, party, at, side) VALUES (?, (SELECT id FROM entities WHERE ${otherOf} ORDER BY id LIMIT 1), trim(?), ?, ?) ${kept}`
+const ensureSql = `INSERT INTO entities (name, kind, debt) SELECT trim(?), 'other', 0 WHERE NOT EXISTS (SELECT 1 FROM entities WHERE ${otherOf})`
 const detach = (where) =>
   `UPDATE records SET party = coalesce(nullif(party, ''), (SELECT name FROM entities WHERE id = records.entity_id)), entity_id = NULL WHERE ${where}`
 
 export const save = async (r) => {
-  const want = roles[r.side || 'sale']
   const other = r.kind === 'other' && r.party
-  const [hit] =
-    other || !r.entity_id
-      ? []
-      : await exec(
-          `SELECT ifnull(role, 'buyer') role FROM entities WHERE id = ?`,
-          r.entity_id,
-        )
-  if (hit && hit.role !== want) throw new Error(t.mismatch)
+  const side = r.side || 'sale'
   const record = other
-    ? [otherSql, [r.id, want, r.party, r.party, r.at, r.side || 'sale']]
-    : [recordSql, [r.id, r.entity_id, r.party || null, r.at, r.side || 'sale']]
+    ? [otherSql, [r.id, r.party, r.party, r.at, side]]
+    : [recordSql, [r.id, r.entity_id, r.party || null, r.at, side]]
   return call('tx', [
-    ...(other ? [[ensureSql, [r.party, want, want, r.party]]] : []),
+    ...(other ? [[ensureSql, [r.party, r.party]]] : []),
     record,
     ...(!other && r.entity_id && r.party
       ? [['UPDATE entities SET name = ? WHERE id = ?', [r.party, r.entity_id]]]
@@ -124,31 +113,27 @@ export const cancel = (id) =>
   )
 
 export const entities = () =>
-  exec('SELECT * FROM entities ORDER BY name').then((rows) =>
-    rows.map((e) => ({ ...e, id: num(e.id), debt: num(e.debt) })),
+  exec('SELECT id, name, kind, ifnull(debt, 0) debt FROM entities').then(
+    (rows) => rows.map((e) => ({ ...e, id: num(e.id), debt: num(e.debt) })),
   )
-export const sync = (rows, role = 'buyer') => {
+export const sync = (rows) => {
   const keep = JSON.stringify(rows.map((e) => e.ref).filter(Boolean))
-  const gone = `ifnull(role, 'buyer') = ? AND id NOT IN (SELECT value FROM json_each(?))`
+  const gone = 'id NOT IN (SELECT value FROM json_each(?))'
   return call('tx', [
-    [
-      detach(`entity_id IN (SELECT id FROM entities WHERE ${gone})`),
-      [role, keep],
-    ],
-    [`DELETE FROM entities WHERE ${gone}`, [role, keep]],
+    [detach(`entity_id IN (SELECT id FROM entities WHERE ${gone})`), [keep]],
+    [`DELETE FROM entities WHERE ${gone}`, [keep]],
     ...rows.map((e) => [
-      'INSERT INTO entities (id, name, kind, debt, role) VALUES (?, ?, ?, ?, ?) ON CONFLICT (id) DO UPDATE SET name = excluded.name, kind = excluded.kind, debt = excluded.debt, role = excluded.role',
-      [e.ref || null, e.party, e.kind, e.debt, e.role || role],
+      'INSERT INTO entities (id, name, kind, debt) VALUES (?, ?, ?, ?) ON CONFLICT (id) DO UPDATE SET name = excluded.name, kind = excluded.kind, debt = excluded.debt',
+      [e.ref || null, e.party, e.kind, e.debt],
     ]),
   ])
 }
 export const put = (e) =>
   exec(
-    'INSERT INTO entities (name, kind, debt, role) VALUES (?, ?, ?, ?)',
+    'INSERT INTO entities (name, kind, debt) VALUES (?, ?, ?)',
     e.name,
     e.kind,
     e.debt ?? 0,
-    e.role || 'buyer',
   )
 export const wipe = () =>
   call(

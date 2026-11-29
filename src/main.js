@@ -6,7 +6,7 @@ import { act, bootTheme, preview, restore, submit, toast } from '@/cmd.js'
 import { beforeDigits, controls, forget, hint, pin, typed } from '@/form.js'
 import { lang, setLang, t } from '@/i18n.js'
 import * as db from '@/store.js'
-import { history, record, screen } from '@/view.js'
+import { entityOpts, history, record, screen } from '@/view.js'
 
 const $ = (s) => document.querySelector(s)
 
@@ -34,11 +34,26 @@ const mount = (id, html) => {
   pin(form)
   controls(form).map(hint)
 }
-const paint = () =>
+const fillEntities = (
+  sel = $('#filters [name=entity]'),
+  html = entityOpts(
+    state.entities,
+    null,
+    state.filter.entity ?? '',
+    state.list,
+  ),
+) => {
+  if (!sel || html === fillEntities.html) return
+  fillEntities.html = html
+  sel.innerHTML = html
+}
+const paint = () => {
+  fillEntities()
   Object.entries(regions)
     .map(([id, view]) => [id, view(state)])
     .filter(([id, html]) => cache[id] !== html)
     .map(([id, html]) => mount(id, html))
+}
 
 const schedule = () => {
   schedule.id ||= requestAnimationFrame(() => {
@@ -69,7 +84,6 @@ const state = new Proxy(
     cur: null,
     edit: null,
     roster: false,
-    rosterRole: 'buyer',
     layout: localStorage.layout === 'rows' ? 'rows' : 'cards',
   },
   {
@@ -147,9 +161,6 @@ const inputs = {
   filters: ({ target }) => {
     state.filter = Object.fromEntries(new FormData(target.form))
     if (target.name === 'days') show()
-  },
-  entities: ({ target }) => {
-    if (target.name === 'role') state.rosterRole = target.value
   },
   io: ({ target }) =>
     target.name === 'logo'
