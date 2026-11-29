@@ -86,11 +86,6 @@ const paintSign = (box) => {
     (sign === 'minus' ? -1 : 1) * toNum(box.querySelector('[name=debt]').value)
   box.dataset.sign = pole(n)
 }
-const cap = (form, sum, paid) =>
-  rows(form, 'pays')
-    .map((tr) => cell(tr, 'amount'))
-    .map((i) => (i.max = Math.max(0, sum - paid + toNum(i.value))))
-
 export const recalc = (
   form,
   { list, entities },
@@ -98,7 +93,6 @@ export const recalc = (
   paid = sumOf(form, 'pays', 'amount'),
   hit = tied(form, entities),
 ) => {
-  cap(form, sum, paid)
   Object.entries({
     sum,
     ...balance(

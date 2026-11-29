@@ -205,12 +205,12 @@ select {
 input[readonly] {
   background: var(--bg);
 }
-input[type="number"] {
+input:is([type="number"], [data-num]) {
+  min-width: 8.5rem;
   font-variant-numeric: tabular-nums;
 }
 input[data-num] {
   text-align: end;
-  font-variant-numeric: tabular-nums;
 }
 
 button,
@@ -458,7 +458,7 @@ main {
   grid-template-columns: 1fr 1fr;
   gap: 8px;
   padding: 12px;
-  & :is([type="search"], fieldset, .days, select) {
+  & :is([type="search"], fieldset, .days, select, [data-act="ledger"]) {
     grid-column: 1 / -1;
   }
   & .days {
@@ -472,7 +472,7 @@ main {
       text-decoration: none;
     }
     & input {
-      width: 4.5rem;
+      width: 8.5rem;
     }
     &:has([aria-current]) {
       background: var(--accent-soft);
@@ -957,8 +957,12 @@ dialog {
       grid-column: 1 / -1;
     }
     & .signbox {
-      grid-template-columns: max-content minmax(0, 1fr);
+      width: 100%;
+      grid-template-columns: max-content minmax(11rem, 1fr);
       gap: 8px;
+      & input[name="debt"] {
+        width: 100%;
+      }
     }
     & label:has([name="party"]) {
       min-width: 0;

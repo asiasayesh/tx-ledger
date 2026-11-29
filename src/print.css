@@ -101,6 +101,9 @@
     & td {
       font-weight: 600;
     }
+    &.ledger :is(th, td):nth-child(n + 4) {
+      white-space: nowrap;
+    }
     & tbody tr {
       break-inside: avoid;
       &:nth-child(even) td {
@@ -120,13 +123,19 @@
         font-weight: 900;
         border: 0.8mm solid var(--ink);
       }
-      & p:nth-child(2) {
+      & p.words {
         width: 100%;
         justify-content: end;
         font-size: 11pt;
         & span + span {
           font-weight: 800;
         }
+      }
+      & p.owed {
+        padding: 2mm 4mm;
+        font-size: 12pt;
+        font-weight: 800;
+        border: 0.4mm solid var(--ink);
       }
     }
   }

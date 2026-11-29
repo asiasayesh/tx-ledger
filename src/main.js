@@ -49,6 +49,7 @@ const fillEntities = (
 }
 const paint = () => {
   fillEntities()
+  $('#filters [data-act=ledger]').disabled = !state.filter.entity
   Object.entries(regions)
     .map(([id, view]) => [id, view(state)])
     .filter(([id, html]) => cache[id] !== html)

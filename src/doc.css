@@ -134,6 +134,9 @@
     text-align: end;
     font-variant-numeric: tabular-nums;
   }
+  &.items :is(th, td):nth-child(n + 3):nth-child(-n + 5) {
+    min-width: 8.5rem;
+  }
   & :is(th, td):nth-child(2) {
     width: 40%;
   }
@@ -187,6 +190,23 @@
       content: counter(row);
     }
   }
+  &.ledger {
+    & :is(th, td):nth-child(1) {
+      width: 3em;
+      text-align: center;
+    }
+    & :is(th, td):nth-child(2) {
+      width: auto;
+      white-space: nowrap;
+    }
+    & :is(th, td):nth-child(3) {
+      width: 40%;
+    }
+    & :is(th, td):nth-child(6) {
+      width: 3.2em;
+      text-align: center;
+    }
+  }
   & .entities {
     & td:first-child:not(:empty) {
       color: var(--muted);
@@ -212,8 +232,19 @@
       min-width: max-content;
       field-sizing: content;
     }
+    & tbody td {
+      vertical-align: bottom;
+    }
+    & th:nth-child(5) {
+      text-align: start;
+    }
     & :is(th, td):nth-child(5) {
-      width: 7.5rem;
+      width: auto;
+      min-width: max-content;
+      white-space: nowrap;
+    }
+    & tbody td:nth-child(5) {
+      padding-block: 10px 6px;
     }
     & :is(th, td):last-child {
       width: 2.6rem;
@@ -357,8 +388,8 @@
       white-space: nowrap;
     }
     & :is(th, td):nth-child(4) {
-      width: 16rem;
-      min-width: 16rem;
+      width: 18rem;
+      min-width: 18rem;
     }
     & :is(th, td):last-child {
       width: 2.6rem;
@@ -381,6 +412,9 @@
 
 :lang(fa) .doc tbody td:first-child:empty::before {
   content: counter(row, persian);
+}
+.doc.ledger tbody td:first-child:empty::before {
+  content: none;
 }
 
 :is(.doc, #filters) select {
@@ -413,22 +447,36 @@
 
 .signbox {
   display: grid;
-  grid-template-columns: auto minmax(4.5rem, 1fr);
-  align-items: center;
+  grid-template-columns: max-content 11rem;
+  align-items: end;
   justify-items: stretch;
-  gap: 4px 6px;
-  width: 100%;
-  min-width: 0;
-  & .switch {
+  gap: 4px 8px;
+  width: max-content;
+  max-width: 100%;
+  & > span {
+    display: flex;
     grid-column: 1;
     grid-row: 1;
-    flex: none;
-    height: var(--h);
-    padding: 0;
-    gap: 4px;
-    border: 0;
-    background: transparent;
-    align-items: stretch;
+    align-items: end;
+    gap: 10px;
+    & label {
+      display: grid;
+      justify-items: center;
+      gap: 4px;
+      min-width: 3.6rem;
+      padding-inline: 6px;
+      color: var(--muted);
+      font-weight: 700;
+      line-height: 1.15;
+      cursor: pointer;
+      &:has([aria-pressed="true"]) {
+        color: var(--ink);
+      }
+    }
+    & small {
+      font-size: 0.72em;
+      white-space: nowrap;
+    }
     & button {
       width: var(--h);
       height: var(--h);
@@ -451,8 +499,8 @@
   & input[name="debt"] {
     grid-column: 2;
     grid-row: 1;
-    width: 100%;
-    min-width: 0;
+    width: 11rem;
+    min-width: 11rem;
     height: var(--h);
   }
 }

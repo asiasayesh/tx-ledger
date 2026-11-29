@@ -97,7 +97,12 @@ const grid = (
 
 const bit = (k, v) => v && `${t[k]} ${h(digits(v))}`
 const line = (html) => html && `<p>${html}</p>`
-const head = (r, serial, party, extra = '') => `
+const defs = (rows) =>
+  rows
+    .filter(([, v]) => v)
+    .map(([dt, dd]) => `<div><dt>${dt}</dt><dd>${dd}</dd></div>`)
+    .join('')
+const head = (r, serial, party, extra = '', meta) => `
   <header>
     <hgroup>
       ${tr(brand.name) ? `<h1>${h(tr(brand.name))}</h1>` : ''}
@@ -112,33 +117,69 @@ const head = (r, serial, party, extra = '') => `
     </hgroup>
     <img src="${brand.logo}" alt="">
     ${extra}
-    <dl>
-      ${[
+    <dl>${defs(
+      meta ?? [
         [t.serial, serial],
         [t.date, date(r.at)],
-      ]
-        .map(([dt, dd]) => `<div><dt>${dt}</dt><dd>${dd}</dd></div>`)
-        .join('')}
-    </dl>
+      ],
+    )}</dl>
   </header>
   ${party}`
 
 const spell = (n) =>
   lang() === 'fa'
-    ? `<p><span>${t.words}</span><span>${words(n)} ${t.currency}</span></p>`
+    ? `<p class="words"><span>${t.words}</span><span>${words(n)} ${t.currency}</span></p>`
     : ''
+const owedRow = (n) =>
+  n == null
+    ? ''
+    : `<p class="owed"><span>${t.prior}</span><b>${num(n)} ${t.currency}</b></p>`
 const cells = (it) =>
   `<tr><td></td><td><bdi>${h(it.description)}</bdi></td><td>${num(toNum(it.qty))}</td><td>${num(it.unit)}</td><td>${num(it.total)}</td></tr>`
 
-export const paper = (r, acts = '', side = sideOf(r)) => `
+export const paper = (r, acts = '', side = sideOf(r), owed = null) => `
   <article class="doc">
     ${head(r, `${sn(r.id)}${r.cancelled ? ` <b>${t.cancelled}</b>` : ''}`, `<p class="party">${ts(side, 'party')} ${t[r.kind ?? '']}: <b>${h(r.party)}</b></p>`)}
     <table>${thead('items', '', side)}<tbody>${r.items.map(cells).join('')}</tbody></table>
     <footer>
       <p><span>${t.sum}</span><b>${num(tally(r.items))} ${t.currency}</b></p>
       ${spell(tally(r.items))}
+      ${owedRow(owed)}
       ${acts}
     </footer>
+  </article>`
+
+const isoDate = (iso) => iso && date(new Date(`${iso}T00:00:00`))
+const about = ({ kind, id }) =>
+  ({ prior: t.prior })[kind] ?? `${t[kind]} ${sn(id)}`
+const markOf = (bal) =>
+  t[{ [-1]: 'markDebit', 1: 'markCredit' }[Math.sign(bal)] ?? 'settled']
+const cell = (n) => (n ? num(n) : '')
+const posted = (row) =>
+  `<tr><td>${row.n ? digits(row.n) : ''}</td><td>${row.at ? date(row.at) : ''}</td><td>${about(row)}</td><td>${cell(row.debit)}</td><td>${cell(row.credit)}</td><td>${markOf(row.bal)}</td><td>${num(Math.abs(row.bal))}</td></tr>`
+const open = (bal) => ({
+  kind: 'prior',
+  debit: Math.max(-bal, 0),
+  credit: Math.max(bal, 0),
+  bal,
+})
+const cols = ['row', 'date', 'detail', 'debit', 'credit', 'mark', 'balance']
+export const statement = ({ name, from, to, opening, lines }) => `
+  <article class="doc ledger">
+    ${head(
+      {},
+      '',
+      `<p class="party">${t.statement}: <b>${h(name)}</b></p>`,
+      '',
+      [
+        [t.from, isoDate(from)],
+        [t.to, isoDate(to)],
+      ],
+    )}
+    <table>
+      <thead><tr>${cols.map((k) => `<th>${t[k]}</th>`).join('')}</tr></thead>
+      <tbody>${[open(opening), ...lines].map(posted).join('')}</tbody>
+    </table>
   </article>`
 
 const dues = (v, keys = Object.keys(v), side = 'sale') =>
@@ -231,8 +272,10 @@ const row = (it = {}) =>
   `<tr><td></td>${['description', 'qty', 'unit', 'total'].map((name) => `<td>${control(name, it[name] || '')}</td>`).join('')}${tools()}</tr>`
 const pay = ({ stamp = Date.now(), note, amount } = {}) =>
   `<tr><td></td><td><input type="hidden" name="stamp" value="${stamp}">${control('note', note)}</td><td>${date(stamp)}</td><td>${control('amount', amount || '')}</td>${tools()}</tr>`
+const signBtn = (sign, on, mark, label) =>
+  `<label><small>${label}</small><button type="button" data-act="sign" value="${sign}" aria-pressed="${on}" aria-label="${label}" title="${label}">${mark}</button></label>`
 const signbox = (n, sign = n < 0 ? 'minus' : 'plus') =>
-  `<span class="signbox" data-sign="${pole(n)}"><input type="hidden" name="sign" value="${sign}"><span class="switch"><button type="button" data-act="sign" value="plus" aria-pressed="${sign === 'plus'}" aria-label="${t.theyOwe}" title="${t.theyOwe}">+</button><button type="button" data-act="sign" value="minus" aria-pressed="${sign === 'minus'}" aria-label="${t.weOwe}" title="${t.weOwe}">−</button></span>${control('debt', Math.abs(n))}</span>`
+  `<span class="signbox" data-sign="${pole(n)}"><input type="hidden" name="sign" value="${sign}"><span>${signBtn('plus', sign === 'plus', '+', t.theyOwe)}${signBtn('minus', sign === 'minus', '−', t.weOwe)}</span>${control('debt', Math.abs(n))}</span>`
 const ent = (
   e = {},
   list = [],

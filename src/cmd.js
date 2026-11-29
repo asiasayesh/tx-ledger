@@ -1,9 +1,9 @@
 import { apply, letter, showLogo, values } from '@/brand.js'
 import { controls, dirty, entries, gate, hint, read, recalc } from '@/form.js'
 import { setLang, t, toNum } from '@/i18n.js'
-import { net } from '@/ledger.js'
+import { account, balance, net, tally } from '@/ledger.js'
 import * as db from '@/store.js'
-import { lines, paper } from '@/view.js'
+import { lines, paper, statement } from '@/view.js'
 
 const $ = (s) => document.querySelector(s)
 
@@ -86,9 +86,21 @@ export const restore = async (file, mode, { reload }) => {
   await back(reload)
 }
 
-const sheet = (r) => {
+const carried = (
+  r,
+  { list, entities },
+  base = r.base ?? entities.find((e) => e.id === r.entity_id)?.debt ?? 0,
+) =>
+  r.entity_id
+    ? Math.max(
+        0,
+        balance(list, r, tally(r.items), tally(r.payments, 'amount'), base)
+          .prior,
+      )
+    : null
+const sheet = (r, state) => {
   if (!r) return
-  $('#sheet').innerHTML = paper(r)
+  $('#sheet').innerHTML = paper(r, '', r.side || 'sale', carried(r, state))
 }
 const draft = (state) => {
   const form = $('#editor')
@@ -96,7 +108,7 @@ const draft = (state) => {
   return read(form, state)
 }
 export const preview = (state) =>
-  $('#sheet').childElementCount || sheet(state.cur ?? draft(state))
+  $('#sheet').childElementCount || sheet(state.cur ?? draft(state), state)
 
 const acts = {
   row: (
@@ -146,7 +158,26 @@ const acts = {
     paint()
   },
   print: async ({ dataset: { id } }, { state }) => {
-    sheet(id ? await db.get(+id) : (state.cur ?? draft(state)))
+    sheet(id ? await db.get(+id) : (state.cur ?? draft(state)), state)
+    print()
+  },
+  ledger: async (_, { state }) => {
+    const { entity, from, to } = state.filter
+    const ent = state.entities.find((e) => e.id === +entity)
+    if (!ent) return
+    const docs = (
+      await Promise.all(
+        state.list
+          .filter((r) => r.entity_id === ent.id && !r.cancelled)
+          .map((r) => db.get(r.id)),
+      )
+    ).filter(Boolean)
+    $('#sheet').innerHTML = statement({
+      name: ent.name,
+      from,
+      to,
+      ...account(ent.debt, docs, from, to),
+    })
     print()
   },
   cancel: async ({ dataset: { id } }, { route }) => {
