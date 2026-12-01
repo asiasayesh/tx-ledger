@@ -35,14 +35,15 @@ export const grids = {
 export const fit = (e, kind) => !!e && e.kind === kind
 
 const trim = (s) => `${s ?? ''}`.trim()
+const otherNamed = (entities, name) =>
+  entities
+    .filter((e) => e.kind === 'other' && trim(e.name) === name)
+    .toSorted((a, b) => a.id - b.id)[0]
 export const link = (entities, { kind, entity_id, party } = {}) => {
   const free = kind === 'other'
   const typed = trim(party)
   const found = free
-    ? typed &&
-      entities
-        .filter((e) => e.kind === 'other' && trim(e.name) === typed)
-        .toSorted((a, b) => a.id - b.id)[0]
+    ? typed && otherNamed(entities, typed)
     : entities.find((e) => e.id === +entity_id)
   const entity = found && (free || fit(found, kind)) ? found : null
   return { free, entity, name: free ? typed : entity?.name || '' }

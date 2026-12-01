@@ -27,7 +27,7 @@ const mount = (id, html) => {
     }
     if (!html) {
       forget('editor')
-      el.close()
+      if (el.open) el.close()
     }
   }
   if (!form) return
@@ -63,15 +63,18 @@ const schedule = () => {
   })
 }
 const ticket = { n: 0 }
-const from = (n, d = new Date()) =>
-  d.setDate(d.setHours(0, 0, 0, 0) && d.getDate() - n + 1)
-const docs = (days) =>
-  ((mine) =>
-    Promise.all(
-      +days > 0
-        ? state.list.filter((r) => r.at >= from(+days)).map((r) => db.get(r.id))
-        : [],
-    ).then((rows) => mine === ticket.n && rows.filter(Boolean)))(++ticket.n)
+const from = (n) => {
+  const d = new Date()
+  d.setHours(0, 0, 0, 0)
+  d.setDate(d.getDate() - n + 1)
+  return d.getTime()
+}
+const docs = (days, mine = ++ticket.n) =>
+  Promise.all(
+    (+days > 0 ? state.list.filter((r) => r.at >= from(+days)) : []).map((r) =>
+      db.get(r.id),
+    ),
+  ).then((rows) => mine === ticket.n && rows.filter(Boolean))
 const show = async () => {
   if (location.hash !== '#/span') return
   const rows = await docs(state.filter.days)
@@ -122,7 +125,11 @@ const routes = {
     await reload()
     return { cur: null, edit: null, span: null }
   },
-  new: async () => ({ edit: blank(await db.next()), span: null }),
+  new: async () => ({
+    cur: null,
+    edit: blank(await db.next()),
+    span: null,
+  }),
   span: async () => {
     await show()
     return { cur: null, edit: null }
@@ -144,9 +151,14 @@ const routes = {
   },
 }
 
+let routed = 0
 const route = async () => {
-  const [, id = '', verb = 'view'] = location.hash.split('/')
-  Object.assign(state, await (routes[id] ?? routes[verb])(id), {
+  const hash = location.hash
+  const mine = ++routed
+  const [, id = '', verb = 'view'] = hash.split('/')
+  const next = await (routes[id] ?? routes[verb])(id)
+  if (mine !== routed || location.hash !== hash) return
+  Object.assign(state, next, {
     roster: id === 'entities',
     born: id === 'entities' && verb === 'new',
   })
@@ -158,18 +170,21 @@ const route = async () => {
   marks.map(([sel, on]) => ($(sel).ariaCurrent = on ? 'page' : null))
 }
 
+const loadFile = (target) =>
+  restore(target.files[0], target.name, ctx()).finally(() => {
+    target.value = ''
+  })
+const ioAct = {
+  logo: (target) => target.files[0] && logoPreview(target),
+  merge: loadFile,
+  replace: loadFile,
+}
 const inputs = {
   filters: ({ target }) => {
     state.filter = Object.fromEntries(new FormData(target.form))
-    if (target.name === 'days') show()
+    target.name === 'days' && show()
   },
-  io: ({ target }) =>
-    target.name === 'logo'
-      ? target.files[0] && logoPreview(target)
-      : target.matches('[name=merge], [name=replace]') &&
-        restore(target.files[0], target.name, ctx()).finally(
-          () => (target.value = ''),
-        ),
+  io: ({ target }) => ioAct[target.name]?.(target),
 }
 
 const split = $('#split')

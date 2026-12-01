@@ -287,8 +287,13 @@ export const money = (n) =>
   new Intl.NumberFormat(t.locale, {
     signDisplay: n ? 'always' : 'auto',
   }).format(n || 0)
-export const sense = (n) => t[n > 0 ? 'theyOwe' : n < 0 ? 'weOwe' : 'settled']
-export const pole = (n) => (n > 0 ? 'plus' : n < 0 ? 'minus' : 'zero')
+const dir = (n) => Math.sign(n) || 0
+const senseKey = { 1: 'theyOwe', [-1]: 'weOwe', 0: 'settled' }
+const poleKey = { 1: 'plus', [-1]: 'minus', 0: 'zero' }
+const ways = { minus: -1, plus: 1 }
+export const sense = (n) => t[senseKey[dir(n)]]
+export const pole = (n) => poleKey[dir(n)]
+export const signed = (mark, n) => (ways[mark] ?? 1) * toNum(n)
 const dec = () =>
   new Intl.NumberFormat(t.locale)
     .formatToParts(1.1)
@@ -386,8 +391,12 @@ const translate = () =>
   )
 
 export const setLang = (l) => {
-  Object.assign(document.documentElement, { lang: l, dir: dict[l].dir })
+  const code = dict[l] ? l : 'fa'
+  Object.assign(document.documentElement, {
+    lang: code,
+    dir: dict[code].dir,
+  })
   document.title = t.title
-  localStorage.lang = l
+  localStorage.lang = code
   translate()
 }

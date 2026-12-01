@@ -173,11 +173,19 @@ const ops = {
   },
 }
 
-self.onmessage = ({ data: { id, op, args } }) =>
-  ready
+let turn = Promise.resolve()
+self.onmessage = ({ data: { id, op, args } }) => {
+  const run = turn
+    .then(() => ready)
     .then((ctx) => ops[op](ctx, ...(args ?? [])))
+  turn = run.then(
+    () => {},
+    () => {},
+  )
+  run
     .then(
       (value) => ({ id, value }),
       (e) => ({ id, error: e.message }),
     )
     .then((msg) => id && postMessage(msg))
+}

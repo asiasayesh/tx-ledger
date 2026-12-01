@@ -182,12 +182,16 @@ export const statement = ({ name, from, to, opening, lines }) => `
     </table>
   </article>`
 
+const due = {
+  paid: (k, v) => `<output name="${k}" data-tone="credit">${num(v)}</output>`,
+  signed: (k, v) =>
+    `<output name="${k}" data-sign="${pole(v)}" title="${sense(v)}">${money(v)} <small>${sense(v)}</small></output>`,
+}
 const dues = (v, keys = Object.keys(v), side = 'sale') =>
   keys
-    .map((k) =>
-      k === 'paid'
-        ? `<p class="due"><span>${ts(side, k)}</span><output name="${k}" data-tone="credit">${num(v[k])}</output></p>`
-        : `<p class="due"><span>${ts(side, k)}</span><output name="${k}" data-sign="${pole(v[k])}" title="${sense(v[k])}">${money(v[k])} <small>${sense(v[k])}</small></output></p>`,
+    .map(
+      (k) =>
+        `<p class="due"><span>${ts(side, k)}</span>${(due[k] ?? due.signed)(k, v[k])}</p>`,
     )
     .join('')
 
@@ -352,8 +356,15 @@ const team = (entities, list) => `
     <nav class="acts"><button type="button" data-act="revert" data-tone="cancel">${t.cancel}</button><button class="primary">${t.save}</button></nav>
   </form>`
 
+const meta = (r) => [`#${sn(r.id)}`, t[sideOf(r)], `${date(r.at)}${tag(r)}`]
+const metaHtml = (r, row) =>
+  row
+    ? meta(r)
+        .map((s) => `<span>${s}</span>`)
+        .join('')
+    : meta(r).join(' · ')
 const face = (r, row) =>
-  `<a href="#/${r.id}"><b>${h(r.party)}</b>${row ? `<small><span>#${sn(r.id)}</span><span>${t[sideOf(r)]}</span><span>${date(r.at)}${tag(r)}</span></small>` : `<small>#${sn(r.id)} · ${t[sideOf(r)]} · ${date(r.at)}${tag(r)}</small>`}<b data-tone="debit">${num(r.sum)}</b></a>`
+  `<a href="#/${r.id}"><b>${h(r.party)}</b><small>${metaHtml(r, row)}</small><b data-tone="debit">${num(r.sum)}</b></a>`
 const tile = (r, row) =>
   `<div class="item"${r.cancelled ? ' data-off' : ''}>${face(r, row)}<button type="button" data-act="print" data-tone="out" data-id="${r.id}">${t.print}</button>${row && !r.cancelled ? `<a class="btn" data-tone="edit" href="#/${r.id}/edit">${t.edit}</a>` : ''}</div>`
 const recent = (list) =>
@@ -363,14 +374,9 @@ const recent = (list) =>
       ...list,
     ]),
   ].slice(0, 3)
-const empty = (
-  list,
-  layout = 'cards',
-  top = recent(list),
-  rows = layout === 'rows',
-) =>
+const empty = (list, layout = 'cards', top = recent(list)) =>
   top.length
-    ? `<header><h2>${t.recent}</h2>${pick('layout', ['cards', 'rows'], rows ? 'rows' : 'cards', 1)}</header><nav class="${rows ? 'rows' : 'cards'}">${top.map((r) => tile(r, rows)).join('')}</nav>`
+    ? `<header><h2>${t.recent}</h2>${pick('layout', ['cards', 'rows'], layout, 1)}</header><nav class="${layout}">${top.map((r) => tile(r, layout === 'rows')).join('')}</nav>`
     : `<p class="hint">${t.empty}</p>`
 const stack = (rows) =>
   rows.map((r) => paper(r)).join('<hr class="cut">') ||

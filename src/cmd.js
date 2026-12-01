@@ -1,6 +1,6 @@
 import { apply, letter, showLogo, values } from '@/brand.js'
 import { controls, dirty, entries, gate, hint, read, recalc } from '@/form.js'
-import { setLang, t, toNum } from '@/i18n.js'
+import { setLang, signed, t, toNum } from '@/i18n.js'
 import { account, balance, net, tally } from '@/ledger.js'
 import * as db from '@/store.js'
 import { lines, paper, statement } from '@/view.js'
@@ -92,23 +92,20 @@ const carried = (
   base = r.base ?? entities.find((e) => e.id === r.entity_id)?.debt ?? 0,
 ) =>
   r.entity_id
-    ? Math.max(
-        0,
-        balance(list, r, tally(r.items), tally(r.payments, 'amount'), base)
-          .prior,
-      )
+    ? balance(list, r, tally(r.items), tally(r.payments, 'amount'), base).prior
     : null
-const sheet = (r, state) => {
-  if (!r) return
-  $('#sheet').innerHTML = paper(r, '', r.side || 'sale', carried(r, state))
-}
-const draft = (state) => {
-  const form = $('#editor')
-  if (!form) return
-  return read(form, state)
+const draft = (state, form = $('#editor')) => form && read(form, state)
+const showing = (state) =>
+  draft(state) || state.cur || (state.span?.length ? state.span : null)
+const paintSheet = (rows, state) => {
+  const list = (Array.isArray(rows) ? rows : [rows]).filter(Boolean)
+  if (!list.length) return
+  $('#sheet').innerHTML = list
+    .map((r) => paper(r, '', r.side || 'sale', carried(r, state)))
+    .join('<hr class="cut">')
 }
 export const preview = (state) =>
-  $('#sheet').childElementCount || sheet(state.cur ?? draft(state), state)
+  $('#sheet').childElementCount || paintSheet(showing(state), state)
 
 const acts = {
   row: (
@@ -158,7 +155,7 @@ const acts = {
     paint()
   },
   print: async ({ dataset: { id } }, { state }) => {
-    sheet(id ? await db.get(+id) : (state.cur ?? draft(state)), state)
+    paintSheet(id ? await db.get(+id) : showing(state), state)
     print()
   },
   ledger: async (_, { state }) => {
@@ -201,7 +198,7 @@ const acts = {
     setLang(t.next)
     paint()
   },
-  theme: () => setTheme(tone() === 'dark' ? 'light' : 'dark'),
+  theme: () => setTheme({ dark: 'light', light: 'dark' }[tone()] ?? 'light'),
   palette: ({ dataset: { palette } }) => setPalette(palette),
   sign: (el) => {
     const box = el.closest('.signbox')
@@ -216,7 +213,7 @@ const acts = {
   layout: (
     { dataset: { layout } },
     { state },
-    next = layout === 'rows' ? 'rows' : 'cards',
+    next = { rows: 'rows', cards: 'cards' }[layout] ?? 'cards',
   ) => {
     localStorage.layout = next
     state.layout = next
@@ -235,9 +232,10 @@ const submits = {
     const r = read(target, state)
     if (r.fresh) r.id = await db.next()
     await db.save(r)
+    state.edit = null
+    location.hash = `#/${r.id}`
     await reload()
     toast('credit', t.saved)
-    location.hash = `#/${r.id}`
   },
   entities: async ({ target }, { state, drop, reload }) => {
     if (!gate(target)) return toast('del', t.need)
@@ -246,9 +244,7 @@ const submits = {
         .filter((e) => e.party)
         .map((e) => ({
           ...e,
-          debt:
-            (e.sign === 'minus' ? -1 : 1) * toNum(e.debt) -
-            net(state.list, e.ref),
+          debt: signed(e.sign, e.debt) - net(state.list, e.ref),
         })),
     )
     drop('record')
@@ -271,7 +267,7 @@ const submits = {
     await db.put({
       name: target.party.value.trim(),
       kind: target.kind.value,
-      debt: (target.sign.value === 'minus' ? -1 : 1) * toNum(target.debt.value),
+      debt: signed(target.sign.value, target.debt.value),
     })
     drop('record')
     await reload()

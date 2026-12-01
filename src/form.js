@@ -1,17 +1,29 @@
 import { fields, link } from '@/fields.js'
-import { ascii, grouped, money, num, pole, sense, t, toNum } from '@/i18n.js'
+import {
+  ascii,
+  grouped,
+  money,
+  num,
+  pole,
+  sense,
+  signed,
+  t,
+  toNum,
+} from '@/i18n.js'
 import { balance } from '@/ledger.js'
 import { entityOpts, entitySelect } from '@/view.js'
 
 const origin = {}
+const snap = (i) =>
+  i.type === 'radio'
+    ? `${i.name}:${i.value}:${i.checked}`
+    : `${i.name}=${
+        fields[i.name]?.type === 'number' && i.value.trim()
+          ? toNum(i.value)
+          : i.value
+      }`
 const live = (form) =>
-  JSON.stringify(
-    [...form.querySelectorAll('input, select')].map((i) =>
-      i.type === 'radio'
-        ? `${i.name}:${i.value}:${i.checked}`
-        : `${i.name}=${i.value}`,
-    ),
-  )
+  JSON.stringify([...form.querySelectorAll('input, select')].map(snap))
 export const dirty = (form) =>
   form
     ?.querySelector('button.primary')
@@ -68,23 +80,26 @@ const auto = (
 ) => (cell(tr, 'total').value = n ? num(n) : '')
 const sumOf = (form, k, name) =>
   rows(form, k).reduce((s, tr) => s + toNum(cell(tr, name).value), 0)
-const put = (out, v) => {
-  if (['sum', 'paid'].includes(out.name)) {
-    out.value = num(v)
-    return
-  }
+const plain = (out, v) => {
+  out.value = num(v)
+}
+const stamp = (out, v) => {
   const cap = document.createElement('small')
   cap.textContent = sense(v)
   out.dataset.sign = pole(v)
   out.title = cap.textContent
   out.replaceChildren(document.createTextNode(`${money(v)} `), cap)
 }
+const writers = { sum: plain, paid: plain }
+const put = (out, v) => (writers[out.name] ?? stamp)(out, v)
 const paintSign = (box) => {
   if (!box) return
-  const sign = box.querySelector('[name=sign]').value
-  const n =
-    (sign === 'minus' ? -1 : 1) * toNum(box.querySelector('[name=debt]').value)
-  box.dataset.sign = pole(n)
+  box.dataset.sign = pole(
+    signed(
+      box.querySelector('[name=sign]').value,
+      box.querySelector('[name=debt]').value,
+    ),
+  )
 }
 export const recalc = (
   form,
@@ -114,11 +129,9 @@ export const controls = (root) => [
 ]
 const empty = (i) =>
   fields[i.name]?.gt ? !(toNum(i.value) > 0) : !i.value.trim()
-const span = (i) =>
-  i.matches?.('[data-num]') &&
-  i.value !== '' &&
-  ((i.max !== '' && toNum(i.value) > +i.max) ||
-    (i.min !== '' && toNum(i.value) < +i.min))
+const outOf = (i, n = toNum(i.value)) =>
+  (i.max !== '' && n > +i.max) || (i.min !== '' && n < +i.min)
+const span = (i) => i.matches?.('[data-num]') && i.value !== '' && outOf(i)
 export const hint = (i) => {
   if (!i?.setCustomValidity) return
   i.setCustomValidity((i.required && empty(i)) || span(i) ? t.need : '')
@@ -150,13 +163,15 @@ const tune = (
   side = sideOf(form),
   hit = tied(form, state.entities),
 ) => {
-  if (hit.free) form.entity?.remove()
-  if (!hit.free) slot(form, state, kind, side, hit.entity?.id ?? '')
-  form.party.disabled = !hit.free
-  if (!hit.free) form.party.value = hit.name
-  form.party.required = hit.free
-  hint(form.entity)
-  hint(form.party)
+  hit.free
+    ? form.entity?.remove()
+    : slot(form, state, kind, side, hit.entity?.id ?? '')
+  Object.assign(
+    form.party,
+    { disabled: !hit.free, required: hit.free },
+    hit.free ? null : { value: hit.name },
+  )
+  ;[form.entity, form.party].map(hint)
 }
 
 const edit = ({ target }, state) => {

@@ -1,16 +1,17 @@
 export const tally = (xs = [], k = 'total') =>
   xs.reduce((s, x) => s + (x[k] || 0), 0)
 
+const tilt = {
+  buy: (sum, paid) => paid - sum,
+  sale: (sum, paid) => sum - paid,
+}
 export const effect = (r, sum = r.sum, paid = r.paid) =>
-  r.cancelled ? 0 : (r.side || 'sale') === 'buy' ? paid - sum : sum - paid
+  r.cancelled ? 0 : (tilt[r.side] ?? tilt.sale)(sum, paid)
 
 export const net = (list = [], id, skip) =>
-  !id
-    ? 0
-    : list.reduce(
-        (s, r) => (r.entity_id === id && r.id !== skip ? s + effect(r) : s),
-        0,
-      )
+  list
+    .filter((r) => id && r.entity_id === id && r.id !== skip)
+    .reduce((s, r) => s + effect(r), 0)
 
 export const balance = (
   list,
@@ -36,30 +37,29 @@ const span = (ms, from, to) =>
   (!from || day(ms) >= from) && (!to || day(ms) <= to)
 const order = (a, b) =>
   a.at - b.at || a.rank - b.rank || a.id - b.id || a.n - b.n
-const pay = (buy, id, at) => (p, n) => ({
-  at: p.stamp || at,
-  rank: 1,
-  id,
-  n,
-  kind: buy ? 'payFor' : 'recvFor',
-  debit: buy ? 0 : +p.amount,
-  credit: buy ? +p.amount : 0,
-  delta: (buy ? 1 : -1) * +p.amount,
-})
+const legs = {
+  sale: {
+    doc: (sum) => ({ kind: 'saleFor', debit: 0, credit: sum, delta: sum }),
+    cash: (n) => ({ kind: 'recvFor', debit: n, credit: 0, delta: -n }),
+  },
+  buy: {
+    doc: (sum) => ({ kind: 'buyFor', debit: sum, credit: 0, delta: -sum }),
+    cash: (n) => ({ kind: 'payFor', debit: 0, credit: n, delta: n }),
+  },
+}
 const moves = (r) => {
-  const buy = (r.side || 'sale') === 'buy'
+  const leg = legs[r.side] ?? legs.sale
   return [
-    {
-      at: r.at,
-      rank: 0,
-      id: r.id,
-      n: 0,
-      kind: buy ? 'buyFor' : 'saleFor',
-      debit: buy ? r.sum : 0,
-      credit: buy ? 0 : r.sum,
-      delta: buy ? -r.sum : r.sum,
-    },
-    ...(r.payments ?? []).filter((p) => +p.amount).map(pay(buy, r.id, r.at)),
+    { at: r.at, rank: 0, id: r.id, n: 0, ...leg.doc(r.sum) },
+    ...(r.payments ?? [])
+      .filter((p) => +p.amount)
+      .map((p, n) => ({
+        at: p.stamp || r.at,
+        rank: 1,
+        id: r.id,
+        n,
+        ...leg.cash(+p.amount),
+      })),
   ]
 }
 const run = (opening, events) =>

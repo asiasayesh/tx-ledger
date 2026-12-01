@@ -79,32 +79,35 @@ const ensureSql = `INSERT INTO entities (name, kind, debt) SELECT trim(?), 'othe
 const detach = (where) =>
   `UPDATE records SET party = coalesce(nullif(party, ''), (SELECT name FROM entities WHERE id = records.entity_id)), entity_id = NULL WHERE ${where}`
 
-export const save = async (r) => {
-  const other = r.kind === 'other' && r.party
-  const side = r.side || 'sale'
-  const record = other
-    ? [otherSql, [r.id, r.party, r.party, r.at, side]]
-    : [recordSql, [r.id, r.entity_id, r.party || null, r.at, side]]
-  return call('tx', [
-    ...(other ? [[ensureSql, [r.party, r.party]]] : []),
-    record,
-    ...(!other && r.entity_id && r.party
-      ? [['UPDATE entities SET name = ? WHERE id = ?', [r.party, r.entity_id]]]
-      : []),
-    ...['items', 'payments'].map((k) => [
-      `DELETE FROM ${k} WHERE record_id = ?`,
-      [r.id],
-    ]),
-    ...r.items.map((it, n) => [
-      'INSERT INTO items VALUES (?, ?, ?, ?, ?, ?)',
-      [r.id, n, it.description, it.qty, it.unit, it.total],
-    ]),
-    ...r.payments.map((p, n) => [
-      'INSERT INTO payments VALUES (?, ?, ?, ?, ?)',
-      [r.id, n, p.amount, p.stamp, p.note],
-    ]),
-  ])
-}
+const recordOf = (r, side = r.side || 'sale') =>
+  r.kind === 'other' && r.party
+    ? [
+        [ensureSql, [r.party, r.party]],
+        [otherSql, [r.id, r.party, r.party, r.at, side]],
+      ]
+    : [
+        [recordSql, [r.id, r.entity_id, r.party || null, r.at, side]],
+        r.entity_id &&
+          r.party && [
+            'UPDATE entities SET name = ? WHERE id = ?',
+            [r.party, r.entity_id],
+          ],
+      ].filter(Boolean)
+const linesOf = (r) => [
+  ...['items', 'payments'].map((k) => [
+    `DELETE FROM ${k} WHERE record_id = ?`,
+    [r.id],
+  ]),
+  ...r.items.map((it, n) => [
+    'INSERT INTO items VALUES (?, ?, ?, ?, ?, ?)',
+    [r.id, n, it.description, it.qty, it.unit, it.total],
+  ]),
+  ...r.payments.map((p, n) => [
+    'INSERT INTO payments VALUES (?, ?, ?, ?, ?)',
+    [r.id, n, p.amount, p.stamp, p.note],
+  ]),
+]
+export const save = (r) => call('tx', [...recordOf(r), ...linesOf(r)])
 
 export const cancel = (id) =>
   exec(

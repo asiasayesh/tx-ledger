@@ -33,6 +33,12 @@
   #sheet {
     display: block;
     padding: 12mm;
+    & .cut {
+      display: none;
+    }
+    & .doc + .doc {
+      break-before: page;
+    }
   }
 
   #sheet .doc {
