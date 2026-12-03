@@ -1,15 +1,12 @@
-import { t, tr } from '@/i18n.js'
+import { t, text, tr } from '@/i18n.js'
 
 const fallback = {
-  logo: `${import.meta.env.BASE_URL}logo.png`,
-  name: { fa: 'ابزار آسیا سایش', en: 'Abzar Asia Sayesh' },
-  tagline: {
-    fa: 'بورس سمباده، سنگ و ابزار آلات صنعتی',
-    en: 'Sandpaper, abrasive stones and industrial tools',
-  },
-  phone: '66748797',
-  fax: '66748796',
-  mobile: '0912-1337308',
+  logo: `${import.meta.env.BASE_URL}icon512.png`,
+  name: 'ACME',
+  tagline: '',
+  phone: '555-0100',
+  fax: '555-0101',
+  mobile: '555-0199',
 }
 
 const brand = { ...fallback }
@@ -48,10 +45,16 @@ export const showLogo = (
     !brand.logo.startsWith('blob:')
 }
 
+const field = (k) => tr(brand[k]) || (k === 'tagline' ? t.sample : '')
 export const values = (form) =>
   Object.fromEntries(copy.map((k) => [k, form.elements[k].value.trim()]))
+export const follow = (form = document.querySelector('#io')) => {
+  const el = form.elements.tagline
+  if (['fa', 'en'].some((l) => el.value === text('sample', l)))
+    el.value = t.sample
+}
 export const letter = (form = document.querySelector('#io')) => {
-  copy.map((k) => (form.elements[k].value = tr(brand[k]) ?? ''))
+  copy.map((k) => (form.elements[k].value = field(k)))
   showLogo(form)
   form.querySelector('.primary').toggleAttribute('data-dirty', false)
 }

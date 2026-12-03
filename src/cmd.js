@@ -1,4 +1,4 @@
-import { apply, letter, showLogo, values } from '@/brand.js'
+import { apply, follow, letter, showLogo, values } from '@/brand.js'
 import { controls, dirty, entries, gate, hint, read, recalc } from '@/form.js'
 import { setLang, signed, t, toNum } from '@/i18n.js'
 import { account, balance, net, tally } from '@/ledger.js'
@@ -196,6 +196,7 @@ const acts = {
   lang: (_, { state, paint }) => {
     if (state.edit) state.edit = read($('#editor'), state)
     setLang(t.next)
+    if ($('#settings').open) follow()
     paint()
   },
   theme: () => setTheme({ dark: 'light', light: 'dark' }[tone()] ?? 'light'),

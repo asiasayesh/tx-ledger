@@ -222,9 +222,30 @@ const shut = () => {
   if (!state.edit) return
   location.hash = state.edit.fresh ? '#/' : `#/${state.edit.id}`
 }
+const offer = {}
+const standalone = () => matchMedia('(display-mode: standalone)').matches
+const showInstall = (on) =>
+  [...document.querySelectorAll('[data-install]')].map(
+    (el) => (el.hidden = !on),
+  )
+const clearInstall = () => {
+  offer.event = null
+  showInstall(false)
+}
+const install = () => {
+  offer.event?.prompt()
+  clearInstall()
+}
+const promptInstall = (e) => {
+  e.preventDefault()
+  offer.event = e
+  showInstall(!standalone())
+}
 const press = (e) => {
   grab(e)
-  act(e.target.closest('[data-act]'), ctx())
+  const el = e.target.closest('[data-act]')
+  if (el?.dataset.act === 'install') return install()
+  act(el, ctx())
 }
 const send = (e) => {
   if (e.target.method === 'dialog') return
@@ -246,6 +267,8 @@ const wires = [
   [window, 'focusin', grab],
   [window, 'mouseup', (e) => e.target.matches(pick) && e.preventDefault()],
   [window, 'click', press],
+  [window, 'beforeinstallprompt', promptInstall],
+  [window, 'appinstalled', clearInstall],
   [window, 'submit', send],
   [$('#settings'), 'toggle', ({ newState }) => newState === 'open' && letter()],
   [window, 'hashchange', route],
@@ -261,3 +284,10 @@ setW(+localStorage.w || 340)
 navigator.storage.persist()
 await reload()
 route()
+const reg =
+  import.meta.env.PROD &&
+  navigator.serviceWorker?.register(`${import.meta.env.BASE_URL}sw.js`, {
+    scope: import.meta.env.BASE_URL,
+    updateViaCache: 'none',
+  })
+reg?.catch(() => {})

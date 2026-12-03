@@ -96,6 +96,7 @@ const grid = (
   }`
 
 const bit = (k, v) => v && `${t[k]} ${h(digits(v))}`
+const motto = () => tr(brand.tagline) || t.sample
 const line = (html) => html && `<p>${html}</p>`
 const defs = (rows) =>
   rows
@@ -107,7 +108,7 @@ const head = (r, serial, party, extra = '', meta) => `
     <hgroup>
       ${tr(brand.name) ? `<h1>${h(tr(brand.name))}</h1>` : ''}
       ${[
-        tr(brand.tagline) && h(tr(brand.tagline)),
+        h(motto()),
         bits(bit('phone', brand.phone), bit('fax', brand.fax)),
         bit('mobile', brand.mobile),
       ]

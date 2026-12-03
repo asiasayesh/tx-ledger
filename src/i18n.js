@@ -8,6 +8,8 @@ const dict = {
     lang: 'EN',
     new: 'سند جدید',
     settings: 'تنظیمات',
+    install: 'نصب',
+    installHint: 'پنجره جدا، بدون زبانه',
     appearance: 'نمایش',
     language: 'زبان',
     theme: 'حالت',
@@ -15,6 +17,7 @@ const dict = {
     dark: 'تیره',
     letterhead: 'سربرگ',
     tagline: 'شعار',
+    sample: 'شرکت نمونه',
     logo: 'نشان',
     clearLogo: 'حذف نشان',
     palette: 'رنگ',
@@ -140,6 +143,8 @@ const dict = {
     lang: 'فا',
     new: 'New record',
     settings: 'Settings',
+    install: 'Install',
+    installHint: 'Separate window, no tab',
     appearance: 'Appearance',
     language: 'Language',
     theme: 'Theme',
@@ -147,6 +152,7 @@ const dict = {
     dark: 'Dark',
     letterhead: 'Letterhead',
     tagline: 'Tagline',
+    sample: 'Sample company',
     logo: 'Logo',
     clearLogo: 'Remove logo',
     palette: 'Color',
@@ -391,7 +397,7 @@ const translate = () =>
   )
 
 export const setLang = (l) => {
-  const code = dict[l] ? l : 'fa'
+  const code = dict[l] ? l : 'en'
   Object.assign(document.documentElement, {
     lang: code,
     dir: dict[code].dir,

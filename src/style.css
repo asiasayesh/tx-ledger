@@ -297,17 +297,6 @@ button,
   }
 }
 
-@media not print {
-  [data-theme="dark"] :is(#bar, .doc header) img {
-    filter: invert(1);
-  }
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme]) :is(#bar, .doc header) img {
-      filter: invert(1);
-    }
-  }
-}
-
 #bar {
   display: flex;
   flex-wrap: wrap;
@@ -982,6 +971,9 @@ dialog {
   width: min(28rem, 100% - 32px);
   margin: auto;
   padding: 20px;
+  & [hidden] {
+    display: none;
+  }
   & form {
     display: grid;
     grid-template-columns: minmax(0, 1fr) max-content;
@@ -1041,13 +1033,13 @@ dialog {
       width: 56px;
       height: 56px;
       cursor: pointer;
+      border-radius: var(--r);
+      background: var(--bg);
       & img {
         width: 100%;
         height: 100%;
         object-fit: contain;
         object-position: center;
-        border-radius: var(--r);
-        background: var(--bg);
       }
     }
     & > span {
