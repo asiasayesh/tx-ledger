@@ -1,21 +1,17 @@
+import { sideOf } from '@/ledger.js'
+
 export const rows = (db, sql, bind) =>
   db.exec({
-    sql,
     bind: bind?.length ? bind : undefined,
-    rowMode: 'object',
     returnValue: 'resultRows',
+    rowMode: 'object',
+    sql,
   })
 const num = (v) => (v == null ? null : Number(v))
 const key = (e) => `${e.kind ?? ''}\0${`${e.name ?? ''}`.trim()}`
 
 const putEntity = (db, e, keep) =>
-  num(
-    rows(
-      db,
-      `INSERT INTO entities (${keep ? 'id, ' : ''}name, kind, debt) VALUES (${keep ? '?, ' : ''}?, ?, ?) RETURNING id`,
-      [...(keep ? [num(e.id)] : []), e.name, e.kind, e.debt ?? 0],
-    )[0].id,
-  )
+  num(rows(db, `INSERT INTO entities (${keep ? 'id, ' : ''}name, kind, debt) VALUES (${keep ? '?, ' : ''}?, ?, ?) RETURNING id`, [...(keep ? [num(e.id)] : []), e.name, e.kind, e.debt ?? 0])[0].id)
 
 const link = (db, entities) => {
   const live = rows(db, 'SELECT id, name, kind FROM entities')
@@ -25,11 +21,7 @@ const link = (db, entities) => {
     entities.map((e) => {
       const have = byKey[key(e)]
       const next = have ?? putEntity(db, e, !used.has(num(e.id)))
-      if (have)
-        rows(db, 'UPDATE entities SET debt = ? WHERE id = ?', [
-          e.debt ?? 0,
-          have,
-        ])
+      if (have) rows(db, 'UPDATE entities SET debt = ? WHERE id = ?', [e.debt ?? 0, have])
       if (have == null) {
         byKey[key(e)] = next
         used.add(next)
@@ -40,22 +32,10 @@ const link = (db, entities) => {
 }
 
 export const read = (db) => ({
-  entities: rows(
-    db,
-    `SELECT id, name, kind, ifnull(debt, 0) debt FROM entities`,
-  ),
-  records: rows(
-    db,
-    `SELECT id, entity_id, party, at, opened, cancelled, ifnull(side, 'sale') side FROM records`,
-  ),
-  items: Object.groupBy(
-    rows(db, 'SELECT record_id, n, description, qty, unit, total FROM items'),
-    (r) => num(r.record_id),
-  ),
-  payments: Object.groupBy(
-    rows(db, 'SELECT record_id, n, amount, at, note FROM payments'),
-    (r) => num(r.record_id),
-  ),
+  entities: rows(db, `SELECT id, name, kind, ifnull(debt, 0) debt FROM entities`),
+  items: Object.groupBy(rows(db, 'SELECT record_id, n, description, qty, unit, total FROM items'), (r) => num(r.record_id)),
+  payments: Object.groupBy(rows(db, 'SELECT record_id, n, amount, at, note FROM payments'), (r) => num(r.record_id)),
+  records: rows(db, `SELECT id, entity_id, party, at, opened, cancelled, ifnull(side, 'sale') side FROM records`),
 })
 
 const put = (db, src, linked, r, id = num(r.id)) => {
@@ -63,42 +43,14 @@ const put = (db, src, linked, r, id = num(r.id)) => {
     db,
     `INSERT INTO records (id, entity_id, party, at, opened, cancelled, side) VALUES (?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT (id) DO UPDATE SET entity_id = excluded.entity_id, party = excluded.party, at = excluded.at, opened = excluded.opened, cancelled = excluded.cancelled, side = excluded.side`,
-    [
-      id,
-      r.entity_id == null ? null : (linked[num(r.entity_id)] ?? null),
-      r.party,
-      r.at,
-      r.opened,
-      r.cancelled,
-      r.side ?? 'sale',
-    ],
+    [id, r.entity_id == null ? null : (linked[num(r.entity_id)] ?? null), r.party, r.at, r.opened, r.cancelled, sideOf(r)],
   )
-  ;['items', 'payments'].map((k) =>
-    rows(db, `DELETE FROM ${k} WHERE record_id = ?`, [id]),
-  )
-  ;(src.items[id] ?? []).map((i) =>
-    rows(db, 'INSERT INTO items VALUES (?, ?, ?, ?, ?, ?)', [
-      id,
-      i.n,
-      i.description,
-      i.qty,
-      i.unit,
-      i.total,
-    ]),
-  )
-  ;(src.payments[id] ?? []).map((p) =>
-    rows(db, 'INSERT INTO payments VALUES (?, ?, ?, ?, ?)', [
-      id,
-      p.n,
-      p.amount,
-      p.at,
-      p.note,
-    ]),
-  )
+  ;['items', 'payments'].map((k) => rows(db, `DELETE FROM ${k} WHERE record_id = ?`, [id]))
+  ;(src.items[id] ?? []).map((i) => rows(db, 'INSERT INTO items VALUES (?, ?, ?, ?, ?, ?)', [id, i.n, i.description, i.qty, i.unit, i.total]))
+  ;(src.payments[id] ?? []).map((p) => rows(db, 'INSERT INTO payments VALUES (?, ?, ?, ?, ?)', [id, p.n, p.amount, p.at, p.note]))
 }
 
-export const absorb = (db, src, linked = link(db, src.entities)) =>
-  src.records.map((r) => put(db, src, linked, r))
+export const absorb = (db, src, linked = link(db, src.entities)) => src.records.map((r) => put(db, src, linked, r))
 
 const linkSql = `
 DROP TABLE IF EXISTS other_keep;

@@ -1,7 +1,8 @@
 import { apply, follow, letter, showLogo, values } from '@/brand.js'
 import { controls, dirty, entries, gate, hint, read, recalc } from '@/form.js'
-import { setLang, signed, t, toNum } from '@/i18n.js'
-import { account, balance, net, tally } from '@/ledger.js'
+import { day, setLang, signed, t, toNum } from '@/i18n.js'
+import { account, figures, net, sideOf } from '@/ledger.js'
+import { busy } from '@/spin.js'
 import { push } from '@/remote.js'
 import * as db from '@/store.js'
 import { lines, paper, statement } from '@/view.js'
@@ -19,16 +20,16 @@ export const toast = (tone, text, el = $('#toast')) => {
 }
 const note = (tone, key, name) => {
   $('#settings').close()
-  toast(tone, name ? `${t[key]} · ${name}` : t[key])
+  toast(tone, [t[key], name].filter(Boolean).join(' · '))
 }
 const filed = { merge: ['credit', 'merged'], replace: ['restore', 'replaced'] }
 const download = (bytes, name) =>
   Object.assign(document.createElement('a'), {
-    href: URL.createObjectURL(new Blob([bytes])),
     download: name,
+    href: URL.createObjectURL(new Blob([bytes])),
   }).click()
 
-export const ask = ({ title, body, ok }, dlg = $('#ask')) => {
+const ask = ({ title, body, ok }, dlg = $('#ask')) => {
   $('#ask-title').textContent = title
   $('#ask-body').textContent = body
   dlg.querySelector('[value=ok]').textContent = ok
@@ -50,9 +51,7 @@ export const ask = ({ title, body, ok }, dlg = $('#ask')) => {
   })
 }
 
-const tone = () =>
-  localStorage.theme ??
-  (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+const tone = () => localStorage.theme ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
 const keep = (k, v) => {
   localStorage[k] = v
   document.documentElement.dataset[k] = v
@@ -64,18 +63,14 @@ const setTheme = (s) => {
     title: t[s],
   }).dataset.label = s
 }
-const setPalette = (
-  s,
-  buttons = [...document.querySelectorAll('[data-act=palette]')],
-  name = buttons.some((b) => b.dataset.palette === s) ? s : 'ink',
-) => {
+const setPalette = (s, buttons = [...document.querySelectorAll('[data-act=palette]')]) => {
+  const name = buttons.find((b) => b.dataset.palette === s)?.dataset.palette ?? 'ink'
   keep('palette', name)
   buttons.map((b) => (b.ariaPressed = b.dataset.palette === name))
 }
 export const bootTheme = () => {
   $('[data-act=theme]').dataset.label = tone()
-  if (localStorage.theme)
-    document.documentElement.dataset.theme = localStorage.theme
+  if (localStorage.theme) document.documentElement.dataset.theme = localStorage.theme
   setPalette(localStorage.palette)
 }
 
@@ -86,60 +81,44 @@ const back = async (reload) => {
 }
 export const restore = async (file, mode, { reload }) => {
   if (!file) return
-  if (!(await ask({ title: t[mode], body: t[`${mode}Ask`], ok: t[mode] })))
-    return
+  if (!(await ask({ body: t[`${mode}Ask`], ok: t[mode], title: t[mode] }))) return
   await db.load(new Uint8Array(await file.arrayBuffer()), mode)
   await back(reload)
   note(...filed[mode], file.name)
 }
 
-const carried = (
-  r,
-  { list, entities },
-  base = r.base ?? entities.find((e) => e.id === r.entity_id)?.debt ?? 0,
-) =>
-  r.entity_id
-    ? balance(list, r, tally(r.items), tally(r.payments, 'amount'), base).prior
-    : null
+const carried = (r, { list, entities }) => (r.entity_id ? figures(r, list, entities).prior : null)
 const draft = (state, form = $('#editor')) => form && read(form, state)
-const showing = (state) =>
-  draft(state) || state.cur || (state.span?.length ? state.span : null)
+const showing = (state) => draft(state) || state.cur || (state.span?.length ? state.span : null)
 const paintSheet = (rows, state) => {
   const list = (Array.isArray(rows) ? rows : [rows]).filter(Boolean)
   if (!list.length) return
-  $('#sheet').innerHTML = list
-    .map((r) => paper(r, '', r.side || 'sale', carried(r, state)))
-    .join('<hr class="cut">')
+  $('#sheet').innerHTML = list.map((r) => paper(r, '', sideOf(r), carried(r, state))).join('<hr class="cut">')
 }
-export const preview = (state) =>
-  $('#sheet').childElementCount || paintSheet(showing(state), state)
+export const preview = (state) => $('#sheet').childElementCount || paintSheet(showing(state), state)
 
+const layouts = new Set(['cards', 'rows'])
 const acts = {
-  row: (
-    { form, dataset: { of } },
-    _,
-    body = form.querySelector(`.${of} tbody`),
-  ) => {
-    body.insertAdjacentHTML('beforeend', lines[of]())
-    controls(body.lastElementChild).map(hint)
-    body.lastElementChild.querySelector('input:not([type=hidden])').focus()
-    dirty(form)
+  backup: () => {
+    const run = async () => {
+      const bytes = await db.dump()
+      if (await push(bytes)) return note('out', 'backed', 'db.sqlite')
+      const name = `tx-ledger-${day(Date.now())}.sqlite3`
+      download(bytes, name)
+      note('out', 'backed', name)
+    }
+    return localStorage.remote === 'on' ? busy($('[data-act=backup]'), run) : run()
   },
-  del: async (
-    el,
-    { state, drop, reload },
-    form = el.form,
-    tr = el.closest('tr'),
-    ref = toNum(tr.querySelector('[name=ref]')?.value),
-  ) => {
+  cancel: async ({ dataset: { id } }, { route }) => {
+    await db.cancel(+id)
+    await route()
+  },
+  del: async (el, { state, drop, reload }, form = el.form, tr = el.closest('tr'), ref = toNum(tr.querySelector('[name=ref]')?.value)) => {
     if (
       !(await ask({
-        title:
-          tr
-            .querySelector('[name=party], [name=description], [name=note]')
-            ?.value.trim() || t.del,
         body: t.delAsk,
         ok: t.del,
+        title: tr.querySelector('[name=party], [name=description], [name=note]')?.value.trim() || t.del,
       }))
     )
       return
@@ -156,87 +135,78 @@ const acts = {
       (err) => toast('del', err.message),
     )
   },
-  revert: ({ form }, { drop, paint }) => {
-    if (form?.id !== 'entities') return
-    drop('record')
-    paint()
-  },
-  print: async ({ dataset: { id } }, { state }) => {
-    paintSheet(id ? await db.get(+id) : showing(state), state)
-    print()
-  },
-  ledger: async (_, { state }) => {
-    const { entity, from, to } = state.filter
-    const ent = state.entities.find((e) => e.id === +entity)
-    if (!ent) return
-    const docs = (
-      await Promise.all(
-        state.list
-          .filter((r) => r.entity_id === ent.id && !r.cancelled)
-          .map((r) => db.get(r.id)),
-      )
-    ).filter(Boolean)
-    $('#sheet').innerHTML = statement({
-      name: ent.name,
-      ...account(ent.debt, docs, from, to),
-    })
-    print()
-  },
-  cancel: async ({ dataset: { id } }, { route }) => {
-    await db.cancel(+id)
-    await route()
-  },
-  backup: async () => {
-    const bytes = await db.dump()
-    if (await push(bytes)) return note('out', 'backed', 'db.sqlite')
-    const name = `tx-ledger-${new Date().toLocaleDateString('sv')}.sqlite3`
-    download(bytes, name)
-    note('out', 'backed', name)
-  },
-  wipe: async (_, { reload }) => {
-    if (!(await ask({ title: t.wipeAsk, body: t.wipeAgain, ok: t.wipe })))
-      return
-    await db.wipe()
-    await back(reload)
-    note('del', 'wiped')
-  },
   lang: (_, { state, paint }) => {
     if (state.edit) state.edit = read($('#editor'), state)
     setLang(t.next)
     if ($('#settings').open) follow()
     paint()
   },
-  theme: () => setTheme({ dark: 'light', light: 'dark' }[tone()] ?? 'light'),
-  palette: ({ dataset: { palette } }) => setPalette(palette),
-  sign: (el) => {
-    const box = el.closest('.signbox')
-    box.querySelector('[name=sign]').value = el.value
-    ;[...box.querySelectorAll('[data-act=sign]')].map(
-      (b) => (b.ariaPressed = `${b === el}`),
-    )
-    box
-      .querySelector('[name=debt]')
-      .dispatchEvent(new Event('input', { bubbles: true }))
-  },
-  layout: (
-    { dataset: { layout } },
-    { state },
-    next = { rows: 'rows', cards: 'cards' }[layout] ?? 'cards',
-  ) => {
+  layout: ({ dataset: { layout } }, { state }, next = layouts.has(layout) ? layout : 'cards') => {
     localStorage.layout = next
     state.layout = next
   },
+  ledger: async (_, { state }) => {
+    const { entity, from, to } = state.filter
+    const ent = state.entities.find((e) => e.id === +entity)
+    if (!ent) return
+    const docs = (await Promise.all(state.list.filter((r) => r.entity_id === ent.id && !r.cancelled).map((r) => db.get(r.id)))).filter(Boolean)
+    $('#sheet').innerHTML = statement({
+      name: ent.name,
+      ...account(ent.debt, docs, from, to),
+    })
+    print()
+  },
+  palette: ({ dataset: { palette } }) => setPalette(palette),
+  print: async ({ dataset: { id } }, { state }) => {
+    paintSheet(id ? await db.get(+id) : showing(state), state)
+    print()
+  },
+  revert: ({ form }, { drop, paint }) => {
+    if (form?.id !== 'entities') return
+    drop('record')
+    paint()
+  },
+  row: ({ form, dataset: { of } }, _, body = form.querySelector(`.${of} tbody`)) => {
+    body.insertAdjacentHTML('beforeend', lines[of]())
+    controls(body.lastElementChild).map(hint)
+    body.lastElementChild.querySelector('input:not([type=hidden])').focus()
+    dirty(form)
+  },
+  sign: (el) => {
+    const box = el.closest('.signbox')
+    box.querySelector('[name=sign]').value = el.value
+    ;[...box.querySelectorAll('[data-act=sign]')].map((b) => (b.ariaPressed = `${b === el}`))
+    box.querySelector('[name=debt]').dispatchEvent(new Event('input', { bubbles: true }))
+  },
+  theme: () => setTheme({ dark: 'light', light: 'dark' }[tone()] ?? 'light'),
   unlogo: async (_, { paint }) => {
     await db.clearLogo()
     apply(await db.brand())
     paint()
     showLogo()
   },
+  wipe: async (_, { reload }) => {
+    if (!(await ask({ body: t.wipeAgain, ok: t.wipe, title: t.wipeAsk }))) return
+    await db.wipe()
+    await back(reload)
+    note('del', 'wiped')
+  },
 }
 
+const need = (fn) => async (e, ctx) => (gate(e.target) ? fn(e, ctx) : toast('del', t.need))
 const submits = {
-  editor: async ({ target }, { state, reload }) => {
-    if (!gate(target)) return toast('del', t.need)
+  born: need(async ({ target }, { drop, reload }) => {
+    await db.put({
+      debt: signed(target.sign.value, target.debt.value),
+      kind: target.kind.value,
+      name: target.party.value.trim(),
+    })
+    drop('record')
+    await reload()
+    toast('credit', t.saved)
+    location.hash = '#/entities'
+  }),
+  editor: need(async ({ target }, { state, reload }) => {
     const r = read(target, state)
     if (r.fresh) r.id = await db.next()
     await db.save(r)
@@ -244,9 +214,8 @@ const submits = {
     location.hash = `#/${r.id}`
     await reload()
     toast('credit', t.saved)
-  },
-  entities: async ({ target }, { state, drop, reload }) => {
-    if (!gate(target)) return toast('del', t.need)
+  }),
+  entities: need(async ({ target }, { state, drop, reload }) => {
     await db.sync(
       entries(target, 'entities')
         .filter((e) => e.party)
@@ -258,29 +227,19 @@ const submits = {
     drop('record')
     await reload()
     toast('credit', t.saved)
-  },
-  io: async ({ target }, { paint }, file = target.elements.logo.files[0]) => {
+  }),
+  io: async ({ target }, { paint }) => {
+    const file = target.elements.logo.files[0]
+    const logo = file && { bytes: new Uint8Array(await file.arrayBuffer()), mime: file.type || 'image/png' }
     await db.saveBrand({
       ...values(target),
-      logo: file ? new Uint8Array(await file.arrayBuffer()) : null,
-      mime: file ? file.type || 'image/png' : null,
+      logo: logo?.bytes ?? null,
+      mime: logo?.mime ?? null,
     })
     apply(await db.brand())
     paint()
     letter(target)
     note('credit', 'saved')
-  },
-  born: async ({ target }, { drop, reload }) => {
-    if (!gate(target)) return toast('del', t.need)
-    await db.put({
-      name: target.party.value.trim(),
-      kind: target.kind.value,
-      debt: signed(target.sign.value, target.debt.value),
-    })
-    drop('record')
-    await reload()
-    toast('credit', t.saved)
-    location.hash = '#/entities'
   },
 }
 

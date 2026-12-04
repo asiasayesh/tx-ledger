@@ -1,63 +1,57 @@
-export const tally = (xs = [], k = 'total') =>
-  xs.reduce((s, x) => s + (x[k] || 0), 0)
+import { day, span } from '@/i18n.js'
+
+export const tally = (xs = [], k = 'total') => xs.reduce((s, x) => s + (x[k] || 0), 0)
+export const sideOf = (r) => r?.side || 'sale'
 
 const tilt = {
   buy: (sum, paid) => paid - sum,
   sale: (sum, paid) => sum - paid,
 }
-export const effect = (r, sum = r.sum, paid = r.paid) =>
-  r.cancelled ? 0 : (tilt[r.side] ?? tilt.sale)(sum, paid)
+export const effect = (r, sum = r.sum, paid = r.paid) => (r.cancelled ? 0 : tilt[sideOf(r)](sum, paid))
 
-export const net = (list = [], id, skip) =>
-  list
-    .filter((r) => id && r.entity_id === id && r.id !== skip)
-    .reduce((s, r) => s + effect(r), 0)
+export const net = (list = [], id, skip) => list.filter((r) => id && r.entity_id === id && r.id !== skip).reduce((s, r) => s + effect(r), 0)
 
-export const balance = (
-  list,
-  r,
-  sum,
+export const balance = (list, r, sum, paid, base = r.base ?? 0, live = effect(r, sum, paid)) => ({
+  debt: base + net(list, r.entity_id, r.id) + live,
   paid,
-  base = r.base ?? 0,
-  live = effect(r, sum, paid),
-) => ({
-  paid,
-  rest: live,
   prior:
     base +
     net(
       list.filter((x) => x.id < r.id),
       r.entity_id,
     ),
-  debt: base + net(list, r.entity_id, r.id) + live,
+  rest: live,
 })
 
-const day = (ms) => new Date(ms).toLocaleDateString('sv')
-const span = (ms, from, to) =>
-  (!from || day(ms) >= from) && (!to || day(ms) <= to)
-const order = (a, b) =>
-  a.at - b.at || a.rank - b.rank || a.id - b.id || a.n - b.n
+export const figures = (r, list, entities = []) => {
+  const sum = tally(r.items)
+  const paid = tally(r.payments, 'amount')
+  const base = r.base ?? entities.find((e) => e.id === r.entity_id)?.debt ?? 0
+  return { sum, ...balance(list, r, sum, paid, base) }
+}
+
+const order = (a, b) => a.at - b.at || a.rank - b.rank || a.id - b.id || a.n - b.n
 const legs = {
-  sale: {
-    doc: (sum) => ({ kind: 'saleFor', debit: 0, credit: sum, delta: sum }),
-    cash: (n) => ({ kind: 'recvFor', debit: n, credit: 0, delta: -n }),
-  },
   buy: {
-    doc: (sum) => ({ kind: 'buyFor', debit: sum, credit: 0, delta: -sum }),
-    cash: (n) => ({ kind: 'payFor', debit: 0, credit: n, delta: n }),
+    cash: (n) => ({ credit: n, debit: 0, delta: n, kind: 'payFor' }),
+    doc: (sum) => ({ credit: 0, debit: sum, delta: -sum, kind: 'buyFor' }),
+  },
+  sale: {
+    cash: (n) => ({ credit: 0, debit: n, delta: -n, kind: 'recvFor' }),
+    doc: (sum) => ({ credit: sum, debit: 0, delta: sum, kind: 'saleFor' }),
   },
 }
 const moves = (r) => {
-  const leg = legs[r.side] ?? legs.sale
+  const leg = legs[sideOf(r)]
   return [
-    { at: r.at, rank: 0, id: r.id, n: 0, ...leg.doc(r.sum) },
+    { at: r.at, id: r.id, n: 0, rank: 0, ...leg.doc(r.sum) },
     ...(r.payments ?? [])
       .filter((p) => +p.amount)
       .map((p, n) => ({
         at: p.stamp || r.at,
-        rank: 1,
         id: r.id,
         n,
+        rank: 1,
         ...leg.cash(+p.amount),
       })),
   ]
@@ -66,8 +60,8 @@ const run = (opening, events) =>
   events.reduce((lines, e) => {
     lines.push({
       ...e,
-      n: lines.length + 1,
       bal: (lines.at(-1)?.bal ?? opening) + e.delta,
+      n: lines.length + 1,
     })
     return lines
   }, [])
@@ -77,18 +71,14 @@ export const account = (debt, docs = [], from, to) => {
     .filter((r) => r && !r.cancelled)
     .flatMap(moves)
     .toSorted(order)
-  const opening =
-    (debt || 0) +
-    events
-      .filter((e) => from && day(e.at) < from)
-      .reduce((s, e) => s + e.delta, 0)
+  const opening = (debt || 0) + events.filter((e) => from && day(e.at) < from).reduce((s, e) => s + e.delta, 0)
   return {
-    opening,
+    from: from || (events[0] && day(events[0].at)) || '',
     lines: run(
       opening,
       events.filter((e) => span(e.at, from, to)),
     ),
-    from: from || (events[0] && day(events[0].at)) || '',
+    opening,
     to: to || (events.at(-1) && day(events.at(-1).at)) || '',
   }
 }

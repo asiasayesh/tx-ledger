@@ -1,42 +1,17 @@
 import brand from '@/brand.js'
 import { fields, fit, grids, link as linked } from '@/fields.js'
-import {
-  date,
-  digits,
-  lang,
-  money,
-  num,
-  pole,
-  sense,
-  t,
-  toNum,
-  tr,
-  ts,
-  words,
-} from '@/i18n.js'
-import { balance, effect, net, tally } from '@/ledger.js'
+import { date, digits, lang, mark, money, num, pole, sense, t, toNum, tr, ts, words } from '@/i18n.js'
+import { balance, effect, figures, net, sideOf, tally } from '@/ledger.js'
 import { hit, match, terms } from '@/search.js'
 
-const byName = (a, b) =>
-  `${a.name ?? ''}`.localeCompare(`${b.name ?? ''}`, lang())
-const h = (s) =>
-  String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt()};`)
+const byName = (a, b) => `${a.name ?? ''}`.localeCompare(`${b.name ?? ''}`, lang())
+const h = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt()};`)
 
 const sn = (id) => digits(String(id).padStart(3, '0'))
 const tag = (r) => (r.cancelled ? ` · ${t.cancelled}` : '')
-const sideOf = (r) => r?.side || 'sale'
 const bits = (...xs) => xs.filter(Boolean).join(' · ')
-const owe = (r, n = effect(r)) =>
-  !r.cancelled &&
-  r.paid > 0 &&
-  r.sum > r.paid &&
-  `<small data-sign="${pole(n)}" title="${sense(n)}">${money(n)}</small>`
-const link = (
-  r,
-  title,
-  sub,
-  cur,
-) => `<div class="item"${r.cancelled ? ' data-off' : ''}>
+const owe = (r, n = effect(r)) => !r.cancelled && r.paid > 0 && r.sum > r.paid && `<small data-sign="${pole(n)}" title="${sense(n)}">${money(n)}</small>`
+const link = (r, title, sub, cur) => `<div class="item"${r.cancelled ? ' data-off' : ''}>
   <a href="#/${r.id}"${r.id === cur ? ' aria-current="page"' : ''}><b>${h(title)}</b><small>${sub}</small><span class="amt"><b data-tone="${sideOf(r) === 'buy' ? 'cost' : 'debit'}">${num(r.sum)}</b>${owe(r) || ''}</span></a>
   <button type="button" data-act="print" data-tone="out" data-id="${r.id}">${t.print}</button>
 </div>`
@@ -44,44 +19,24 @@ const link = (
 const modes = {
   date: (rows, cur) =>
     Object.entries(Object.groupBy(rows, (r) => date(r.at)))
-      .map(
-        ([d, rs]) =>
-          `<h3>${d}</h3>${rs.map((r) => link(r, r.party, bits(`#${sn(r.id)}`, t[sideOf(r)], r.cancelled && t.cancelled), cur)).join('')}`,
-      )
+      .map(([d, rs]) => `<h3>${d}</h3>${rs.map((r) => link(r, r.party, bits(`#${sn(r.id)}`, t[sideOf(r)], r.cancelled && t.cancelled), cur)).join('')}`)
       .join(''),
   desc: (rows, cur, q, ws = terms(q)) =>
     rows
       .flatMap((r) => (r.descs.length ? r.descs : ['']).map((d) => [d, r]))
       .filter(([d, r]) => hit(ws, r, d))
       .toSorted(([a], [b]) => a.localeCompare(b, lang()))
-      .map(([d, r]) =>
-        link(
-          r,
-          d,
-          bits(
-            h(r.party),
-            `#${sn(r.id)}`,
-            t[sideOf(r)],
-            date(r.at),
-            r.cancelled && t.cancelled,
-          ),
-          cur,
-        ),
-      )
+      .map(([d, r]) => link(r, d, bits(h(r.party), `#${sn(r.id)}`, t[sideOf(r)], date(r.at), r.cancelled && t.cancelled), cur))
       .join(''),
 }
 
-const listing = (html) => html || `<p class="hint">${t.none}</p>`
+const blank = (k) => `<p class="hint">${t[k]}</p>`
+const listing = (html) => html || blank('none')
 
-export const history = ({ list, filter, cur }) =>
-  listing(
-    modes[filter.mode](list.filter(match(filter)), cur?.id, filter.q ?? ''),
-  )
+export const history = ({ list, filter, cur }) => listing(modes[filter.mode](list.filter(match(filter)), cur?.id, filter.q ?? ''))
 
-const thead = (k, extra = '', side = 'sale') =>
-  `<thead><tr>${grids[k].cols.map((c) => `<th>${ts(side, c)}</th>`).join('')}${extra}</tr></thead>`
-const plus =
-  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>'
+const thead = (k, extra = '', side = 'sale') => `<thead><tr>${grids[k].cols.map((c) => `<th>${ts(side, c)}</th>`).join('')}${extra}</tr></thead>`
+const plus = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>'
 const grid = (
   k,
   body,
@@ -107,14 +62,7 @@ const head = (r, serial, party, extra = '', meta) => `
   <header>
     <hgroup>
       ${tr(brand.name) ? `<h1>${h(tr(brand.name))}</h1>` : ''}
-      ${[
-        h(motto()),
-        bits(bit('phone', brand.phone), bit('fax', brand.fax)),
-        bit('mobile', brand.mobile),
-      ]
-        .map(line)
-        .filter(Boolean)
-        .join('')}
+      ${[h(motto()), bits(bit('phone', brand.phone), bit('fax', brand.fax)), bit('mobile', brand.mobile)].map(line).filter(Boolean).join('')}
     </hgroup>
     <img src="${brand.logo}" alt="">
     ${extra}
@@ -127,56 +75,47 @@ const head = (r, serial, party, extra = '', meta) => `
   </header>
   ${party}`
 
-const spell = (n) =>
-  lang() === 'fa'
-    ? `<p class="words"><span>${t.words}</span><span>${words(n)} ${t.currency}</span></p>`
-    : ''
-const owedRow = (n) =>
-  n == null
-    ? ''
-    : `<p class="owed"><span>${t.prior}</span><b>${num(n)} ${t.currency}</b></p>`
-const cells = (it) =>
-  `<tr><td></td><td><bdi>${h(it.description)}</bdi></td><td>${num(toNum(it.qty))}</td><td>${num(it.unit)}</td><td>${num(it.total)}</td></tr>`
+const spell = (n) => (lang() === 'fa' ? `<p class="words"><span>${t.words}</span><span>${words(n)} ${t.currency}</span></p>` : '')
+const owedRow = (n) => (n == null ? '' : `<p class="owed"><span>${t.prior}</span><b>${num(n)} ${t.currency}</b></p>`)
+const itemCols = grids.items.cols.filter((c) => c !== 'row')
+const itemCell = {
+  description: (it) => `<td><bdi>${h(it.description)}</bdi></td>`,
+  qty: (it) => `<td>${num(toNum(it.qty))}</td>`,
+  total: (it) => `<td>${num(it.total)}</td>`,
+  unit: (it) => `<td>${num(it.unit)}</td>`,
+}
+const cells = (it) => `<tr><td></td>${itemCols.map((k) => itemCell[k](it)).join('')}</tr>`
 
-export const paper = (r, acts = '', side = sideOf(r), owed = null) => `
+export const paper = (r, acts = '', side = sideOf(r), owed = null, sum = tally(r.items)) => `
   <article class="doc">
     ${head(r, `${sn(r.id)}${r.cancelled ? ` <b>${t.cancelled}</b>` : ''}`, `<p class="party">${ts(side, 'party')} ${t[r.kind ?? '']}: <b>${h(r.party)}</b></p>`)}
     <table>${thead('items', '', side)}<tbody>${r.items.map(cells).join('')}</tbody></table>
     <footer>
-      <p><span>${t.sum}</span><b>${num(tally(r.items))} ${t.currency}</b></p>
-      ${spell(tally(r.items))}
+      <p><span>${t.sum}</span><b>${num(sum)} ${t.currency}</b></p>
+      ${spell(sum)}
       ${owedRow(owed)}
       ${acts}
     </footer>
   </article>`
 
 const isoDate = (iso) => iso && date(new Date(`${iso}T00:00:00`))
-const about = ({ kind, id }) =>
-  ({ prior: t.prior })[kind] ?? `${t[kind]} ${sn(id)}`
-const markOf = (bal) =>
-  t[{ [-1]: 'markDebit', 1: 'markCredit' }[Math.sign(bal)] ?? 'settled']
+const about = ({ kind, id }) => ({ prior: t.prior })[kind] ?? `${t[kind]} ${sn(id)}`
 const cell = (n) => (n ? num(n) : '')
 const posted = (row) =>
-  `<tr><td>${row.n ? digits(row.n) : ''}</td><td>${row.at ? date(row.at) : ''}</td><td>${about(row)}</td><td>${cell(row.debit)}</td><td>${cell(row.credit)}</td><td>${markOf(row.bal)}</td><td>${num(Math.abs(row.bal))}</td></tr>`
+  `<tr><td>${row.n ? digits(row.n) : ''}</td><td>${row.at ? date(row.at) : ''}</td><td>${about(row)}</td><td>${cell(row.debit)}</td><td>${cell(row.credit)}</td><td>${mark(row.bal)}</td><td>${num(Math.abs(row.bal))}</td></tr>`
 const open = (bal) => ({
-  kind: 'prior',
-  debit: Math.max(-bal, 0),
-  credit: Math.max(bal, 0),
   bal,
+  credit: Math.max(bal, 0),
+  debit: Math.max(-bal, 0),
+  kind: 'prior',
 })
 const cols = ['row', 'date', 'detail', 'debit', 'credit', 'mark', 'balance']
 export const statement = ({ name, from, to, opening, lines }) => `
   <article class="doc ledger">
-    ${head(
-      {},
-      '',
-      `<p class="party">${t.statement}: <b>${h(name)}</b></p>`,
-      '',
-      [
-        [t.from, isoDate(from)],
-        [t.to, isoDate(to)],
-      ],
-    )}
+    ${head({}, '', `<p class="party">${t.statement}: <b>${h(name)}</b></p>`, '', [
+      [t.from, isoDate(from)],
+      [t.to, isoDate(to)],
+    ])}
     <table>
       <thead><tr>${cols.map((k) => `<th>${t[k]}</th>`).join('')}</tr></thead>
       <tbody>${[open(opening), ...lines].map(posted).join('')}</tbody>
@@ -185,40 +124,25 @@ export const statement = ({ name, from, to, opening, lines }) => `
 
 const due = {
   paid: (k, v) => `<output name="${k}" data-tone="credit">${num(v)}</output>`,
-  signed: (k, v) =>
-    `<output name="${k}" data-sign="${pole(v)}" title="${sense(v)}">${money(v)} <small>${sense(v)}</small></output>`,
+  signed: (k, v) => `<output name="${k}" data-sign="${pole(v)}" title="${sense(v)}">${money(v)} <small>${sense(v)}</small></output>`,
 }
-const dues = (v, keys = Object.keys(v), side = 'sale') =>
-  keys
-    .map(
-      (k) =>
-        `<p class="due"><span>${ts(side, k)}</span>${(due[k] ?? due.signed)(k, v[k])}</p>`,
-    )
-    .join('')
+const dues = (v, keys = Object.keys(v), side = 'sale') => keys.map((k) => `<p class="due"><span>${ts(side, k)}</span>${(due[k] ?? due.signed)(k, v[k])}</p>`).join('')
 
 const bar = (r) =>
   [
-    !r.cancelled &&
-      `<a class="btn" data-tone="edit" href="#/${r.id}/edit">${t.edit}</a>`,
+    !r.cancelled && `<a class="btn" data-tone="edit" href="#/${r.id}/edit">${t.edit}</a>`,
     `<button type="button" data-act="cancel" data-tone="cancel" data-id="${r.id}" aria-pressed="${r.cancelled ? 'true' : 'false'}">${t.cancelled}</button>`,
     `<button type="button" data-act="print" data-tone="out">${t.print}</button>`,
   ]
     .filter(Boolean)
     .join('')
-const doc = (r, list, side = sideOf(r)) =>
-  paper(
-    r,
-    `${dues(balance(list, r, r.sum, r.paid), r.entity_id ? undefined : ['paid', 'rest'], side)}<nav class="acts">${bar(r)}</nav>`,
-    side,
-  )
+const doc = (r, list, side = sideOf(r)) => paper(r, `${dues(balance(list, r, r.sum, r.paid), r.entity_id ? undefined : ['paid', 'rest'], side)}<nav class="acts">${bar(r)}</nav>`, side)
 
 const req = 'required aria-invalid="false"'
 const attr = (name, extra = '') => {
   const f = fields[name] ?? {}
   return [
-    f.type === 'number'
-      ? `type="text" inputmode="numeric" data-num${String(extra).includes('min=') ? '' : ` min="${f.min ?? 0}"`}`
-      : '',
+    f.type === 'number' ? `type="text" inputmode="numeric" data-num${String(extra).includes('min=') ? '' : ` min="${f.min ?? 0}"`}` : '',
     f.required ? req : '',
     f.read ? 'readonly tabindex="-1"' : '',
     extra,
@@ -226,29 +150,12 @@ const attr = (name, extra = '') => {
     .filter(Boolean)
     .join(' ')
 }
-const show = (name, value) =>
-  fields[name]?.type === 'number' && value !== '' && value != null
-    ? num(toNum(value))
-    : value
-const input = (name, value = '', attrs = '') =>
-  `<input name="${name}" value="${h(show(name, value))}" dir="auto" ${attrs}>`
-const control = (name, value, extra) =>
-  input(name, value ?? '', attr(name, extra))
-export const opts = (pairs, cur) =>
-  pairs
-    .map(
-      ([v, l, sign]) =>
-        `<option value="${h(v)}"${sign ? ` data-sign="${sign}"` : ''}${`${v}` === `${cur ?? ''}` ? ' selected' : ''}>${h(l)}</option>`,
-    )
-    .join('')
-const kindOpts = (cur, blank) =>
-  opts(
-    [
-      ...(blank ? [['', blank]] : []),
-      ...fields.kind.options.map((k) => [k, t[k]]),
-    ],
-    cur,
-  )
+const show = (name, value) => (fields[name]?.type === 'number' && value !== '' && value != null ? num(toNum(value)) : value)
+const input = (name, value = '', attrs = '') => `<input name="${name}" value="${h(show(name, value))}" dir="auto" ${attrs}>`
+const control = (name, value, extra) => input(name, value ?? '', attr(name, extra))
+const opts = (pairs, cur) => pairs.map(([v, l, sign]) => `<option value="${h(v)}"${sign ? ` data-sign="${sign}"` : ''}${`${v}` === `${cur ?? ''}` ? ' selected' : ''}>${h(l)}</option>`).join('')
+const kindOpts = (cur, blank) => opts([...(blank ? [['', blank]] : []), ...fields.kind.options.map((k) => [k, t[k]])], cur)
+const standing = (e, list) => (e.debt || 0) + net(list, e.id)
 export const entityOpts = (entities, kind, id, list = []) =>
   opts(
     [
@@ -257,39 +164,32 @@ export const entityOpts = (entities, kind, id, list = []) =>
         .filter((e) => kind == null || fit(e, kind))
         .toSorted(byName)
         .map((e) => {
-          const n = (e.debt || 0) + net(list, e.id)
-          return [
-            e.id,
-            `${e.name || t.need} · ${t[e.kind] ?? ''} · ${money(n)}`,
-            pole(n),
-          ]
+          const n = standing(e, list)
+          return [e.id, `${e.name || t.need} · ${t[e.kind] ?? ''} · ${money(n)}`, pole(n)]
         }),
     ],
     id ?? '',
   )
 export const entitySelect = (entities, kind, side, id, list) =>
   `<select name="entity" aria-invalid="${kind && !id ? 'true' : 'false'}" aria-label="${ts(side, 'party')}"${kind ? ' required' : ''}>${entityOpts(entities, kind, id, list)}</select>`
-const tools = (attrs = '') =>
-  `<td class="tools"><button type="button" data-act="del" data-tone="del" aria-label="${t.del}"${attrs}>×</button></td>`
+const tools = (attrs = '') => `<td class="tools"><button type="button" data-act="del" data-tone="del" aria-label="${t.del}"${attrs}>×</button></td>`
 const pick = (name, values, cur, act) =>
   `<fieldset class="switch">${values.map((v) => `<label${act ? ` data-act="${name}" data-${name}="${v}"` : ''}><input type="radio" name="${name}" value="${v}"${v === cur ? ' checked' : ''}><span>${t[v]}</span></label>`).join('')}</fieldset>`
-const row = (it = {}) =>
-  `<tr><td></td>${['description', 'qty', 'unit', 'total'].map((name) => `<td>${control(name, it[name] || '')}</td>`).join('')}${tools()}</tr>`
+const row = (it = {}) => `<tr><td></td>${itemCols.map((name) => `<td>${control(name, it[name] || '')}</td>`).join('')}${tools()}</tr>`
 const pay = ({ stamp = Date.now(), note, amount } = {}) =>
   `<tr><td></td><td><input type="hidden" name="stamp" value="${stamp}">${control('note', note)}</td><td>${date(stamp)}</td><td>${control('amount', amount || '')}</td>${tools()}</tr>`
-const signBtn = (sign, on, mark, label) =>
-  `<label><small>${label}</small><button type="button" data-act="sign" value="${sign}" aria-pressed="${on}" aria-label="${label}" title="${label}">${mark}</button></label>`
+const signBtn = (sign, on, glyph, label) =>
+  `<label><small>${label}</small><button type="button" data-act="sign" value="${sign}" aria-pressed="${on}" aria-label="${label}" title="${label}">${glyph}</button></label>`
+const signMarks = [
+  ['plus', '+', 'theyOwe'],
+  ['minus', '−', 'weOwe'],
+]
 const signbox = (n, sign = n < 0 ? 'minus' : 'plus') =>
-  `<span class="signbox" data-sign="${pole(n)}"><input type="hidden" name="sign" value="${sign}"><span>${signBtn('plus', sign === 'plus', '+', t.theyOwe)}${signBtn('minus', sign === 'minus', '−', t.weOwe)}</span>${control('debt', Math.abs(n))}</span>`
-const ent = (
-  e = {},
-  list = [],
-  n = list.filter((r) => r.entity_id === e.id).length,
-  due = (e.debt || 0) + net(list, e.id),
-) =>
+  `<span class="signbox" data-sign="${pole(n)}"><input type="hidden" name="sign" value="${sign}"><span>${signMarks.map(([s, glyph, label]) => signBtn(s, sign === s, glyph, t[label])).join('')}</span>${control('debt', Math.abs(n))}</span>`
+const ent = (e = {}, list = [], n = list.filter((r) => r.entity_id === e.id).length, due = standing(e, list)) =>
   `<tr><td>${e.id ? sn(e.id) : ''}</td><td><input type="hidden" name="ref" value="${e.id ?? ''}">${control('party', e.name)}</td><td><select name="kind" ${attr('kind')}>${kindOpts(e.kind || 'person')}</select></td><td>${digits(n)}</td><td>${signbox(due)}</td>${tools(n && e.name?.trim() && e.kind !== 'other' ? ' disabled' : '')}</tr>`
 
-export const lines = { items: row, pays: pay, entities: ent }
+export const lines = { entities: ent, items: row, pays: pay }
 
 const party = (
   r,
@@ -298,25 +198,15 @@ const party = (
   kind = r.kind ?? '',
   side = sideOf(r),
   { free, entity, name } = linked(entities, {
-    kind,
     entity_id: r.entity_id,
+    kind,
     party: r.party,
   }),
-  nameAttrs = free
-    ? `placeholder="${ts(side, 'partyName')}" aria-invalid="${name ? 'false' : 'true'}" title="${name ? '' : t.need}"${name ? '' : ' required'}`
-    : `placeholder="${ts(side, 'partyName')}" disabled`,
+  nameAttrs = [`placeholder="${ts(side, 'partyName')}"`, free && `aria-invalid="${!name}" title="${name ? '' : t.need}"`, free && !name && 'required', !free && 'disabled'].filter(Boolean).join(' '),
 ) =>
   `<fieldset class="party"><select name="kind" required aria-invalid="${kind ? 'false' : 'true'}" aria-label="${t.kind}">${kindOpts(kind, t.kind)}</select>${free ? '' : entitySelect(entities, kind, side, entity?.id, list)}${input('party', name, nameAttrs)}</fieldset>`
 
-const editor = (
-  r,
-  list,
-  entities,
-  side = sideOf(r),
-  sum = tally(r.items),
-  paid = tally(r.payments, 'amount'),
-  base = r.base ?? entities.find((e) => e.id === r.entity_id)?.debt ?? 0,
-) => `
+const editor = (r, list, entities, side = sideOf(r), { sum, ...bal } = figures(r, list, entities)) => `
   <form id="editor" class="doc" novalidate>
     <input type="hidden" name="at" value="${r.at}">
     <input type="hidden" name="serial" value="${r.id}">
@@ -327,7 +217,7 @@ const editor = (
     ${grid('pays', r.payments.map(pay).join(''), ts(side, 'payments'), side)}
     <footer>
       <p><span>${t.sum}</span><output name="sum" data-tone="debit">${num(sum)}</output></p>
-      ${dues(balance(list, r, sum, paid, base), undefined, side)}
+      ${dues(bal, undefined, side)}
       <nav class="acts">
         <button type="button" data-act="print" data-tone="out">${t.print}</button>
         <a class="btn" data-tone="cancel" href="#/${r.fresh ? '' : r.id}">${t.cancel}</a>
@@ -364,24 +254,15 @@ const metaHtml = (r, row) =>
         .map((s) => `<span>${s}</span>`)
         .join('')
     : meta(r).join(' · ')
-const face = (r, row) =>
-  `<a href="#/${r.id}"><b>${h(r.party)}</b><small>${metaHtml(r, row)}</small><b data-tone="debit">${num(r.sum)}</b></a>`
+const face = (r, row) => `<a href="#/${r.id}"><b>${h(r.party)}</b><small>${metaHtml(r, row)}</small><b data-tone="debit">${num(r.sum)}</b></a>`
 const tile = (r, row) =>
   `<div class="item"${r.cancelled ? ' data-off' : ''}>${face(r, row)}<button type="button" data-act="print" data-tone="out" data-id="${r.id}">${t.print}</button>${row && !r.cancelled ? `<a class="btn" data-tone="edit" href="#/${r.id}/edit">${t.edit}</a>` : ''}</div>`
-const recent = (list) =>
-  [
-    ...new Set([
-      ...list.filter((r) => r.opened).toSorted((a, b) => b.opened - a.opened),
-      ...list,
-    ]),
-  ].slice(0, 3)
+const recent = (list) => [...new Set([...list.filter((r) => r.opened).toSorted((a, b) => b.opened - a.opened), ...list])].slice(0, 3)
 const empty = (list, layout = 'cards', top = recent(list)) =>
   top.length
     ? `<header><h2>${t.recent}</h2>${pick('layout', ['cards', 'rows'], layout, 1)}</header><nav class="${layout}">${top.map((r) => tile(r, layout === 'rows')).join('')}</nav>`
-    : `<p class="hint">${t.empty}</p>`
-const stack = (rows) =>
-  rows.map((r) => paper(r)).join('<hr class="cut">') ||
-  `<p class="hint">${t.none}</p>`
+    : blank('empty')
+const stack = (rows) => rows.map((r) => paper(r)).join('<hr class="cut">') || blank('none')
 
 const shown = [
   [(s) => s.roster, (s) => team(s.entities, s.list)],

@@ -15,18 +15,9 @@
   --accent: light-dark(oklch(15% 0.006 250), oklch(98% 0.004 250));
   --accent-soft: light-dark(oklch(91% 0.004 250), oklch(22% 0.006 250));
   --on-accent: light-dark(oklch(99% 0 0), oklch(9% 0 0));
-  --seg: light-dark(
-    color-mix(in oklab, var(--ink) 6%, var(--bg)),
-    color-mix(in oklab, var(--ink) 8%, black)
-  );
-  --seg-line: light-dark(
-    color-mix(in oklab, var(--ink) 40%, var(--edge)),
-    color-mix(in oklab, var(--ink) 40%, black)
-  );
-  --seg-idle: light-dark(
-    var(--surface),
-    color-mix(in oklab, var(--ink) 16%, black)
-  );
+  --seg: light-dark(color-mix(in oklab, var(--ink) 6%, var(--bg)), color-mix(in oklab, var(--ink) 8%, black));
+  --seg-line: light-dark(color-mix(in oklab, var(--ink) 40%, var(--edge)), color-mix(in oklab, var(--ink) 40%, black));
+  --seg-idle: light-dark(var(--surface), color-mix(in oklab, var(--ink) 16%, black));
   --danger: 25;
   --debit: 55;
   --cost: 205;
@@ -49,64 +40,55 @@
   transition: --hue 0.35s;
 }
 
-:is(:root, .swatches button):is(
-  [data-palette='slate'],
-  [data-palette='sand'],
-  [data-palette='blue'],
-  [data-palette='sea'],
-  [data-palette='green'],
-  [data-palette='plum'],
-  [data-palette='rose']
-) {
-  --accent: oklch(calc(var(--accent-l) * 1%) var(--accent-c) var(--hue));
-  --accent-soft: light-dark(
-    oklch(96% 0.014 var(--hue)),
-    oklch(22% 0.02 var(--hue))
-  );
-  --on-accent: oklch(99% 0.004 var(--hue));
-}
-:is(:root, .swatches button)[data-palette='ink'] {
-  --hue: 250;
-  --accent-l: 15;
-  --accent-c: 0.006;
-  --accent: light-dark(oklch(15% 0.006 250), oklch(98% 0.004 250));
-  --accent-soft: light-dark(oklch(91% 0.004 250), oklch(22% 0.006 250));
-  --on-accent: light-dark(oklch(99% 0 0), oklch(9% 0 0));
-}
-:is(:root, .swatches button)[data-palette='slate'] {
-  --hue: 252;
-  --accent-l: 42;
-  --accent-c: 0.055;
-}
-:is(:root, .swatches button)[data-palette='sand'] {
-  --hue: 78;
-  --accent-l: 46;
-  --accent-c: 0.04;
-}
-:is(:root, .swatches button)[data-palette='blue'] {
-  --hue: 255;
-  --accent-l: 48;
-  --accent-c: 0.12;
-}
-:is(:root, .swatches button)[data-palette='sea'] {
-  --hue: 200;
-  --accent-l: 46;
-  --accent-c: 0.07;
-}
-:is(:root, .swatches button)[data-palette='green'] {
-  --hue: 158;
-  --accent-l: 44;
-  --accent-c: 0.09;
-}
-:is(:root, .swatches button)[data-palette='plum'] {
-  --hue: 305;
-  --accent-l: 48;
-  --accent-c: 0.09;
-}
-:is(:root, .swatches button)[data-palette='rose'] {
-  --hue: 348;
-  --accent-l: 48;
-  --accent-c: 0.13;
+:is(:root, .swatches button) {
+  &:is([data-palette='slate'], [data-palette='sand'], [data-palette='blue'], [data-palette='sea'], [data-palette='green'], [data-palette='plum'], [data-palette='rose']) {
+    --accent: oklch(calc(var(--accent-l) * 1%) var(--accent-c) var(--hue));
+    --accent-soft: light-dark(oklch(96% 0.014 var(--hue)), oklch(22% 0.02 var(--hue)));
+    --on-accent: oklch(99% 0.004 var(--hue));
+  }
+  &[data-palette='ink'] {
+    --hue: 250;
+    --accent-l: 15;
+    --accent-c: 0.006;
+    --accent: light-dark(oklch(15% 0.006 250), oklch(98% 0.004 250));
+    --accent-soft: light-dark(oklch(91% 0.004 250), oklch(22% 0.006 250));
+    --on-accent: light-dark(oklch(99% 0 0), oklch(9% 0 0));
+  }
+  &[data-palette='slate'] {
+    --hue: 252;
+    --accent-l: 42;
+    --accent-c: 0.055;
+  }
+  &[data-palette='sand'] {
+    --hue: 78;
+    --accent-l: 46;
+    --accent-c: 0.04;
+  }
+  &[data-palette='blue'] {
+    --hue: 255;
+    --accent-l: 48;
+    --accent-c: 0.12;
+  }
+  &[data-palette='sea'] {
+    --hue: 200;
+    --accent-l: 46;
+    --accent-c: 0.07;
+  }
+  &[data-palette='green'] {
+    --hue: 158;
+    --accent-l: 44;
+    --accent-c: 0.09;
+  }
+  &[data-palette='plum'] {
+    --hue: 305;
+    --accent-l: 48;
+    --accent-c: 0.09;
+  }
+  &[data-palette='rose'] {
+    --hue: 348;
+    --accent-l: 48;
+    --accent-c: 0.13;
+  }
 }
 
 [data-theme='light'] {
@@ -144,14 +126,8 @@
   --tone: var(--out);
 }
 [data-tone] {
-  --tone-soft: light-dark(
-    oklch(96% 0.022 var(--tone)),
-    oklch(24% 0.03 var(--tone))
-  );
-  --tone-ink: light-dark(
-    oklch(40% 0.07 var(--tone)),
-    oklch(84% 0.05 var(--tone))
-  );
+  --tone-soft: light-dark(oklch(96% 0.022 var(--tone)), oklch(24% 0.03 var(--tone)));
+  --tone-ink: light-dark(oklch(40% 0.07 var(--tone)), oklch(84% 0.05 var(--tone)));
   --tone-solid: oklch(48% 0.1 var(--tone));
 }
 
@@ -202,6 +178,9 @@ select {
   opacity: 0.35;
   cursor: not-allowed;
 }
+:is(button, .btn)[aria-busy='true']:disabled {
+  opacity: 1;
+}
 input[readonly] {
   background: var(--bg);
 }
@@ -229,6 +208,11 @@ button,
     border-color 0.15s,
     color 0.15s,
     scale 0.15s;
+  &:has(> x-spin:not([hidden])) {
+    grid-auto-flow: column;
+    justify-content: center;
+    gap: 8px;
+  }
   &:active:not(:disabled) {
     scale: 0.97;
   }
@@ -249,28 +233,13 @@ button,
       }
     }
     &[data-dirty] {
-      background: light-dark(
-        oklch(78% 0.16 var(--credit)),
-        oklch(42% 0.1 var(--credit))
-      );
-      border-color: light-dark(
-        oklch(52% 0.12 var(--credit)),
-        oklch(42% 0.1 var(--credit))
-      );
-      color: light-dark(
-        oklch(22% 0.05 var(--credit)),
-        oklch(96% 0.02 var(--credit))
-      );
+      background: light-dark(oklch(78% 0.16 var(--credit)), oklch(42% 0.1 var(--credit)));
+      border-color: light-dark(oklch(52% 0.12 var(--credit)), oklch(42% 0.1 var(--credit)));
+      color: light-dark(oklch(22% 0.05 var(--credit)), oklch(96% 0.02 var(--credit)));
       @media (hover: hover) {
         &:hover:not(:disabled) {
-          background: light-dark(
-            oklch(72% 0.16 var(--credit)),
-            oklch(36% 0.1 var(--credit))
-          );
-          border-color: light-dark(
-            oklch(48% 0.12 var(--credit)),
-            oklch(36% 0.1 var(--credit))
-          );
+          background: light-dark(oklch(72% 0.16 var(--credit)), oklch(36% 0.1 var(--credit)));
+          border-color: light-dark(oklch(48% 0.12 var(--credit)), oklch(36% 0.1 var(--credit)));
         }
       }
     }
@@ -357,10 +326,7 @@ button,
     }
     @media (hover: hover) {
       &:hover {
-        background: light-dark(
-          oklch(93% 0.04 var(--tone)),
-          oklch(30% 0.05 var(--tone))
-        );
+        background: light-dark(oklch(93% 0.04 var(--tone)), oklch(30% 0.05 var(--tone)));
         border-color: var(--tone-solid);
         color: var(--tone-ink);
       }
@@ -809,10 +775,7 @@ main {
     }
     @container (min-width: 42rem) {
       & a:not(.btn) {
-        grid-template-columns: minmax(0, 1.3fr) 3.6rem 3.6rem minmax(
-            7.5rem,
-            1fr
-          ) 5.5rem;
+        grid-template-columns: minmax(0, 1.3fr) 3.6rem 3.6rem minmax(7.5rem, 1fr) 5.5rem;
         column-gap: 14px;
         & small {
           display: contents;
@@ -1054,6 +1017,11 @@ dialog {
   & p {
     color: var(--muted);
   }
+  & [data-ver] {
+    grid-column: 1 / -1;
+    justify-self: end;
+    font-size: 0.75em;
+  }
   & .switch {
     width: max-content;
     margin: 0;
@@ -1083,8 +1051,13 @@ dialog {
     & input {
       width: 100%;
     }
-    & p:empty {
-      display: none;
+    & [data-remote] {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      &:not(:has(x-spin:not([hidden]))):not(:has(span:not(:empty))) {
+        display: none;
+      }
     }
     & [data-sign='plus'] {
       color: light-dark(oklch(44% 0.14 155), oklch(78% 0.14 155));

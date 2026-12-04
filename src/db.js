@@ -28,11 +28,7 @@ const migrations = [
   ],
   ['records', 'party', 'ALTER TABLE records ADD COLUMN party TEXT'],
   ['entities', 'debt', 'ALTER TABLE entities ADD COLUMN debt REAL DEFAULT 0'],
-  [
-    'records',
-    'side',
-    `ALTER TABLE records ADD COLUMN side TEXT DEFAULT 'sale'`,
-  ],
+  ['records', 'side', `ALTER TABLE records ADD COLUMN side TEXT DEFAULT 'sale'`],
 ]
 
 const wipeAged = `
@@ -42,13 +38,10 @@ const wipeAged = `
   DROP TABLE IF EXISTS entities;`
 
 const migrate = (db) => {
-  const cols = (table) =>
-    rows(db, `PRAGMA table_info(${table})`).map((c) => c.name)
+  const cols = (table) => rows(db, `PRAGMA table_info(${table})`).map((c) => c.name)
   if (cols('entities').includes('role')) db.exec(wipeAged)
   db.exec(schema)
-  migrations
-    .filter(([table, col]) => !cols(table).includes(col))
-    .map(([, , sql]) => db.transaction((tx) => tx.exec(sql)))
+  migrations.filter(([table, col]) => !cols(table).includes(col)).map(([, , sql]) => db.transaction((tx) => tx.exec(sql)))
   db.transaction((tx) => linkOthers(tx))
   if (!rows(db, 'PRAGMA user_version')[0].user_version)
     db.transaction((tx) => {
@@ -58,15 +51,11 @@ const migrate = (db) => {
 }
 
 const backup = async (pool) => {
-  const dir = await (
-    await navigator.storage.getDirectory()
-  ).getDirectoryHandle('backups', { create: true })
+  const dir = await (await navigator.storage.getDirectory()).getDirectoryHandle('backups', { create: true })
   const names = await Array.fromAsync(dir.keys())
   const name = `${new Date().toLocaleDateString('sv')}.sqlite3`
   if (names.includes(name)) return
-  const out = await (
-    await dir.getFileHandle(name, { create: true })
-  ).createWritable()
+  const out = await (await dir.getFileHandle(name, { create: true })).createWritable()
   await out.write(pool.exportFile(file))
   await out.close()
   await Promise.all(
@@ -84,33 +73,29 @@ let live = false
 const install = (sqlite3, n = 0) =>
   sqlite3
     .installOpfsSAHPoolVfs({
+      forceReinitIfPreviouslyFailed: !!n,
       name: 'registry',
       preserveOnInitFailure: true,
-      forceReinitIfPreviouslyFailed: !!n,
     })
     .catch((e) => {
       if (locked(e) && n < 5) {
         channel.postMessage('release')
         return wait(150 * (n + 1)).then(() => install(sqlite3, n + 1))
       }
-      return Promise.reject(
-        locked(e) ? new Error('registry file is still locked') : e,
-      )
+      return Promise.reject(locked(e) ? new Error('registry file is still locked') : e)
     })
 
 const boot = async () => {
   const sqlite3 = await init()
   const error = sqlite3.config.error
   sqlite3.config.error = () => {}
-  const pool = await install(sqlite3).finally(
-    () => (sqlite3.config.error = error),
-  )
+  const pool = await install(sqlite3).finally(() => (sqlite3.config.error = error))
   const open = () => {
     const db = new pool.OpfsSAHPoolDb(file)
     migrate(db)
     return db
   }
-  const ctx = { pool, sqlite3, open, db: open() }
+  const ctx = { db: open(), open, pool, sqlite3 }
   live = true
   backup(pool).catch(console.warn)
   return ctx
@@ -127,15 +112,7 @@ channel.onmessage = () => live && ready.then(drop).catch(() => {})
 const incoming = (sqlite3, bytes) => {
   const p = sqlite3.wasm.allocFromTypedArray(bytes)
   const db = new sqlite3.oo1.DB()
-  const rc = sqlite3.capi.sqlite3_deserialize(
-    db.pointer,
-    'main',
-    p,
-    bytes.byteLength,
-    bytes.byteLength,
-    sqlite3.capi.SQLITE_DESERIALIZE_FREEONCLOSE |
-      sqlite3.capi.SQLITE_DESERIALIZE_RESIZEABLE,
-  )
+  const rc = sqlite3.capi.sqlite3_deserialize(db.pointer, 'main', p, bytes.byteLength, bytes.byteLength, sqlite3.capi.SQLITE_DESERIALIZE_FREEONCLOSE | sqlite3.capi.SQLITE_DESERIALIZE_RESIZEABLE)
   if (rc) {
     sqlite3.wasm.dealloc(p)
     db.close()
@@ -157,26 +134,23 @@ const merge = (ctx, bytes) => {
   }).finally(() => src.close())
 }
 
+const loads = { merge, replace }
 const ops = {
-  exec: (ctx, sql, bind) => rows(ctx.db, sql, bind),
-  tx: (ctx, stmts) =>
-    ctx.db.transaction((db) => stmts.map(([sql, bind]) => rows(db, sql, bind))),
   dump: (ctx) => ctx.pool.exportFile(file),
-  load: (ctx, bytes, mode) =>
-    (mode === 'replace' ? replace : merge)(ctx, bytes).then(() => true),
+  exec: (ctx, sql, bind) => rows(ctx.db, sql, bind),
+  load: (ctx, bytes, mode) => (loads[mode] ?? merge)(ctx, bytes).then(() => true),
   pause: drop,
   resume: async (ctx) => {
     if (!ctx.pool.isPaused()) return
     await ctx.pool.unpauseVfs()
     ctx.db = ctx.open()
   },
+  tx: (ctx, stmts) => ctx.db.transaction((db) => stmts.map(([sql, bind]) => rows(db, sql, bind))),
 }
 
 let turn = Promise.resolve()
 self.onmessage = ({ data: { id, op, args } }) => {
-  const run = turn
-    .then(() => ready)
-    .then((ctx) => ops[op](ctx, ...(args ?? [])))
+  const run = turn.then(() => ready).then((ctx) => ops[op](ctx, ...(args ?? [])))
   turn = run.then(
     () => {},
     () => {},
@@ -184,7 +158,7 @@ self.onmessage = ({ data: { id, op, args } }) => {
   run
     .then(
       (value) => ({ id, value }),
-      (e) => ({ id, error: e.message }),
+      (e) => ({ error: e.message, id }),
     )
     .then((msg) => id && postMessage(msg))
 }

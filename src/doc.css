@@ -90,9 +90,7 @@
       }
     }
   }
-  &
-    :is(td, .party)
-    :is(input, select):is(:user-invalid, [aria-invalid='true']) {
+  & :is(td, .party) :is(input, select):is(:user-invalid, [aria-invalid='true']) {
     --border-color: light-dark(oklch(55% 0.24 25), oklch(70% 0.2 25));
     border-color: var(--border-color);
     border-width: 2px;
@@ -141,18 +139,9 @@
     width: 40%;
   }
   & :is(table, .add)[data-tone] {
-    --tone-soft: light-dark(
-      oklch(97.4% 0.01 var(--tone)),
-      oklch(16% 0.012 var(--tone))
-    );
-    --tone-ink: light-dark(
-      oklch(44% 0.025 var(--tone)),
-      oklch(76% 0.02 var(--tone))
-    );
-    --tone-solid: light-dark(
-      oklch(82% 0.016 var(--tone)),
-      oklch(34% 0.018 var(--tone))
-    );
+    --tone-soft: light-dark(oklch(97.4% 0.01 var(--tone)), oklch(16% 0.012 var(--tone)));
+    --tone-ink: light-dark(oklch(44% 0.025 var(--tone)), oklch(76% 0.02 var(--tone)));
+    --tone-solid: light-dark(oklch(82% 0.016 var(--tone)), oklch(34% 0.018 var(--tone)));
   }
   & table[data-tone] {
     border-start-start-radius: 0;
@@ -297,25 +286,12 @@
     }
     &:not([data-tone]) {
       --tone: var(--credit);
-      background: light-dark(
-        oklch(96% 0.022 var(--tone)),
-        oklch(24% 0.03 var(--tone))
-      );
-      color: light-dark(
-        oklch(40% 0.07 var(--tone)),
-        oklch(84% 0.05 var(--tone))
-      );
-      border-color: color-mix(
-        in oklch,
-        oklch(48% 0.1 var(--tone)) 45%,
-        transparent
-      );
+      background: light-dark(oklch(96% 0.022 var(--tone)), oklch(24% 0.03 var(--tone)));
+      color: light-dark(oklch(40% 0.07 var(--tone)), oklch(84% 0.05 var(--tone)));
+      border-color: color-mix(in oklch, oklch(48% 0.1 var(--tone)) 45%, transparent);
       @media (hover: hover) {
         &:hover {
-          background: light-dark(
-            oklch(93% 0.04 var(--tone)),
-            oklch(28% 0.045 var(--tone))
-          );
+          background: light-dark(oklch(93% 0.04 var(--tone)), oklch(28% 0.045 var(--tone)));
           border-color: oklch(48% 0.1 var(--tone));
         }
       }

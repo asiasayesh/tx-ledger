@@ -1,3 +1,5 @@
+import { sideOf } from '@/ledger.js'
+
 const worker = new Worker(new URL('./db.js', import.meta.url), {
   type: 'module',
 })
@@ -17,7 +19,7 @@ const call = (op, ...args) => {
   const id = crypto.randomUUID()
   const { promise, resolve, reject } = Promise.withResolvers()
   pending.set(id, [resolve, reject])
-  worker.postMessage({ id, op, args })
+  worker.postMessage({ args, id, op })
   return promise
 }
 
@@ -25,11 +27,11 @@ const exec = (sql, ...bind) => call('exec', sql, bind)
 const num = (v) => Number(v) || 0
 const row = (r) => ({
   ...r,
-  id: num(r.id),
-  entity_id: r.entity_id == null ? null : Number(r.entity_id),
-  sum: num(r.sum),
-  paid: num(r.paid),
   base: num(r.base),
+  entity_id: r.entity_id == null ? null : Number(r.entity_id),
+  id: num(r.id),
+  paid: num(r.paid),
+  sum: num(r.sum),
 })
 
 const ledger = `SELECT r.*, coalesce(e.name, r.party) party, coalesce(e.kind, 'other') kind, coalesce(e.debt, 0) base,
@@ -51,74 +53,39 @@ export const get = async (id) => {
   return (
     r && {
       ...row(r),
-      items: await exec(
-        'SELECT * FROM items WHERE record_id = ? ORDER BY n',
-        id,
-      ),
-      payments: await exec(
-        'SELECT amount, at stamp, note FROM payments WHERE record_id = ? ORDER BY n',
-        id,
-      ),
+      items: await exec('SELECT * FROM items WHERE record_id = ? ORDER BY n', id),
+      payments: await exec('SELECT amount, at stamp, note FROM payments WHERE record_id = ? ORDER BY n', id),
     }
   )
 }
 
-export const next = () =>
-  exec('SELECT coalesce(max(id), 0) + 1 id FROM records').then(([r]) =>
-    num(r.id),
-  )
-export const touch = (id) =>
-  exec('UPDATE records SET opened = ? WHERE id = ?', Date.now(), id)
+export const next = () => exec('SELECT coalesce(max(id), 0) + 1 id FROM records').then(([r]) => num(r.id))
+export const touch = (id) => exec('UPDATE records SET opened = ? WHERE id = ?', Date.now(), id)
 
-const kept =
-  'ON CONFLICT (id) DO UPDATE SET entity_id = excluded.entity_id, party = excluded.party, side = excluded.side'
+const kept = 'ON CONFLICT (id) DO UPDATE SET entity_id = excluded.entity_id, party = excluded.party, side = excluded.side'
 const otherOf = `kind = 'other' AND trim(name) = trim(?)`
 const recordSql = `INSERT INTO records (id, entity_id, party, at, side) VALUES (?, ?, ?, ?, ?) ${kept}`
 const otherSql = `INSERT INTO records (id, entity_id, party, at, side) VALUES (?, (SELECT id FROM entities WHERE ${otherOf} ORDER BY id LIMIT 1), trim(?), ?, ?) ${kept}`
 const ensureSql = `INSERT INTO entities (name, kind, debt) SELECT trim(?), 'other', 0 WHERE NOT EXISTS (SELECT 1 FROM entities WHERE ${otherOf})`
-const detach = (where) =>
-  `UPDATE records SET party = coalesce(nullif(party, ''), (SELECT name FROM entities WHERE id = records.entity_id)), entity_id = NULL WHERE ${where}`
+const detach = (where) => `UPDATE records SET party = coalesce(nullif(party, ''), (SELECT name FROM entities WHERE id = records.entity_id)), entity_id = NULL WHERE ${where}`
 
-const recordOf = (r, side = r.side || 'sale') =>
+const recordOf = (r, side = sideOf(r)) =>
   r.kind === 'other' && r.party
     ? [
         [ensureSql, [r.party, r.party]],
         [otherSql, [r.id, r.party, r.party, r.at, side]],
       ]
-    : [
-        [recordSql, [r.id, r.entity_id, r.party || null, r.at, side]],
-        r.entity_id &&
-          r.party && [
-            'UPDATE entities SET name = ? WHERE id = ?',
-            [r.party, r.entity_id],
-          ],
-      ].filter(Boolean)
+    : [[recordSql, [r.id, r.entity_id, r.party || null, r.at, side]], r.entity_id && r.party && ['UPDATE entities SET name = ? WHERE id = ?', [r.party, r.entity_id]]].filter(Boolean)
 const linesOf = (r) => [
-  ...['items', 'payments'].map((k) => [
-    `DELETE FROM ${k} WHERE record_id = ?`,
-    [r.id],
-  ]),
-  ...r.items.map((it, n) => [
-    'INSERT INTO items VALUES (?, ?, ?, ?, ?, ?)',
-    [r.id, n, it.description, it.qty, it.unit, it.total],
-  ]),
-  ...r.payments.map((p, n) => [
-    'INSERT INTO payments VALUES (?, ?, ?, ?, ?)',
-    [r.id, n, p.amount, p.stamp, p.note],
-  ]),
+  ...['items', 'payments'].map((k) => [`DELETE FROM ${k} WHERE record_id = ?`, [r.id]]),
+  ...r.items.map((it, n) => ['INSERT INTO items VALUES (?, ?, ?, ?, ?, ?)', [r.id, n, it.description, it.qty, it.unit, it.total]]),
+  ...r.payments.map((p, n) => ['INSERT INTO payments VALUES (?, ?, ?, ?, ?)', [r.id, n, p.amount, p.stamp, p.note]]),
 ]
 export const save = (r) => call('tx', [...recordOf(r), ...linesOf(r)])
 
-export const cancel = (id) =>
-  exec(
-    'UPDATE records SET cancelled = NOT ifnull(cancelled, 0) WHERE id = ?',
-    id,
-  )
+export const cancel = (id) => exec('UPDATE records SET cancelled = NOT ifnull(cancelled, 0) WHERE id = ?', id)
 
-export const entities = () =>
-  exec('SELECT id, name, kind, ifnull(debt, 0) debt FROM entities').then(
-    (rows) => rows.map((e) => ({ ...e, id: num(e.id), debt: num(e.debt) })),
-  )
+export const entities = () => exec('SELECT id, name, kind, ifnull(debt, 0) debt FROM entities').then((rows) => rows.map((e) => ({ ...e, debt: num(e.debt), id: num(e.id) })))
 export const sync = (rows) => {
   const keep = JSON.stringify(rows.map((e) => e.ref).filter(Boolean))
   const gone = 'id NOT IN (SELECT value FROM json_each(?))'
@@ -131,19 +98,11 @@ export const sync = (rows) => {
     ]),
   ])
 }
-export const put = (e) =>
-  exec(
-    'INSERT INTO entities (name, kind, debt) VALUES (?, ?, ?)',
-    e.name,
-    e.kind,
-    e.debt ?? 0,
-  )
+export const put = (e) => exec('INSERT INTO entities (name, kind, debt) VALUES (?, ?, ?)', e.name, e.kind, e.debt ?? 0)
 export const wipe = () =>
   call(
     'tx',
-    ['payments', 'items', 'records', 'entities'].map((k) => [
-      `DELETE FROM ${k}`,
-    ]),
+    ['payments', 'items', 'records', 'entities'].map((k) => [`DELETE FROM ${k}`]),
   )
 export const drop = (id) =>
   call('tx', [
@@ -158,20 +117,6 @@ const brandSql = `INSERT INTO brand (id, name, tagline, phone, fax, mobile, logo
   ON CONFLICT (id) DO UPDATE SET name = excluded.name, tagline = excluded.tagline, phone = excluded.phone, fax = excluded.fax, mobile = excluded.mobile,
   logo = coalesce(excluded.logo, brand.logo), mime = coalesce(excluded.mime, brand.mime)`
 
-export const brand = () =>
-  exec(
-    'SELECT name, tagline, phone, fax, mobile, logo, mime FROM brand WHERE id = 1',
-  ).then(([row]) => row)
-export const saveBrand = (row) =>
-  exec(
-    brandSql,
-    row.name,
-    row.tagline,
-    row.phone,
-    row.fax,
-    row.mobile,
-    row.logo,
-    row.mime,
-  )
-export const clearLogo = () =>
-  exec('UPDATE brand SET logo = NULL, mime = NULL WHERE id = 1')
+export const brand = () => exec('SELECT name, tagline, phone, fax, mobile, logo, mime FROM brand WHERE id = 1').then(([row]) => row)
+export const saveBrand = (row) => exec(brandSql, row.name, row.tagline, row.phone, row.fax, row.mobile, row.logo, row.mime)
+export const clearLogo = () => exec('UPDATE brand SET logo = NULL, mime = NULL WHERE id = 1')

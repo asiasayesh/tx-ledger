@@ -44,32 +44,23 @@ self.addEventListener('fetch', (e) => {
 
 export default defineConfig({
   base,
+  optimizeDeps: { exclude: ['@sqlite.org/sqlite-wasm'] },
   plugins: [
     {
-      name: 'shell',
       apply: 'build',
       enforce: 'post',
       generateBundle(_, bundle) {
-        const files = [
-          ...new Set([
-            base,
-            ...readdirSync(pub).map((name) => `${base}${name}`),
-            ...Object.values(bundle).map((item) => `${base}${item.fileName}`),
-          ]),
-        ]
-        const ver = createHash('sha256')
-          .update(files.join('\0'))
-          .digest('hex')
-          .slice(0, 8)
+        const files = [...new Set([base, ...readdirSync(pub).map((name) => `${base}${name}`), ...Object.values(bundle).map((item) => `${base}${item.fileName}`)])]
+        const ver = createHash('sha256').update(files.join('\0')).digest('hex').slice(0, 8)
         this.emitFile({
-          type: 'asset',
           fileName: 'sw.js',
           source: worker(ver, files),
+          type: 'asset',
         })
       },
+      name: 'shell',
     },
   ],
   resolve: { alias: { '@': fileURLToPath(new URL('src', import.meta.url)) } },
-  optimizeDeps: { exclude: ['@sqlite.org/sqlite-wasm'] },
   worker: { format: 'es' },
 })

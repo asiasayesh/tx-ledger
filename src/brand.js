@@ -1,29 +1,22 @@
 import { t, text, tr } from '@/i18n.js'
 
 const fallback = {
-  logo: `${import.meta.env.BASE_URL}icon512.png`,
-  name: 'ACME',
-  tagline: '',
-  phone: '555-0100',
   fax: '555-0101',
+  logo: `${import.meta.env.BASE_URL}icon512.png`,
   mobile: '555-0199',
+  name: 'ACME',
+  phone: '555-0100',
+  tagline: '',
 }
 
 const brand = { ...fallback }
 const copy = ['name', 'tagline', 'phone', 'fax', 'mobile']
 const max = 250
-const blobUrl = (bytes, mime) =>
-  bytes?.byteLength
-    ? URL.createObjectURL(new Blob([bytes], { type: mime || 'image/png' }))
-    : fallback.logo
+const blobUrl = (bytes, mime) => (bytes?.byteLength ? URL.createObjectURL(new Blob([bytes], { type: mime || 'image/png' })) : fallback.logo)
 
 export const apply = (row) => {
   if (brand.logo.startsWith('blob:')) URL.revokeObjectURL(brand.logo)
-  Object.assign(
-    brand,
-    Object.fromEntries(copy.map((k) => [k, row?.[k] ?? fallback[k]])),
-    { logo: blobUrl(row?.logo, row?.mime) },
-  )
+  Object.assign(brand, Object.fromEntries(copy.map((k) => [k, row?.[k] ?? fallback[k]])), { logo: blobUrl(row?.logo, row?.mime) })
   document.querySelector('#bar nav a img')?.setAttribute('src', brand.logo)
 }
 
@@ -34,24 +27,18 @@ const mark = (img, src, blob) => {
   img.src = src
 }
 
-export const showLogo = (
-  form = document.querySelector('#io'),
-  img = form.querySelector('.logo img'),
-) => {
+export const showLogo = (form = document.querySelector('#io'), img = form.querySelector('.logo img')) => {
   form.logo.value = ''
   img.alt = t.logo
   mark(img, brand.logo)
-  form.querySelector('[data-act=unlogo]').hidden =
-    !brand.logo.startsWith('blob:')
+  form.querySelector('[data-act=unlogo]').hidden = !brand.logo.startsWith('blob:')
 }
 
 const field = (k) => tr(brand[k]) || (k === 'tagline' ? t.sample : '')
-export const values = (form) =>
-  Object.fromEntries(copy.map((k) => [k, form.elements[k].value.trim()]))
+export const values = (form) => Object.fromEntries(copy.map((k) => [k, form.elements[k].value.trim()]))
 export const follow = (form = document.querySelector('#io')) => {
   const el = form.elements.tagline
-  if (['fa', 'en'].some((l) => el.value === text('sample', l)))
-    el.value = t.sample
+  if (['fa', 'en'].some((l) => el.value === text('sample', l))) el.value = t.sample
 }
 export const letter = (form = document.querySelector('#io')) => {
   copy.map((k) => (form.elements[k].value = field(k)))
@@ -63,13 +50,13 @@ const load = (file) =>
   new Promise(
     (ok) =>
       (Object.assign(new Image(), {
-        onload() {
-          URL.revokeObjectURL(this.src)
-          ok(this)
-        },
         onerror() {
           URL.revokeObjectURL(this.src)
           ok(null)
+        },
+        onload() {
+          URL.revokeObjectURL(this.src)
+          ok(this)
         },
       }).src = URL.createObjectURL(file)),
   )
@@ -77,31 +64,19 @@ const load = (file) =>
 const raster = (img, w, h) =>
   new Promise((ok) => {
     const canvas = Object.assign(document.createElement('canvas'), {
-      width: w,
       height: h,
+      width: w,
     })
     canvas.getContext('2d').drawImage(img, 0, 0, w, h)
-    canvas.toBlob(
-      (b) => ok(new File([b], 'logo.png', { type: 'image/png' })),
-      'image/png',
-    )
+    canvas.toBlob((b) => ok(new File([b], 'logo.png', { type: 'image/png' })), 'image/png')
   })
 
 const edge = (n, scale) => Math.max(1, Math.floor(n * scale))
 
 const fit = async (file) => {
   const img = await load(file)
-  const scale =
-    img?.naturalWidth &&
-    Math.min(1, max / img.naturalWidth, max / img.naturalHeight)
-  return scale === 1
-    ? file
-    : scale &&
-        raster(
-          img,
-          edge(img.naturalWidth, scale),
-          edge(img.naturalHeight, scale),
-        )
+  const scale = img?.naturalWidth && Math.min(1, max / img.naturalWidth, max / img.naturalHeight)
+  return scale === 1 ? file : scale && raster(img, edge(img.naturalWidth, scale), edge(img.naturalHeight, scale))
 }
 
 const adopt = (input, file) => {
@@ -110,10 +85,7 @@ const adopt = (input, file) => {
   input.files = bin.files
 }
 
-export const logoPreview = async (
-  input,
-  img = input.form.querySelector('.logo img'),
-) => {
+export const logoPreview = async (input, img = input.form.querySelector('.logo img')) => {
   const file = await fit(input.files[0])
   if (!file) {
     input.value = ''

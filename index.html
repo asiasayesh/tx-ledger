@@ -21,15 +21,8 @@
         </span>
       </nav>
       <menu>
-        <a class="btn" href="#/new" data-t="new" data-tone="credit"
-          >New record</a
-        >
-        <button
-          type="button"
-          commandfor="settings"
-          command="show-modal"
-          data-label="settings"
-        >
+        <a class="btn" href="#/new" data-t="new" data-tone="credit">New record</a>
+        <button type="button" commandfor="settings" command="show-modal" data-label="settings">
           <svg aria-hidden="true" viewBox="0 0 24 24">
             <path
               fill="currentColor"
@@ -54,210 +47,64 @@
       </menu>
     </header>
     <dialog id="settings" closedby="any" aria-labelledby="settings-title">
-      <button
-        type="button"
-        commandfor="settings"
-        command="close"
-        data-label="close"
-      >
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2.5"
-          stroke-linecap="round"
-        >
+      <button type="button" commandfor="settings" command="close" data-label="close">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
           <path d="M6 6l12 12M18 6 6 18" />
         </svg>
       </button>
       <form id="io">
         <h2 id="settings-title" data-t="settings">Settings</h2>
         <p data-t="installHint" data-install hidden></p>
-        <button
-          type="button"
-          data-act="install"
-          data-t="install"
-          data-install
-          hidden
-        ></button>
+        <button type="button" data-act="install" data-t="install" data-install hidden></button>
         <h3 data-t="appearance">Appearance</h3>
         <p data-t="language"></p>
         <button type="button" data-act="lang" data-t="lang"></button>
         <p data-t="palette"></p>
         <div class="swatches">
-          <button
-            type="button"
-            data-act="palette"
-            data-palette="ink"
-            data-label="ink"
-          ></button>
-          <button
-            type="button"
-            data-act="palette"
-            data-palette="slate"
-            data-label="slate"
-          ></button>
-          <button
-            type="button"
-            data-act="palette"
-            data-palette="sand"
-            data-label="sand"
-          ></button>
-          <button
-            type="button"
-            data-act="palette"
-            data-palette="blue"
-            data-label="blue"
-          ></button>
-          <button
-            type="button"
-            data-act="palette"
-            data-palette="sea"
-            data-label="sea"
-          ></button>
-          <button
-            type="button"
-            data-act="palette"
-            data-palette="green"
-            data-label="green"
-          ></button>
-          <button
-            type="button"
-            data-act="palette"
-            data-palette="plum"
-            data-label="plum"
-          ></button>
-          <button
-            type="button"
-            data-act="palette"
-            data-palette="rose"
-            data-label="rose"
-          ></button>
+          <button type="button" data-act="palette" data-palette="ink" data-label="ink"></button>
+          <button type="button" data-act="palette" data-palette="slate" data-label="slate"></button>
+          <button type="button" data-act="palette" data-palette="sand" data-label="sand"></button>
+          <button type="button" data-act="palette" data-palette="blue" data-label="blue"></button>
+          <button type="button" data-act="palette" data-palette="sea" data-label="sea"></button>
+          <button type="button" data-act="palette" data-palette="green" data-label="green"></button>
+          <button type="button" data-act="palette" data-palette="plum" data-label="plum"></button>
+          <button type="button" data-act="palette" data-palette="rose" data-label="rose"></button>
         </div>
         <h3 data-t="letterhead">Letterhead</h3>
         <div class="letter">
-          <label
-            ><span data-t="name">Name</span
-            ><input
-              name="name"
-              dir="auto"
-              autocomplete="organization"
-              enterkeyhint="next"
-          /></label>
-          <label
-            ><span data-t="tagline">Tagline</span
-            ><input name="tagline" dir="auto" enterkeyhint="next"
-          /></label>
+          <label><span data-t="name">Name</span><input name="name" dir="auto" autocomplete="organization" enterkeyhint="next" /></label>
+          <label><span data-t="tagline">Tagline</span><input name="tagline" dir="auto" enterkeyhint="next" /></label>
           <div class="pair">
-            <label
-              ><span data-t="phone">Tel</span
-              ><input
-                name="phone"
-                type="tel"
-                autocomplete="tel"
-                inputmode="tel"
-                enterkeyhint="next"
-            /></label>
-            <label
-              ><span data-t="fax">Fax</span
-              ><input name="fax" type="tel" inputmode="tel" enterkeyhint="next"
-            /></label>
+            <label><span data-t="phone">Tel</span><input name="phone" type="tel" autocomplete="tel" inputmode="tel" enterkeyhint="next" /></label>
+            <label><span data-t="fax">Fax</span><input name="fax" type="tel" inputmode="tel" enterkeyhint="next" /></label>
           </div>
-          <label
-            ><span data-t="mobile">Mobile</span
-            ><input
-              name="mobile"
-              type="tel"
-              autocomplete="tel"
-              inputmode="tel"
-              enterkeyhint="done"
-          /></label>
-          <label class="logo" aria-label="Logo" data-label="logo"
-            ><img alt="" /><input
-              type="file"
-              name="logo"
-              accept="image/*"
-              hidden
-          /></label>
+          <label><span data-t="mobile">Mobile</span><input name="mobile" type="tel" autocomplete="tel" inputmode="tel" enterkeyhint="done" /></label>
+          <label class="logo" aria-label="Logo" data-label="logo"><img alt="" /><input type="file" name="logo" accept="image/*" hidden /></label>
           <span>
-            <button
-              type="button"
-              data-act="unlogo"
-              data-tone="cancel"
-              data-t="clearLogo"
-              hidden
-            ></button>
+            <button type="button" data-act="unlogo" data-tone="cancel" data-t="clearLogo" hidden></button>
             <button type="submit" class="primary" data-t="save"></button>
           </span>
         </div>
         <h3 data-t="data">Data</h3>
         <p data-t="remoteWhere"></p>
         <fieldset class="switch">
-          <label
-            ><input type="radio" name="remote" value="" checked /><span
-              data-t="offline"
-              >Offline</span
-            ></label
-          >
-          <label
-            ><input type="radio" name="remote" value="on" /><span
-              data-t="online"
-              >Online</span
-            ></label
-          >
+          <label><input type="radio" name="remote" value="" checked /><span data-t="offline">Offline</span></label>
+          <label><input type="radio" name="remote" value="on" /><span data-t="online">Online</span></label>
         </fieldset>
         <div class="remote" hidden>
-          <label
-            ><span data-t="repo">Repository</span
-            ><input
-              name="repo"
-              dir="ltr"
-              spellcheck="false"
-              autocomplete="off"
-              inputmode="url"
-              data-hint="repoHint"
-          /></label>
-          <label
-            ><span data-t="token">Token</span
-            ><input
-              name="token"
-              dir="ltr"
-              type="password"
-              spellcheck="false"
-              autocomplete="off"
-              data-hint="tokenHint"
-          /></label>
-          <p data-remote></p>
+          <label><span data-t="repo">Repository</span><input name="repo" dir="ltr" spellcheck="false" autocomplete="off" inputmode="url" data-hint="repoHint" /></label>
+          <label><span data-t="token">Token</span><input name="token" dir="ltr" type="password" spellcheck="false" autocomplete="off" data-hint="tokenHint" /></label>
+          <p data-remote><x-spin hidden></x-spin><span></span></p>
         </div>
         <p data-t="backupHint"></p>
-        <button
-          type="button"
-          data-act="backup"
-          data-t="backup"
-          data-tone="out"
-        ></button>
+        <button type="button" data-act="backup" data-tone="out"><x-spin hidden></x-spin><span data-t="backup"></span></button>
         <p data-t="mergeHint"></p>
-        <label class="btn" data-tone="credit"
-          ><span data-t="merge">Add records</span
-          ><input type="file" name="merge" accept=".sqlite,.sqlite3,.db" hidden
-        /></label>
+        <label class="btn" data-tone="credit"><x-spin hidden></x-spin><span data-t="merge">Add records</span><input type="file" name="merge" accept=".sqlite,.sqlite3,.db" hidden /></label>
         <p data-t="replaceHint"></p>
-        <label class="btn" data-tone="restore"
-          ><span data-t="replace">Replace</span
-          ><input
-            type="file"
-            name="replace"
-            accept=".sqlite,.sqlite3,.db"
-            hidden
-        /></label>
+        <label class="btn" data-tone="restore"><x-spin hidden></x-spin><span data-t="replace">Replace</span><input type="file" name="replace" accept=".sqlite,.sqlite3,.db" hidden /></label>
         <p data-t="wipeHint"></p>
-        <button
-          type="button"
-          data-act="wipe"
-          data-t="wipe"
-          data-tone="del"
-        ></button>
+        <button type="button" data-act="wipe" data-t="wipe" data-tone="del"></button>
+        <p dir="ltr" data-ver></p>
       </form>
     </dialog>
     <dialog id="screen" closedby="any"></dialog>
@@ -266,13 +113,7 @@
       <h2 id="ask-title"></h2>
       <p id="ask-body"></p>
       <form method="dialog">
-        <button
-          type="submit"
-          value="no"
-          data-tone="cancel"
-          autofocus
-          data-t="cancel"
-        ></button>
+        <button type="submit" value="no" data-tone="cancel" autofocus data-t="cancel"></button>
         <button type="submit" value="ok" data-tone="del"></button>
       </form>
     </dialog>
@@ -286,66 +127,22 @@
             <input type="number" name="days" min="1" value="7" />
             <span data-t="days"></span>
           </div>
-          <label
-            ><span data-t="from">From</span><input type="date" name="from"
-          /></label>
-          <label
-            ><span data-t="to">To</span><input type="date" name="to"
-          /></label>
-          <button
-            type="button"
-            data-act="ledger"
-            data-tone="out"
-            data-t="ledger"
-            disabled
-          >
-            Print ledger
-          </button>
+          <label><span data-t="from">From</span><input type="date" name="from" /></label>
+          <label><span data-t="to">To</span><input type="date" name="to" /></label>
+          <button type="button" data-act="ledger" data-tone="out" data-t="ledger" disabled>Print ledger</button>
           <fieldset class="switch">
-            <label
-              ><input type="radio" name="mode" value="date" checked /><span
-                data-t="byDate"
-                >Date</span
-              ></label
-            >
-            <label
-              ><input type="radio" name="mode" value="desc" /><span
-                data-t="byDesc"
-                >Description</span
-              ></label
-            >
+            <label><input type="radio" name="mode" value="date" checked /><span data-t="byDate">Date</span></label>
+            <label><input type="radio" name="mode" value="desc" /><span data-t="byDesc">Description</span></label>
           </fieldset>
           <fieldset class="switch">
-            <label
-              ><input type="radio" name="side" value="" checked /><span
-                data-t="all"
-                >All</span
-              ></label
-            >
-            <label
-              ><input type="radio" name="side" value="sale" /><span
-                data-t="sale"
-                >Sale</span
-              ></label
-            >
-            <label
-              ><input type="radio" name="side" value="buy" /><span data-t="buy"
-                >Purchase</span
-              ></label
-            >
+            <label><input type="radio" name="side" value="" checked /><span data-t="all">All</span></label>
+            <label><input type="radio" name="side" value="sale" /><span data-t="sale">Sale</span></label>
+            <label><input type="radio" name="side" value="buy" /><span data-t="buy">Purchase</span></label>
           </fieldset>
         </form>
         <nav id="list"></nav>
       </aside>
-      <hr
-        id="split"
-        aria-orientation="vertical"
-        tabindex="0"
-        aria-valuemin="0"
-        aria-valuemax="10000"
-        aria-valuenow="340"
-        data-label="resize"
-      />
+      <hr id="split" aria-orientation="vertical" tabindex="0" aria-valuemin="0" aria-valuemax="10000" aria-valuenow="340" data-label="resize" />
       <section id="record"></section>
     </main>
     <div id="sheet"></div>

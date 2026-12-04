@@ -4,10 +4,12 @@ import '@/print.css'
 import { apply, letter, logoPreview } from '@/brand.js'
 import { act, bootTheme, preview, restore, submit, toast } from '@/cmd.js'
 import { beforeDigits, controls, forget, hint, pin, typed } from '@/form.js'
+import { busy, hold } from '@/spin.js'
 import { lang, setLang, t } from '@/i18n.js'
 import { check, pull } from '@/remote.js'
 import * as db from '@/store.js'
 import { entityOpts, history, record, screen } from '@/view.js'
+import { version } from '../package.json'
 
 const $ = (s) => document.querySelector(s)
 
@@ -22,8 +24,7 @@ const mount = (id, html) => {
     el.ariaLabel = state.born ? t.addEntity : state.edit?.fresh ? t.new : t.edit
     if (html && !el.open) {
       el.showModal()
-      const focus =
-        form?.querySelector('[autofocus]') ?? form?.querySelector('[name=kind]')
+      const focus = form?.querySelector('[autofocus]') ?? form?.querySelector('[name=kind]')
       focus?.focus()
     }
     if (!html) {
@@ -35,15 +36,7 @@ const mount = (id, html) => {
   pin(form)
   controls(form).map(hint)
 }
-const fillEntities = (
-  sel = $('#filters [name=entity]'),
-  html = entityOpts(
-    state.entities,
-    null,
-    state.filter.entity ?? '',
-    state.list,
-  ),
-) => {
+const fillEntities = (sel = $('#filters [name=entity]'), html = entityOpts(state.entities, null, state.filter.entity ?? '', state.list)) => {
   if (!sel || html === fillEntities.html) return
   fillEntities.html = html
   sel.innerHTML = html
@@ -70,12 +63,7 @@ const from = (n) => {
   d.setDate(d.getDate() - n + 1)
   return d.getTime()
 }
-const docs = (days, mine = ++ticket.n) =>
-  Promise.all(
-    (+days > 0 ? state.list.filter((r) => r.at >= from(+days)) : []).map((r) =>
-      db.get(r.id),
-    ),
-  ).then((rows) => mine === ticket.n && rows.filter(Boolean))
+const docs = (days, mine = ++ticket.n) => Promise.all(state.list.filter((r) => +days > 0 && r.at >= from(+days)).map((r) => db.get(r.id))).then((rows) => mine === ticket.n && rows.filter(Boolean))
 const show = async () => {
   if (location.hash !== '#/span') return
   const rows = await docs(state.filter.days)
@@ -101,11 +89,7 @@ const state = new Proxy(
 )
 
 const reload = async () => {
-  ;[state.list, state.entities] = await Promise.all([
-    db.list(),
-    db.entities(),
-    db.brand().then(apply),
-  ])
+  ;[state.list, state.entities] = await Promise.all([db.list(), db.entities(), db.brand().then(apply)])
   if ($('#settings').open) letter()
 }
 const blank = (id) => ({
@@ -120,8 +104,9 @@ const blank = (id) => ({
 const drop = (id) => (cache[id] = '')
 const ctx = () => ({ drop, paint, reload, route, state })
 
+const quiet = { cur: null, edit: null, span: null }
 const routes = {
-  '': async () => ({ cur: null, edit: null, span: null }),
+  '': async () => quiet,
   edit: async (id) =>
     db.get(id).then((r) => ({
       cur: r ?? null,
@@ -130,7 +115,7 @@ const routes = {
     })),
   entities: async () => {
     await reload()
-    return { cur: null, edit: null, span: null }
+    return quiet
   },
   new: async () => ({
     cur: null,
@@ -146,8 +131,8 @@ const routes = {
     return {
       cur: await db.get(id),
       edit: null,
-      span: null,
       list: await db.list(),
+      span: null,
     }
   },
 }
@@ -183,19 +168,30 @@ const hints = [
 ]
 const paintRemote = (key = paintRemote.key) => {
   const el = $('#io [data-remote]')
+  const text = el?.querySelector('span')
   paintRemote.key = key
-  if (!el) return
-  el.textContent = key ? t[key] : ''
+  if (!text) return
+  text.textContent = key ? t[key] : ''
+  delete el.dataset.sign
   if (key) el.dataset.sign = signs[key] ?? 'minus'
-  if (!key) delete el.dataset.sign
 }
 const probe = () => {
   clearTimeout(probe.id)
+  const line = $('#io [data-remote]')
+  const mine = (probe.n = (probe.n ?? 0) + 1)
+  if (line) hold(line, false)
   if (localStorage.remote !== 'on') return paintRemote('')
-  probe.id = setTimeout(
-    () => check().then(paintRemote, (e) => paintRemote(e.message)),
-    400,
-  )
+  probe.id = setTimeout(() => {
+    if (mine !== probe.n) return
+    hold(line, true)
+    paintRemote('')
+    check()
+      .then(
+        (key) => mine === probe.n && paintRemote(key),
+        (e) => mine === probe.n && paintRemote(e.message),
+      )
+      .finally(() => mine === probe.n && hold(line, false))
+  }, 400)
 }
 const showRemote = (form = $('#io')) => {
   const on = localStorage.remote === 'on'
@@ -203,6 +199,8 @@ const showRemote = (form = $('#io')) => {
   form.elements.token.value = localStorage.pat ?? ''
   form.elements.remote.value = on ? 'on' : ''
   form.querySelector('.remote').hidden = !on
+  form.merge.disabled = on
+  form.replace.disabled = on
   hints.map(([off, live]) => {
     const el = form.querySelector(`[data-t="${off}"], [data-t="${live}"]`)
     el.dataset.t = on ? live : off
@@ -215,19 +213,22 @@ const saveRemote = ({ name, value }) => {
   if (name === 'remote') showRemote()
   probe()
 }
-const fromRemote = async (e) => {
-  const input = e.target
-    .closest('#settings label')
-    ?.querySelector('input[type=file]')
+const fromRemote = (e) => {
+  const label = e.target.closest('label')
+  const input = label?.querySelector('input[type=file]')
   if (!input || input.name === 'logo' || localStorage.remote !== 'on') return
   e.preventDefault()
-  const bytes = await pull()
-  if (!bytes) return
-  restore(new File([bytes], 'db.sqlite'), input.name, ctx())
+  e.stopPropagation()
+  if (fromRemote.busy) return
+  fromRemote.busy = true
+  busy(label, () => pull())
+    .then((bytes) => bytes && restore(new File([bytes], 'db.sqlite'), input.name, ctx()))
+    .finally(() => {
+      fromRemote.busy = false
+    })
 }
 const blockEnter = (e) => {
-  if (e.key !== 'Enter' || !e.target.matches('#io [name=repo], #io [name=token]'))
-    return
+  if (e.key !== 'Enter' || !e.target.matches('#io [name=repo], #io [name=token]')) return
   e.preventDefault()
 }
 const ioAct = {
@@ -256,37 +257,29 @@ const setW = (w) => {
   split.ariaValueNow = next
 }
 
-const pick =
-  'input:is(:not([type]), [type=text], [type=search]):not([readonly])'
+const pick = 'input:is(:not([type]), [type=text], [type=search]):not([readonly])'
 const grab = (e) => e.target.matches(pick) && e.target.select()
 const drag = (e) => {
   e.preventDefault()
   split.setPointerCapture(e.pointerId)
 }
-const slide = (e) =>
-  split.hasPointerCapture(e.pointerId) &&
-  setW(rtl() ? innerWidth - e.clientX : e.clientX)
-const nudge = (e) =>
-  keys[e.key] &&
-  setW($('#history').offsetWidth + keys[e.key] * (rtl() ? -1 : 1))
+const slide = (e) => split.hasPointerCapture(e.pointerId) && setW(rtl() ? innerWidth - e.clientX : e.clientX)
+const nudge = (e) => keys[e.key] && setW($('#history').offsetWidth + keys[e.key] * (rtl() ? -1 : 1))
 const type = (e) => {
   typed(e, state)
   inputs[e.target.form?.id]?.(e)
 }
 const shut = () => {
-  if (state.born) {
-    location.hash = '#/entities'
-    return
-  }
-  if (!state.edit) return
-  location.hash = state.edit.fresh ? '#/' : `#/${state.edit.id}`
+  const hash = [
+    [state.born, '#/entities'],
+    [state.edit?.fresh, '#/'],
+    [state.edit, `#/${state.edit?.id}`],
+  ].find(([on]) => on)?.[1]
+  if (hash) location.hash = hash
 }
 const offer = {}
 const standalone = () => matchMedia('(display-mode: standalone)').matches
-const showInstall = (on) =>
-  [...document.querySelectorAll('[data-install]')].map(
-    (el) => (el.hidden = !on),
-  )
+const showInstall = (on) => [...document.querySelectorAll('[data-install]')].map((el) => (el.hidden = !on))
 const clearInstall = () => {
   offer.event = null
   showInstall(false)
@@ -328,7 +321,7 @@ const wires = [
   [window, 'mouseup', (e) => e.target.matches(pick) && e.preventDefault()],
   [window, 'click', press],
   [window, 'keydown', blockEnter],
-  [$('#settings'), 'pointerdown', fromRemote],
+  [$('#settings'), 'click', fromRemote, true],
   [window, 'beforeinstallprompt', promptInstall],
   [window, 'appinstalled', clearInstall],
   [window, 'submit', send],
@@ -349,6 +342,7 @@ const wires = [
 ]
 wires.map(([el, ev, fn, opt]) => el.addEventListener(ev, fn, opt))
 
+$('#settings [data-ver]').textContent = `v${version}`
 bootTheme()
 setLang(localStorage.lang ?? lang())
 showRemote()
