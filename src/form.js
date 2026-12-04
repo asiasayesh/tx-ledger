@@ -187,10 +187,8 @@ const edit = ({ target }, state) => {
 const place = (
   el,
   next,
-  keep = ascii(el.value.slice(0, el.selectionStart ?? 0)).replace(
-    /\D/g,
-    '',
-  ).length,
+  keep = ascii(el.value.slice(0, el.selectionStart ?? 0)).replace(/\D/g, '')
+    .length,
   seen = { n: 0 },
   at = [...next].findIndex((c) => /\d/.test(ascii(c)) && ++seen.n === keep),
 ) => {

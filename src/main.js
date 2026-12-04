@@ -82,13 +82,13 @@ const show = async () => {
 }
 const state = new Proxy(
   {
-    list: [],
-    entities: [],
-    filter: { mode: 'date', days: '7' },
     cur: null,
     edit: null,
-    roster: false,
+    entities: [],
+    filter: { days: '7', mode: 'date' },
     layout: localStorage.layout === 'rows' ? 'rows' : 'cards',
+    list: [],
+    roster: false,
   },
   {
     set: (o, k, v) => {
@@ -108,19 +108,25 @@ const reload = async () => {
   if ($('#settings').open) letter()
 }
 const blank = (id) => ({
-  id,
-  fresh: true,
-  entity_id: null,
-  side: 'sale',
   at: Date.now(),
+  entity_id: null,
+  fresh: true,
+  id,
   items: [],
   payments: [],
+  side: 'sale',
 })
 const drop = (id) => (cache[id] = '')
-const ctx = () => ({ state, reload, route, paint, drop })
+const ctx = () => ({ drop, paint, reload, route, state })
 
 const routes = {
   '': async () => ({ cur: null, edit: null, span: null }),
+  edit: async (id) =>
+    db.get(id).then((r) => ({
+      cur: r ?? null,
+      edit: r && !r.cancelled ? r : null,
+      span: null,
+    })),
   entities: async () => {
     await reload()
     return { cur: null, edit: null, span: null }
@@ -134,12 +140,6 @@ const routes = {
     await show()
     return { cur: null, edit: null }
   },
-  edit: async (id) =>
-    db.get(id).then((r) => ({
-      cur: r ?? null,
-      edit: r && !r.cancelled ? r : null,
-      span: null,
-    })),
   view: async (id) => {
     await db.touch(id)
     return {
@@ -159,8 +159,8 @@ const route = async () => {
   const next = await (routes[id] ?? routes[verb])(id)
   if (mine !== routed || location.hash !== hash) return
   Object.assign(state, next, {
-    roster: id === 'entities',
     born: id === 'entities' && verb === 'new',
+    roster: id === 'entities',
   })
   const marks = [
     ['#span', id === 'span'],
@@ -284,10 +284,10 @@ setW(+localStorage.w || 340)
 navigator.storage.persist()
 await reload()
 route()
-const reg =
-  import.meta.env.PROD &&
-  navigator.serviceWorker?.register(`${import.meta.env.BASE_URL}sw.js`, {
-    scope: import.meta.env.BASE_URL,
-    updateViaCache: 'none',
-  })
-reg?.catch(() => {})
+if (import.meta.env.PROD)
+  navigator.serviceWorker
+    ?.register(`${import.meta.env.BASE_URL}sw.js`, {
+      scope: import.meta.env.BASE_URL,
+      updateViaCache: 'none',
+    })
+    ?.catch(() => {})

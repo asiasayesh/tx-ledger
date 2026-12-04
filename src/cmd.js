@@ -16,6 +16,11 @@ export const toast = (tone, text, el = $('#toast')) => {
     el.hidden = true
   }, 2200)
 }
+const note = (tone, key, name) => {
+  $('#settings').close()
+  toast(tone, name ? `${t[key]} · ${name}` : t[key])
+}
+const filed = { merge: ['credit', 'merged'], replace: ['restore', 'replaced'] }
 const download = (bytes, name) =>
   Object.assign(document.createElement('a'), {
     href: URL.createObjectURL(new Blob([bytes])),
@@ -84,6 +89,7 @@ export const restore = async (file, mode, { reload }) => {
     return
   await db.load(new Uint8Array(await file.arrayBuffer()), mode)
   await back(reload)
+  note(...filed[mode], file.name)
 }
 
 const carried = (
@@ -179,17 +185,17 @@ const acts = {
     await db.cancel(+id)
     await route()
   },
-  backup: async () =>
-    download(
-      await db.dump(),
-      `tx-ledger-${new Date().toLocaleDateString('sv')}.sqlite3`,
-    ),
+  backup: async () => {
+    const name = `tx-ledger-${new Date().toLocaleDateString('sv')}.sqlite3`
+    download(await db.dump(), name)
+    note('out', 'backed', name)
+  },
   wipe: async (_, { reload }) => {
     if (!(await ask({ title: t.wipeAsk, body: t.wipeAgain, ok: t.wipe })))
       return
     await db.wipe()
     await back(reload)
-    toast('credit', t.wipe)
+    note('del', 'wiped')
   },
   lang: (_, { state, paint }) => {
     if (state.edit) state.edit = read($('#editor'), state)
@@ -259,7 +265,7 @@ const submits = {
     apply(await db.brand())
     paint()
     letter(target)
-    toast('credit', t.saved)
+    note('credit', 'saved')
   },
   born: async ({ target }, { drop, reload }) => {
     if (!gate(target)) return toast('del', t.need)

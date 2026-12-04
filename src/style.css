@@ -1,5 +1,5 @@
 @property --hue {
-  syntax: "<number>";
+  syntax: '<number>';
   inherits: true;
   initial-value: 250;
 }
@@ -50,13 +50,13 @@
 }
 
 :is(:root, .swatches button):is(
-  [data-palette="slate"],
-  [data-palette="sand"],
-  [data-palette="blue"],
-  [data-palette="sea"],
-  [data-palette="green"],
-  [data-palette="plum"],
-  [data-palette="rose"]
+  [data-palette='slate'],
+  [data-palette='sand'],
+  [data-palette='blue'],
+  [data-palette='sea'],
+  [data-palette='green'],
+  [data-palette='plum'],
+  [data-palette='rose']
 ) {
   --accent: oklch(calc(var(--accent-l) * 1%) var(--accent-c) var(--hue));
   --accent-soft: light-dark(
@@ -65,7 +65,7 @@
   );
   --on-accent: oklch(99% 0.004 var(--hue));
 }
-:is(:root, .swatches button)[data-palette="ink"] {
+:is(:root, .swatches button)[data-palette='ink'] {
   --hue: 250;
   --accent-l: 15;
   --accent-c: 0.006;
@@ -73,74 +73,74 @@
   --accent-soft: light-dark(oklch(91% 0.004 250), oklch(22% 0.006 250));
   --on-accent: light-dark(oklch(99% 0 0), oklch(9% 0 0));
 }
-:is(:root, .swatches button)[data-palette="slate"] {
+:is(:root, .swatches button)[data-palette='slate'] {
   --hue: 252;
   --accent-l: 42;
   --accent-c: 0.055;
 }
-:is(:root, .swatches button)[data-palette="sand"] {
+:is(:root, .swatches button)[data-palette='sand'] {
   --hue: 78;
   --accent-l: 46;
   --accent-c: 0.04;
 }
-:is(:root, .swatches button)[data-palette="blue"] {
+:is(:root, .swatches button)[data-palette='blue'] {
   --hue: 255;
   --accent-l: 48;
   --accent-c: 0.12;
 }
-:is(:root, .swatches button)[data-palette="sea"] {
+:is(:root, .swatches button)[data-palette='sea'] {
   --hue: 200;
   --accent-l: 46;
   --accent-c: 0.07;
 }
-:is(:root, .swatches button)[data-palette="green"] {
+:is(:root, .swatches button)[data-palette='green'] {
   --hue: 158;
   --accent-l: 44;
   --accent-c: 0.09;
 }
-:is(:root, .swatches button)[data-palette="plum"] {
+:is(:root, .swatches button)[data-palette='plum'] {
   --hue: 305;
   --accent-l: 48;
   --accent-c: 0.09;
 }
-:is(:root, .swatches button)[data-palette="rose"] {
+:is(:root, .swatches button)[data-palette='rose'] {
   --hue: 348;
   --accent-l: 48;
   --accent-c: 0.13;
 }
 
-[data-theme="light"] {
+[data-theme='light'] {
   color-scheme: light;
 }
-[data-theme="dark"] {
+[data-theme='dark'] {
   color-scheme: dark;
 }
 
-:is([data-tone="del"], [data-tone="cancel"]) {
+:is([data-tone='del'], [data-tone='cancel']) {
   --tone: var(--danger);
 }
-:is([data-tone="debit"], [data-tone="restore"]) {
+:is([data-tone='debit'], [data-tone='restore']) {
   --tone: var(--debit);
 }
-[data-tone="cost"] {
+[data-tone='cost'] {
   --tone: var(--cost);
 }
-[data-tone="edit"] {
+[data-tone='edit'] {
   --tone: var(--edit);
 }
-[data-tone="credit"] {
+[data-tone='credit'] {
   --tone: var(--credit);
 }
-[data-sign="plus"] {
+[data-sign='plus'] {
   color: light-dark(oklch(44% 0.14 155), oklch(78% 0.14 155));
 }
-[data-sign="minus"] {
+[data-sign='minus'] {
   color: light-dark(oklch(50% 0.19 25), oklch(76% 0.15 25));
 }
-[data-sign="zero"] {
+[data-sign='zero'] {
   color: var(--muted);
 }
-[data-tone="out"] {
+[data-tone='out'] {
   --tone: var(--out);
 }
 [data-tone] {
@@ -205,7 +205,7 @@ select {
 input[readonly] {
   background: var(--bg);
 }
-input:is([type="number"], [data-num]) {
+input:is([type='number'], [data-num]) {
   min-width: 8.5rem;
   font-variant-numeric: tabular-nums;
 }
@@ -285,7 +285,7 @@ button,
       }
     }
   }
-  &[data-tone="del"] {
+  &[data-tone='del'] {
     background: transparent;
     border-color: transparent;
     @media (hover: hover) {
@@ -332,16 +332,16 @@ button,
     color: var(--muted);
     font-weight: 500;
     @media (hover: hover) {
-      &:hover:not([aria-current="page"]) {
+      &:hover:not([aria-current='page']) {
         background: color-mix(in oklab, var(--ink) 12%, var(--seg-idle));
         color: var(--ink);
       }
     }
   }
-  & menu :is(button, .btn):not(.primary, [data-t="new"]) {
+  & menu :is(button, .btn):not(.primary, [data-t='new']) {
     background: var(--bg);
   }
-  & [data-t="new"] {
+  & [data-t='new'] {
     grid-auto-flow: column;
     gap: 6px;
     border-width: 2px;
@@ -351,7 +351,7 @@ button,
     color: var(--tone-ink);
     border-color: color-mix(in oklch, var(--tone-solid) 55%, transparent);
     &::before {
-      content: "+";
+      content: '+';
       font-size: 1.2em;
       line-height: 1;
     }
@@ -383,14 +383,14 @@ button,
       color: var(--ink);
     }
   }
-  & a[aria-current="page"] {
+  & a[aria-current='page'] {
     background: var(--accent);
     color: var(--on-accent);
     border-color: var(--accent);
     font-weight: 800;
     box-shadow: 0 1px 2px oklch(0% 0 0 / 45%);
   }
-  & :is([data-act="theme"], [commandfor="settings"]) {
+  & :is([data-act='theme'], [commandfor='settings']) {
     width: var(--h);
     padding: 0;
     border-radius: 50%;
@@ -399,7 +399,7 @@ button,
       height: 18px;
     }
   }
-  & [data-act="theme"] {
+  & [data-act='theme'] {
     & .moon {
       display: none;
     }
@@ -416,7 +416,7 @@ button,
   }
 }
 
-[data-theme="dark"] #bar [data-act="theme"] {
+[data-theme='dark'] #bar [data-act='theme'] {
   & .sun {
     display: none;
   }
@@ -447,7 +447,7 @@ main {
   grid-template-columns: 1fr 1fr;
   gap: 8px;
   padding: 12px;
-  & :is([type="search"], fieldset, .days, select, [data-act="ledger"]) {
+  & :is([type='search'], fieldset, .days, select, [data-act='ledger']) {
     grid-column: 1 / -1;
   }
   & .days {
@@ -662,7 +662,7 @@ main {
   touch-action: none;
   outline: none;
   &::after {
-    content: "";
+    content: '';
     position: absolute;
     inset: 42% 4px;
     border-radius: 999px;
@@ -949,17 +949,17 @@ dialog {
       width: 100%;
       grid-template-columns: max-content minmax(11rem, 1fr);
       gap: 8px;
-      & input[name="debt"] {
+      & input[name='debt'] {
         width: 100%;
       }
     }
-    & label:has([name="party"]) {
+    & label:has([name='party']) {
       min-width: 0;
       & input {
         width: 100%;
       }
     }
-    & select[name="kind"] {
+    & select[name='kind'] {
       width: max-content;
       min-width: max-content;
       field-sizing: content;
@@ -987,7 +987,7 @@ dialog {
     padding-block-end: 12px;
     padding-inline-start: 36px;
   }
-  & > [command="close"] {
+  & > [command='close'] {
     position: absolute;
     top: 14px;
     inset-inline-start: 14px;
@@ -1019,7 +1019,7 @@ dialog {
         font-weight: 600;
       }
     }
-    & input:not([type="file"]) {
+    & input:not([type='file']) {
       width: 100%;
     }
     & .pair {
@@ -1071,7 +1071,7 @@ dialog {
           background: color-mix(in oklab, var(--accent), black 14%);
         }
       }
-      &[aria-pressed="true"] {
+      &[aria-pressed='true'] {
         outline: 2px solid var(--ink);
         outline-offset: 3px;
       }
@@ -1097,7 +1097,7 @@ dialog {
     gap: 8px;
     margin-block-start: 16px;
   }
-  & [value="ok"] {
+  & [value='ok'] {
     background: var(--tone-solid);
     color: var(--on-accent);
     border-color: var(--tone-solid);
@@ -1116,8 +1116,10 @@ dialog {
   inset-block-end: 20px;
   left: 50%;
   translate: -50%;
+  max-inline-size: min(28rem, 100% - 32px);
   margin: 0;
   padding: 10px 16px;
+  overflow-wrap: anywhere;
   border-radius: var(--r);
   background: var(--tone-soft);
   color: var(--tone-ink);

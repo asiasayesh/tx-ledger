@@ -13,12 +13,12 @@
   & > header {
     display: grid;
     grid-template-columns: 1fr auto;
-    grid-template-areas: "brand logo" "meta meta";
+    grid-template-areas: 'brand logo' 'meta meta';
     align-items: start;
     gap: 16px 24px;
     padding-block-end: 16px;
     &:has(.switch) {
-      grid-template-areas: "brand logo" "switch switch" "meta meta";
+      grid-template-areas: 'brand logo' 'switch switch' 'meta meta';
     }
     & .switch {
       grid-area: switch;
@@ -74,10 +74,10 @@
     border: 0;
     border-radius: var(--r-sm);
     background: var(--bg);
-    &:not(:has(select[name="entity"])) {
+    &:not(:has(select[name='entity'])) {
       grid-template-columns: max-content minmax(0, 1fr);
     }
-    & :is(select[name="kind"], select[name="entity"]) {
+    & :is(select[name='kind'], select[name='entity']) {
       width: max-content;
       min-width: max-content;
       field-sizing: content;
@@ -92,7 +92,7 @@
   }
   &
     :is(td, .party)
-    :is(input, select):is(:user-invalid, [aria-invalid="true"]) {
+    :is(input, select):is(:user-invalid, [aria-invalid='true']) {
     --border-color: light-dark(oklch(55% 0.24 25), oklch(70% 0.2 25));
     border-color: var(--border-color);
     border-width: 2px;
@@ -171,7 +171,7 @@
     white-space: nowrap;
     text-align: end;
     &::before {
-      content: "+";
+      content: '+';
       margin-inline-end: 4px;
       color: var(--tone-ink);
       font-weight: 800;
@@ -227,7 +227,7 @@
       width: max-content;
       white-space: nowrap;
     }
-    & select[name="kind"] {
+    & select[name='kind'] {
       width: max-content;
       min-width: max-content;
       field-sizing: content;
@@ -250,7 +250,7 @@
       width: 2.6rem;
     }
   }
-  & td:has(input:not([type="hidden"]), select) {
+  & td:has(input:not([type='hidden']), select) {
     padding: 4px;
     & :is(input, select) {
       width: 100%;
@@ -264,7 +264,7 @@
         outline-offset: 1px;
       }
     }
-    & input[name="total"] {
+    & input[name='total'] {
       pointer-events: none;
       border-color: transparent;
       background: transparent;
@@ -400,7 +400,7 @@
     justify-content: end;
     gap: 8px;
     margin-block-start: 8px;
-    & :is(a[data-tone="cancel"], button[data-act="cancel"]) {
+    & :is(a[data-tone='cancel'], button[data-act='cancel']) {
       order: -1;
       margin-inline-end: auto;
     }
@@ -469,7 +469,7 @@
       font-weight: 700;
       line-height: 1.15;
       cursor: pointer;
-      &:has([aria-pressed="true"]) {
+      &:has([aria-pressed='true']) {
         color: var(--ink);
       }
     }
@@ -487,16 +487,16 @@
       color: var(--muted);
       box-shadow: none;
     }
-    & button[value="plus"][aria-pressed="true"] {
+    & button[value='plus'][aria-pressed='true'] {
       background: light-dark(oklch(48% 0.14 155), oklch(40% 0.1 155));
       color: white;
     }
-    & button[value="minus"][aria-pressed="true"] {
+    & button[value='minus'][aria-pressed='true'] {
       background: light-dark(oklch(52% 0.18 25), oklch(44% 0.14 25));
       color: white;
     }
   }
-  & input[name="debt"] {
+  & input[name='debt'] {
     grid-column: 2;
     grid-row: 1;
     width: 11rem;

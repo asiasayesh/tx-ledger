@@ -58,10 +58,9 @@ const migrate = (db) => {
 }
 
 const backup = async (pool) => {
-  const dir = await (await navigator.storage.getDirectory()).getDirectoryHandle(
-    'backups',
-    { create: true },
-  )
+  const dir = await (
+    await navigator.storage.getDirectory()
+  ).getDirectoryHandle('backups', { create: true })
   const names = await Array.fromAsync(dir.keys())
   const name = `${new Date().toLocaleDateString('sv')}.sqlite3`
   if (names.includes(name)) return
