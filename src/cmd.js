@@ -171,8 +171,6 @@ const acts = {
     ).filter(Boolean)
     $('#sheet').innerHTML = statement({
       name: ent.name,
-      from,
-      to,
       ...account(ent.debt, docs, from, to),
     })
     print()

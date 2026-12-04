@@ -88,5 +88,7 @@ export const account = (debt, docs = [], from, to) => {
       opening,
       events.filter((e) => span(e.at, from, to)),
     ),
+    from: from || (events[0] && day(events[0].at)) || '',
+    to: to || (events.at(-1) && day(events.at(-1).at)) || '',
   }
 }

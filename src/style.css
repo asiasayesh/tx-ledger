@@ -169,7 +169,7 @@ body {
 }
 
 :focus-visible {
-  outline: none;
+  outline: none !important;
   outline-offset: 2px;
   background: var(--surface);
 }
