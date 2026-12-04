@@ -192,6 +192,44 @@
           </span>
         </div>
         <h3 data-t="data">Data</h3>
+        <p data-t="remoteWhere"></p>
+        <fieldset class="switch">
+          <label
+            ><input type="radio" name="remote" value="" checked /><span
+              data-t="offline"
+              >Offline</span
+            ></label
+          >
+          <label
+            ><input type="radio" name="remote" value="on" /><span
+              data-t="online"
+              >Online</span
+            ></label
+          >
+        </fieldset>
+        <div class="remote" hidden>
+          <label
+            ><span data-t="repo">Repository</span
+            ><input
+              name="repo"
+              dir="ltr"
+              spellcheck="false"
+              autocomplete="off"
+              inputmode="url"
+              data-hint="repoHint"
+          /></label>
+          <label
+            ><span data-t="token">Token</span
+            ><input
+              name="token"
+              dir="ltr"
+              type="password"
+              spellcheck="false"
+              autocomplete="off"
+              data-hint="tokenHint"
+          /></label>
+          <p data-remote></p>
+        </div>
         <p data-t="backupHint"></p>
         <button
           type="button"

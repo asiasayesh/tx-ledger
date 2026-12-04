@@ -5,6 +5,7 @@ import { apply, letter, logoPreview } from '@/brand.js'
 import { act, bootTheme, preview, restore, submit, toast } from '@/cmd.js'
 import { beforeDigits, controls, forget, hint, pin, typed } from '@/form.js'
 import { lang, setLang, t } from '@/i18n.js'
+import { check, pull } from '@/remote.js'
 import * as db from '@/store.js'
 import { entityOpts, history, record, screen } from '@/view.js'
 
@@ -174,10 +175,68 @@ const loadFile = (target) =>
   restore(target.files[0], target.name, ctx()).finally(() => {
     target.value = ''
   })
+const signs = { remoteEmpty: 'zero', remoteOk: 'plus' }
+const hints = [
+  ['backupHint', 'backupRemote'],
+  ['mergeHint', 'mergeRemote'],
+  ['replaceHint', 'replaceRemote'],
+]
+const paintRemote = (key = paintRemote.key) => {
+  const el = $('#io [data-remote]')
+  paintRemote.key = key
+  if (!el) return
+  el.textContent = key ? t[key] : ''
+  if (key) el.dataset.sign = signs[key] ?? 'minus'
+  if (!key) delete el.dataset.sign
+}
+const probe = () => {
+  clearTimeout(probe.id)
+  if (localStorage.remote !== 'on') return paintRemote('')
+  probe.id = setTimeout(
+    () => check().then(paintRemote, (e) => paintRemote(e.message)),
+    400,
+  )
+}
+const showRemote = (form = $('#io')) => {
+  const on = localStorage.remote === 'on'
+  form.elements.repo.value = localStorage.repo ?? ''
+  form.elements.token.value = localStorage.pat ?? ''
+  form.elements.remote.value = on ? 'on' : ''
+  form.querySelector('.remote').hidden = !on
+  hints.map(([off, live]) => {
+    const el = form.querySelector(`[data-t="${off}"], [data-t="${live}"]`)
+    el.dataset.t = on ? live : off
+    el.textContent = t[el.dataset.t]
+  })
+  paintRemote()
+}
+const saveRemote = ({ name, value }) => {
+  localStorage[name === 'token' ? 'pat' : name] = value
+  if (name === 'remote') showRemote()
+  probe()
+}
+const fromRemote = async (e) => {
+  const input = e.target
+    .closest('#settings label')
+    ?.querySelector('input[type=file]')
+  if (!input || input.name === 'logo' || localStorage.remote !== 'on') return
+  e.preventDefault()
+  const bytes = await pull()
+  if (!bytes) return
+  restore(new File([bytes], 'db.sqlite'), input.name, ctx())
+}
+const blockEnter = (e) => {
+  if (e.key !== 'Enter' || !e.target.matches('#io [name=repo], #io [name=token]'))
+    return
+  e.preventDefault()
+}
 const ioAct = {
   logo: (target) => target.files[0] && logoPreview(target),
   merge: loadFile,
+  remote: saveRemote,
   replace: loadFile,
+  repo: saveRemote,
+  token: saveRemote,
 }
 const inputs = {
   filters: ({ target }) => {
@@ -246,6 +305,7 @@ const press = (e) => {
   const el = e.target.closest('[data-act]')
   if (el?.dataset.act === 'install') return install()
   act(el, ctx())
+  if (el?.dataset.act === 'lang') paintRemote()
 }
 const send = (e) => {
   if (e.target.method === 'dialog') return
@@ -267,10 +327,21 @@ const wires = [
   [window, 'focusin', grab],
   [window, 'mouseup', (e) => e.target.matches(pick) && e.preventDefault()],
   [window, 'click', press],
+  [window, 'keydown', blockEnter],
+  [$('#settings'), 'pointerdown', fromRemote],
   [window, 'beforeinstallprompt', promptInstall],
   [window, 'appinstalled', clearInstall],
   [window, 'submit', send],
-  [$('#settings'), 'toggle', ({ newState }) => newState === 'open' && letter()],
+  [
+    $('#settings'),
+    'toggle',
+    ({ newState }) => {
+      if (newState !== 'open') return
+      letter()
+      showRemote()
+      probe()
+    },
+  ],
   [window, 'hashchange', route],
   [window, 'beforeprint', () => preview(state)],
   [window, 'afterprint', () => $('#sheet').replaceChildren()],
@@ -280,6 +351,8 @@ wires.map(([el, ev, fn, opt]) => el.addEventListener(ev, fn, opt))
 
 bootTheme()
 setLang(localStorage.lang ?? lang())
+showRemote()
+probe()
 setW(+localStorage.w || 340)
 navigator.storage.persist()
 await reload()

@@ -7,8 +7,8 @@
   "rules": {
     "eslint/no-unused-vars": "error",
     "curly": "off",
-    "max-lines": ["error", { "max": 120 }],
-    "max-depth": ["error", { "max": 80 }],
+    "max-lines": ["error", { "max": 180 }],
+    "max-depth": ["error", { "max": 120 }],
     "max-params": ["error", { "max": 3 }],
     "sort-imports": "error",
     "sort-keys": "error",

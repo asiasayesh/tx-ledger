@@ -1054,6 +1054,45 @@ dialog {
   & p {
     color: var(--muted);
   }
+  & .switch {
+    width: max-content;
+    margin: 0;
+    padding: 0;
+    min-inline-size: 0;
+    & label {
+      flex: none;
+      padding-inline: 14px;
+    }
+  }
+  & .remote {
+    grid-column: 1 / -1;
+    display: grid;
+    gap: 8px;
+    &[hidden] {
+      display: none;
+    }
+    & label {
+      display: grid;
+      gap: 4px;
+      & span {
+        color: var(--muted);
+        font-size: 0.85em;
+        font-weight: 600;
+      }
+    }
+    & input {
+      width: 100%;
+    }
+    & p:empty {
+      display: none;
+    }
+    & [data-sign='plus'] {
+      color: light-dark(oklch(44% 0.14 155), oklch(78% 0.14 155));
+    }
+    & [data-sign='minus'] {
+      color: light-dark(oklch(50% 0.19 25), oklch(76% 0.15 25));
+    }
+  }
   & .swatches {
     display: grid;
     grid-template-columns: repeat(4, 26px);

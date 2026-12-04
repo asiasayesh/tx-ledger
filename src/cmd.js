@@ -2,6 +2,7 @@ import { apply, follow, letter, showLogo, values } from '@/brand.js'
 import { controls, dirty, entries, gate, hint, read, recalc } from '@/form.js'
 import { setLang, signed, t, toNum } from '@/i18n.js'
 import { account, balance, net, tally } from '@/ledger.js'
+import { push } from '@/remote.js'
 import * as db from '@/store.js'
 import { lines, paper, statement } from '@/view.js'
 
@@ -186,8 +187,10 @@ const acts = {
     await route()
   },
   backup: async () => {
+    const bytes = await db.dump()
+    if (await push(bytes)) return note('out', 'backed', 'db.sqlite')
     const name = `tx-ledger-${new Date().toLocaleDateString('sv')}.sqlite3`
-    download(await db.dump(), name)
+    download(bytes, name)
     note('out', 'backed', name)
   },
   wipe: async (_, { reload }) => {
