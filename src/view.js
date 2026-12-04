@@ -136,7 +136,8 @@ const bar = (r) =>
   ]
     .filter(Boolean)
     .join('')
-const doc = (r, list, side = sideOf(r)) => paper(r, `${dues(balance(list, r, r.sum, r.paid), r.entity_id ? undefined : ['paid', 'rest'], side)}<nav class="acts">${bar(r)}</nav>`, side)
+const doc = (r, list, side = sideOf(r)) =>
+  `<a href="#/" aria-label="${t.close}" title="${t.close}">${cross}</a>${paper(r, `${dues(balance(list, r, r.sum, r.paid), r.entity_id ? undefined : ['paid', 'rest'], side)}<nav class="acts">${bar(r)}</nav>`, side)}`
 
 const req = 'required aria-invalid="false"'
 const attr = (name, extra = '') => {
@@ -206,7 +207,11 @@ const party = (
 ) =>
   `<fieldset class="party"><select name="kind" required aria-invalid="${kind ? 'false' : 'true'}" aria-label="${t.kind}">${kindOpts(kind, t.kind)}</select>${free ? '' : entitySelect(entities, kind, side, entity?.id, list)}${input('party', name, nameAttrs)}</fieldset>`
 
+const cross =
+  '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg>'
+const exit = () => `<button type="button" commandfor="screen" command="close" aria-label="${t.close}" title="${t.close}">${cross}</button>`
 const editor = (r, list, entities, side = sideOf(r), { sum, ...bal } = figures(r, list, entities)) => `
+  ${exit()}
   <form id="editor" class="doc" novalidate>
     <input type="hidden" name="at" value="${r.at}">
     <input type="hidden" name="serial" value="${r.id}">

@@ -54,3 +54,5 @@ export const busy = (el, job) => {
   hold(el, true)
   return Promise.try(job).finally(() => hold(el, false))
 }
+
+export const spun = (el, job, fail) => (localStorage.remote === 'on' ? busy(el, job) : Promise.try(job)).catch(fail)

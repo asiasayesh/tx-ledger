@@ -47,13 +47,15 @@
       </menu>
     </header>
     <dialog id="settings" closedby="any" aria-labelledby="settings-title">
-      <button type="button" commandfor="settings" command="close" data-label="close">
-        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
-          <path d="M6 6l12 12M18 6 6 18" />
-        </svg>
-      </button>
+      <h2>
+        <span id="settings-title" data-t="settings">Settings</span>
+        <button type="button" commandfor="settings" command="close" data-label="close">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+            <path d="M6 6l12 12M18 6 6 18" />
+          </svg>
+        </button>
+      </h2>
       <form id="io">
-        <h2 id="settings-title" data-t="settings">Settings</h2>
         <p data-t="installHint" data-install hidden></p>
         <button type="button" data-act="install" data-t="install" data-install hidden></button>
         <h3 data-t="appearance">Appearance</h3>
@@ -82,7 +84,7 @@
           <label class="logo" aria-label="Logo" data-label="logo"><img alt="" /><input type="file" name="logo" accept="image/*" hidden /></label>
           <span>
             <button type="button" data-act="unlogo" data-tone="cancel" data-t="clearLogo" hidden></button>
-            <button type="submit" class="primary" data-t="save"></button>
+            <button type="submit" class="primary" data-t="saveLetter"></button>
           </span>
         </div>
         <h3 data-t="data">Data</h3>
@@ -99,13 +101,16 @@
         <p data-t="backupHint"></p>
         <button type="button" data-act="backup" data-tone="out"><x-spin hidden></x-spin><span data-t="backup"></span></button>
         <p data-t="mergeHint"></p>
-        <label class="btn" data-tone="credit"><x-spin hidden></x-spin><span data-t="merge">Add records</span><input type="file" name="merge" accept=".sqlite,.sqlite3,.db" hidden /></label>
+        <button type="button" data-act="merge" data-tone="credit"><x-spin hidden></x-spin><span data-t="merge"></span></button>
+        <input type="file" name="merge" accept=".sqlite,.sqlite3,.db" hidden />
         <p data-t="replaceHint"></p>
-        <label class="btn" data-tone="restore"><x-spin hidden></x-spin><span data-t="replace">Replace</span><input type="file" name="replace" accept=".sqlite,.sqlite3,.db" hidden /></label>
+        <button type="button" data-act="replace" data-tone="restore"><x-spin hidden></x-spin><span data-t="replace"></span></button>
+        <input type="file" name="replace" accept=".sqlite,.sqlite3,.db" hidden />
         <p data-t="wipeHint"></p>
         <button type="button" data-act="wipe" data-t="wipe" data-tone="del"></button>
         <p dir="ltr" data-ver></p>
       </form>
+      <button type="button" commandfor="settings" command="close" data-t="close"></button>
     </dialog>
     <dialog id="screen" closedby="any"></dialog>
     <dialog id="ask" closedby="any" aria-labelledby="ask-title">
@@ -146,6 +151,6 @@
       <section id="record"></section>
     </main>
     <div id="sheet"></div>
-    <p id="toast" role="status" hidden></p>
+    <p id="toast" role="status" popover="manual"></p>
   </body>
 </html>

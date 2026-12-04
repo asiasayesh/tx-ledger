@@ -4,7 +4,7 @@ import '@/print.css'
 import { apply, letter, logoPreview } from '@/brand.js'
 import { act, bootTheme, preview, restore, submit, toast } from '@/cmd.js'
 import { beforeDigits, controls, forget, hint, pin, typed } from '@/form.js'
-import { busy, hold } from '@/spin.js'
+import { hold, spun } from '@/spin.js'
 import { lang, setLang, t } from '@/i18n.js'
 import { check, pull } from '@/remote.js'
 import * as db from '@/store.js'
@@ -199,8 +199,6 @@ const showRemote = (form = $('#io')) => {
   form.elements.token.value = localStorage.pat ?? ''
   form.elements.remote.value = on ? 'on' : ''
   form.querySelector('.remote').hidden = !on
-  form.merge.disabled = on
-  form.replace.disabled = on
   hints.map(([off, live]) => {
     const el = form.querySelector(`[data-t="${off}"], [data-t="${live}"]`)
     el.dataset.t = on ? live : off
@@ -208,25 +206,31 @@ const showRemote = (form = $('#io')) => {
   })
   paintRemote()
 }
+const kept = { pat: localStorage.pat ?? '' }
 const saveRemote = ({ name, value }) => {
   localStorage[name === 'token' ? 'pat' : name] = value
   if (name === 'remote') showRemote()
   probe()
 }
-const fromRemote = (e) => {
-  const label = e.target.closest('label')
-  const input = label?.querySelector('input[type=file]')
-  if (!input || input.name === 'logo' || localStorage.remote !== 'on') return
-  e.preventDefault()
-  e.stopPropagation()
-  if (fromRemote.busy) return
-  fromRemote.busy = true
-  busy(label, () => pull())
-    .then((bytes) => bytes && restore(new File([bytes], 'db.sqlite'), input.name, ctx()))
-    .finally(() => {
-      fromRemote.busy = false
-    })
+const sealPat = ({ relatedTarget, target }) => {
+  if (!$('#settings').open || !relatedTarget?.closest('#io')) return
+  if (relatedTarget.closest('label') === target.closest('label')) return
+  kept.pat = target.value
 }
+const revertPat = (form = $('#io')) => {
+  const dirty = (localStorage.pat ?? '') !== kept.pat
+  localStorage.pat = kept.pat
+  form.elements.token.value = kept.pat
+  if (dirty) probe()
+}
+const live = () => localStorage.remote === 'on'
+const fail = (e) => toast('del', e?.message || t.failed)
+const pulls = Object.fromEntries(
+  ['merge', 'replace'].map((mode) => [
+    mode,
+    (el) => spun(el, live() ? () => pull().then((bytes) => bytes && restore(new File([bytes], 'db.sqlite'), mode, ctx())) : () => el.form.elements[mode].click(), fail),
+  ]),
+)
 const blockEnter = (e) => {
   if (e.key !== 'Enter' || !e.target.matches('#io [name=repo], #io [name=token]')) return
   e.preventDefault()
@@ -270,12 +274,8 @@ const type = (e) => {
   inputs[e.target.form?.id]?.(e)
 }
 const shut = () => {
-  const hash = [
-    [state.born, '#/entities'],
-    [state.edit?.fresh, '#/'],
-    [state.edit, `#/${state.edit?.id}`],
-  ].find(([on]) => on)?.[1]
-  if (hash) location.hash = hash
+  const hash = (state.born && '#/entities') || (state.edit && '#/')
+  if (hash && location.hash !== hash) location.hash = hash
 }
 const offer = {}
 const standalone = () => matchMedia('(display-mode: standalone)').matches
@@ -297,6 +297,7 @@ const press = (e) => {
   grab(e)
   const el = e.target.closest('[data-act]')
   if (el?.dataset.act === 'install') return install()
+  if (pulls[el?.dataset.act]) return pulls[el.dataset.act](el)
   act(el, ctx())
   if (el?.dataset.act === 'lang') paintRemote()
 }
@@ -304,10 +305,6 @@ const send = (e) => {
   if (e.target.method === 'dialog') return
   e.preventDefault()
   submit(e, ctx())
-}
-const fail = (e) => {
-  e.preventDefault()
-  toast('del', e.reason?.message || t.failed)
 }
 const wires = [
   [split, 'pointerdown', drag],
@@ -321,7 +318,7 @@ const wires = [
   [window, 'mouseup', (e) => e.target.matches(pick) && e.preventDefault()],
   [window, 'click', press],
   [window, 'keydown', blockEnter],
-  [$('#settings'), 'click', fromRemote, true],
+  [$('#io [name=token]'), 'focusout', sealPat],
   [window, 'beforeinstallprompt', promptInstall],
   [window, 'appinstalled', clearInstall],
   [window, 'submit', send],
@@ -329,16 +326,27 @@ const wires = [
     $('#settings'),
     'toggle',
     ({ newState }) => {
-      if (newState !== 'open') return
-      letter()
-      showRemote()
-      probe()
+      if (newState === 'open') {
+        kept.pat = localStorage.pat ?? ''
+        letter()
+        showRemote()
+        probe()
+        return
+      }
+      revertPat()
     },
   ],
   [window, 'hashchange', route],
   [window, 'beforeprint', () => preview(state)],
   [window, 'afterprint', () => $('#sheet').replaceChildren()],
-  [window, 'unhandledrejection', fail],
+  [
+    window,
+    'unhandledrejection',
+    (e) => {
+      e.preventDefault()
+      fail(e.reason)
+    },
+  ],
 ]
 wires.map(([el, ev, fn, opt]) => el.addEventListener(ev, fn, opt))
 

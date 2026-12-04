@@ -2,7 +2,7 @@ import { apply, follow, letter, showLogo, values } from '@/brand.js'
 import { controls, dirty, entries, gate, hint, read, recalc } from '@/form.js'
 import { day, setLang, signed, t, toNum } from '@/i18n.js'
 import { account, figures, net, sideOf } from '@/ledger.js'
-import { busy } from '@/spin.js'
+import { spun } from '@/spin.js'
 import { push } from '@/remote.js'
 import * as db from '@/store.js'
 import { lines, paper, statement } from '@/view.js'
@@ -10,12 +10,12 @@ import { lines, paper, statement } from '@/view.js'
 const $ = (s) => document.querySelector(s)
 
 export const toast = (tone, text, el = $('#toast')) => {
-  el.hidden = false
   el.dataset.tone = tone
   el.textContent = text
+  if (!el.matches(':popover-open')) el.showPopover()
   clearTimeout(toast.id)
   toast.id = setTimeout(() => {
-    el.hidden = true
+    if (el.matches(':popover-open')) el.hidePopover()
   }, 2200)
 }
 const note = (tone, key, name) => {
@@ -80,11 +80,12 @@ const back = async (reload) => {
   location.hash = '#/'
 }
 export const restore = async (file, mode, { reload }) => {
+  const live = localStorage.remote === 'on'
   if (!file) return
-  if (!(await ask({ body: t[`${mode}Ask`], ok: t[mode], title: t[mode] }))) return
+  if (!(await ask({ body: t[live ? `${mode}Remote` : `${mode}Ask`], ok: t[mode], title: t[mode] }))) return
   await db.load(new Uint8Array(await file.arrayBuffer()), mode)
   await back(reload)
-  note(...filed[mode], file.name)
+  note(...filed[mode], live ? t.repo : file.name)
 }
 
 const carried = (r, { list, entities }) => (r.entity_id ? figures(r, list, entities).prior : null)
@@ -99,16 +100,18 @@ export const preview = (state) => $('#sheet').childElementCount || paintSheet(sh
 
 const layouts = new Set(['cards', 'rows'])
 const acts = {
-  backup: () => {
-    const run = async () => {
-      const bytes = await db.dump()
-      if (await push(bytes)) return note('out', 'backed', 'db.sqlite')
-      const name = `tx-ledger-${day(Date.now())}.sqlite3`
-      download(bytes, name)
-      note('out', 'backed', name)
-    }
-    return localStorage.remote === 'on' ? busy($('[data-act=backup]'), run) : run()
-  },
+  backup: (el) =>
+    spun(
+      el,
+      async () => {
+        const bytes = await db.dump()
+        if (await push(bytes)) return note('out', 'backed', t.repo)
+        const name = `tx-ledger-${day(Date.now())}.sqlite3`
+        download(bytes, name)
+        note('out', 'backed', name)
+      },
+      (e) => toast('del', e.message),
+    ),
   cancel: async ({ dataset: { id } }, { route }) => {
     await db.cancel(+id)
     await route()
@@ -239,7 +242,7 @@ const submits = {
     apply(await db.brand())
     paint()
     letter(target)
-    note('credit', 'saved')
+    note('credit', 'letterSaved')
   },
 }
 
