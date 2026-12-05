@@ -1,5 +1,5 @@
-import init from '@sqlite.org/sqlite-wasm'
 import { absorb, adoptOthers, linkOthers, read, rows } from './merge.js'
+import init from '@sqlite.org/sqlite-wasm'
 
 const file = '/registry.sqlite3'
 const keep = 7
@@ -69,7 +69,8 @@ const backup = async (pool) => {
 const wait = (ms) => new Promise((r) => setTimeout(r, ms))
 const locked = (e) => e?.name === 'NoModificationAllowedError'
 const channel = new BroadcastChannel('registry')
-let live = false
+const gate = { asked: false, live: false, on: false, port: null, shown: true }
+const slow = (op) => op === 'copy' || op === 'dump' || op === 'ship'
 const install = (sqlite3, n = 0) =>
   sqlite3
     .installOpfsSAHPoolVfs({
@@ -96,8 +97,7 @@ const boot = async () => {
     return db
   }
   const ctx = { db: open(), open, pool, sqlite3 }
-  live = true
-  backup(pool).catch(console.warn)
+  gate.live = true
   return ctx
 }
 
@@ -107,8 +107,6 @@ const drop = (ctx) => {
   ctx.db.close()
   ctx.pool.pauseVfs()
 }
-channel.onmessage = () => live && ready.then(drop).catch(() => {})
-
 const incoming = (sqlite3, bytes) => {
   const p = sqlite3.wasm.allocFromTypedArray(bytes)
   const db = new sqlite3.oo1.DB()
@@ -136,6 +134,7 @@ const merge = (ctx, bytes) => {
 
 const loads = { merge, replace }
 const ops = {
+  copy: (ctx) => backup(ctx.pool).catch(console.warn),
   dump: (ctx) => ctx.pool.exportFile(file),
   exec: (ctx, sql, bind) => rows(ctx.db, sql, bind),
   load: (ctx, bytes, mode) => (loads[mode] ?? merge)(ctx, bytes).then(() => true),
@@ -145,20 +144,35 @@ const ops = {
     await ctx.pool.unpauseVfs()
     ctx.db = ctx.open()
   },
+  ship: (ctx, bytes = ctx.pool.exportFile(file)) => (gate.port.postMessage(bytes, [bytes.buffer]), true),
   tx: (ctx, stmts) => ctx.db.transaction((db) => stmts.map(([sql, bind]) => rows(db, sql, bind))),
 }
 
-let turn = Promise.resolve()
-self.onmessage = ({ data: { id, op, args } }) => {
-  const run = turn.then(() => ready).then((ctx) => ops[op](ctx, ...(args ?? [])))
-  turn = run.then(
-    () => {},
-    () => {},
-  )
-  run
+const waitq = []
+const kick = () => {
+  if (gate.on) return
+  const i = waitq.findIndex((m) => !slow(m.op))
+  const msg = i < 0 ? waitq.shift() : waitq.splice(i, 1)[0]
+  if (!msg) return
+  gate.on = true
+  ready
+    .then((ctx) => ops[msg.op](ctx, ...(msg.args ?? [])))
     .then(
-      (value) => ({ id, value }),
-      (e) => ({ error: e.message, id }),
+      (value) => ({ id: msg.id, value }),
+      (e) => ({ error: e.message, id: msg.id }),
     )
-    .then((msg) => id && postMessage(msg))
+    .then((out) => {
+      gate.on = false
+      if (out.id) postMessage(out)
+      kick()
+    })
 }
+const enqueue = (op) => (waitq.push({ op }), kick())
+self.onmessage = ({ data }) => {
+  if (data.op === 'port') return (gate.port = data.port)
+  if (data.op === 'seen') return ((gate.shown = data.on), !data.on && gate.asked && enqueue('pause'))
+  waitq.push(data)
+  kick()
+}
+channel.onmessage = () => ((gate.asked = true), gate.shown || !gate.live || enqueue('pause'))
+ready.then(() => enqueue('copy'))

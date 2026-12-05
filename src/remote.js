@@ -10,35 +10,34 @@ const repoOf = (raw = localStorage.repo ?? '') => {
 }
 
 const online = () => localStorage.remote === 'on'
-const headers = (accept = json) => ({
+const headers = (accept = json, pat = localStorage.pat ?? '') => ({
   Accept: accept,
-  Authorization: `Bearer ${localStorage.pat ?? ''}`,
+  Authorization: `Bearer ${pat}`,
   'Content-Type': 'application/json',
   'X-GitHub-Api-Version': version,
 })
 const api = (spec, suffix = '') => `https://api.github.com/repos/${spec.owner}/${spec.repo}${suffix}`
-const reject = (code) => Promise.reject(new Error(t[code] ?? code))
+const reject = (code) => Promise.reject(Object.assign(new Error(t[code] ?? code), { code }))
 const b64 = (bytes) => btoa(Array.from({ length: Math.ceil(bytes.length / 0x8000) }, (_, i) => String.fromCharCode(...bytes.subarray(i * 0x8000, i * 0x8000 + 0x8000))).join(''))
 const stamp = () => new Date().toISOString().slice(0, 16).replace('T', ' ')
 const codeOf = (res, table, miss) => table[res.status] ?? (res.ok ? null : miss)
 const fileCode = { 404: 'remoteEmpty' }
 const repoCode = { 401: 'remoteDenied', 403: 'remoteDenied' }
-const readRepo = async (spec) => {
-  const res = await fetch(api(spec), { headers: headers() })
+const readRepo = async (spec, pat) => {
+  const res = await fetch(api(spec), { headers: headers(json, pat) })
   const fault = codeOf(res, repoCode, 'remoteMissing')
   const body = fault ? null : await res.json()
   return { body, fault: fault ?? (body.private ? null : 'remotePublic') }
 }
-const readFile = (spec, accept) => fetch(api(spec, `/contents/${file}`), { headers: headers(accept) })
+const readFile = (spec, accept, pat) => fetch(api(spec, `/contents/${file}`), { headers: headers(accept, pat) })
 
-export const check = async () => {
-  const raw = (localStorage.repo ?? '').trim()
-  const spec = repoOf()
-  if (!raw || !localStorage.pat) return 'remoteNeed'
+export const check = async (raw = (localStorage.repo ?? '').trim(), pat = localStorage.pat ?? '') => {
+  const spec = repoOf(raw)
+  if (!raw || !pat) return 'remoteNeed'
   if (!spec) return 'remoteBad'
-  const { fault } = await readRepo(spec)
+  const { fault } = await readRepo(spec, pat)
   if (fault) return fault
-  const found = await readFile(spec, 'application/vnd.github.object+json')
+  const found = await readFile(spec, 'application/vnd.github.object+json', pat)
   return codeOf(found, fileCode, 'remoteDenied') ?? 'remoteOk'
 }
 
@@ -84,6 +83,19 @@ export const pull = async () => {
   const body = await meta(spec)
   if (!body?.size) return reject('remoteEmpty')
   return body.content ? decode(body.content) : blobBytes(spec, body.sha)
+}
+
+export const draft = async () => {
+  const spec = await open()
+  if (!spec) return null
+  const prev = await meta(spec)
+  return {
+    branch: spec.branch,
+    headers: headers(),
+    message: `backup ${stamp()}`,
+    sha: prev?.sha,
+    url: api(spec, `/contents/${file}`),
+  }
 }
 
 export const push = async (bytes) => {

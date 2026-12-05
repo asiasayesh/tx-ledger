@@ -3,18 +3,68 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script>
+      if (localStorage.theme) document.documentElement.dataset.theme = localStorage.theme
+    </script>
+    <style>
+      html {
+        color-scheme: light dark;
+        &[data-theme='light'] {
+          color-scheme: light;
+        }
+        &[data-theme='dark'] {
+          color-scheme: dark;
+        }
+        &:has(#splash) {
+          overflow: hidden;
+        }
+      }
+      #splash {
+        position: fixed;
+        inset: 0;
+        z-index: 6;
+        display: grid;
+        place-items: center;
+        align-content: center;
+        gap: 22px;
+        color: oklch(96% 0.01 250);
+        color-scheme: dark;
+        background-color: oklch(13% 0.03 262);
+        background-image:
+          radial-gradient(34rem 26rem at 10% 14%, oklch(50% 0.18 28 / 0.62), transparent 70%),
+          radial-gradient(30rem 24rem at 90% 10%, oklch(58% 0.15 158 / 0.48), transparent 68%),
+          radial-gradient(38rem 30rem at 80% 92%, oklch(40% 0.13 255 / 0.55), transparent 70%),
+          radial-gradient(26rem 22rem at 16% 88%, oklch(38% 0.11 310 / 0.4), transparent 72%);
+        & img {
+          width: 72px;
+          height: 72px;
+        }
+        & b {
+          max-width: 18rem;
+          padding-inline: 24px;
+          font: 600 1.65rem/1.15 Vazirmatn, Vazir, system-ui, sans-serif;
+          text-align: center;
+          text-wrap: balance;
+        }
+      }
+    </style>
     <link rel="icon" href="favicon.png" type="image/png" />
     <link rel="manifest" href="manifest.webmanifest" />
     <title>Tx Ledger</title>
     <script type="module" src="/src/main.js"></script>
   </head>
   <body>
+    <div id="splash">
+      <img src="icon512.png" alt="" />
+      <b>tx-ledger</b>
+    </div>
     <header id="bar">
       <nav>
         <a href="#/">
           <img src="icon512.png" alt="" />
           <b data-t="title">Tx Ledger</b>
         </a>
+        <button type="button" id="link" interestfor="link-tip" data-label="linkLocal"></button>
         <span>
           <a class="btn" href="#/" data-t="records">Records</a>
           <a class="btn" href="#/entities" data-t="entities">Entities</a>
@@ -152,5 +202,6 @@
     </main>
     <div id="sheet"></div>
     <p id="toast" role="status" popover="manual"></p>
+    <span id="link-tip" popover="hint" role="tooltip"></span>
   </body>
 </html>

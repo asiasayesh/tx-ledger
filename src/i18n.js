@@ -69,6 +69,10 @@ const dict = {
     letterSaved: 'Letterhead saved',
     letterhead: 'Letterhead',
     light: 'Light',
+    linkBad: 'Remote rejected',
+    linkLive: 'Remote live',
+    linkLocal: 'On this browser',
+    linkWait: 'Remote, offline',
     locale: 'en-GB',
     logo: 'Logo',
     mark: 'Mark',
@@ -227,6 +231,10 @@ const dict = {
     letterSaved: 'سربرگ ذخیره شد',
     letterhead: 'سربرگ',
     light: 'روشن',
+    linkBad: 'مخزن رد شد',
+    linkLive: 'مخزن زنده',
+    linkLocal: 'در این مرورگر',
+    linkWait: 'مخزن، آفلاین',
     locale: 'fa-IR-u-ca-persian',
     logo: 'نشان',
     mark: 'تشخیص',
@@ -381,7 +389,7 @@ export const words = (n) =>
 
 const rules = {
   hint: (el, v) => (el.placeholder = v),
-  label: (el, v) => (el.ariaLabel = el.title = v),
+  label: (el, v) => (el.ariaLabel = v, el.id === 'link' ? el.removeAttribute('title') : (el.title = v)),
   t: (el, v) => (el.textContent = v),
 }
 

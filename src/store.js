@@ -1,14 +1,31 @@
+import { mark } from '@/sync.js'
 import { sideOf } from '@/ledger.js'
 
 const worker = new Worker(new URL('./db.js', import.meta.url), {
   type: 'module',
 })
+const up = new Worker(new URL('./push.js', import.meta.url), { type: 'module' })
+const pipe = new MessageChannel()
+worker.postMessage({ op: 'port', port: pipe.port1 }, [pipe.port1])
+up.postMessage({ port: pipe.port2 }, [pipe.port2])
+const seen = () => {
+  const on = document.visibilityState === 'visible'
+  worker.postMessage({ on, op: 'seen' })
+  if (on) worker.postMessage({ op: 'resume' })
+}
 const life = [
-  ['pagehide', () => worker.postMessage({ op: 'pause' })],
-  ['pageshow', (e) => e.persisted && worker.postMessage({ op: 'resume' })],
+  ['pagehide', () => (worker.postMessage({ on: false, op: 'seen' }), worker.postMessage({ op: 'pause' }))],
+  ['pageshow', seen],
+  ['visibilitychange', seen],
 ]
 life.map(([ev, fn]) => addEventListener(ev, fn))
+seen()
 const pending = new Map()
+const ups = new Map()
+up.onmessage = ({ data: { id, ok, status } }) => {
+  ups.get(id)?.({ ok, status })
+  ups.delete(id)
+}
 
 worker.onmessage = ({ data: { id, value, error } }) => {
   pending.get(id)[error ? 1 : 0](error ? new Error(error) : value)
@@ -24,6 +41,7 @@ const call = (op, ...args) => {
 }
 
 const exec = (sql, ...bind) => call('exec', sql, bind)
+const wrote = (job) => job.then((value) => (mark(), value))
 const num = (v) => Number(v) || 0
 const row = (r) => ({
   ...r,
@@ -81,36 +99,50 @@ const linesOf = (r) => [
   ...r.items.map((it, n) => ['INSERT INTO items VALUES (?, ?, ?, ?, ?, ?)', [r.id, n, it.description, it.qty, it.unit, it.total]]),
   ...r.payments.map((p, n) => ['INSERT INTO payments VALUES (?, ?, ?, ?, ?)', [r.id, n, p.amount, p.stamp, p.note]]),
 ]
-export const save = (r) => call('tx', [...recordOf(r), ...linesOf(r)])
+export const save = (r) => wrote(call('tx', [...recordOf(r), ...linesOf(r)]))
 
-export const cancel = (id) => exec('UPDATE records SET cancelled = NOT ifnull(cancelled, 0) WHERE id = ?', id)
+export const cancel = (id) => wrote(exec('UPDATE records SET cancelled = NOT ifnull(cancelled, 0) WHERE id = ?', id))
 
 export const entities = () => exec('SELECT id, name, kind, ifnull(debt, 0) debt FROM entities').then((rows) => rows.map((e) => ({ ...e, debt: num(e.debt), id: num(e.id) })))
 export const sync = (rows) => {
   const keep = JSON.stringify(rows.map((e) => e.ref).filter(Boolean))
   const gone = 'id NOT IN (SELECT value FROM json_each(?))'
-  return call('tx', [
-    [detach(`entity_id IN (SELECT id FROM entities WHERE ${gone})`), [keep]],
-    [`DELETE FROM entities WHERE ${gone}`, [keep]],
-    ...rows.map((e) => [
-      'INSERT INTO entities (id, name, kind, debt) VALUES (?, ?, ?, ?) ON CONFLICT (id) DO UPDATE SET name = excluded.name, kind = excluded.kind, debt = excluded.debt',
-      [e.ref || null, e.party, e.kind, e.debt],
+  return wrote(
+    call('tx', [
+      [detach(`entity_id IN (SELECT id FROM entities WHERE ${gone})`), [keep]],
+      [`DELETE FROM entities WHERE ${gone}`, [keep]],
+      ...rows.map((e) => [
+        'INSERT INTO entities (id, name, kind, debt) VALUES (?, ?, ?, ?) ON CONFLICT (id) DO UPDATE SET name = excluded.name, kind = excluded.kind, debt = excluded.debt',
+        [e.ref || null, e.party, e.kind, e.debt],
+      ]),
     ]),
-  ])
+  )
 }
-export const put = (e) => exec('INSERT INTO entities (name, kind, debt) VALUES (?, ?, ?)', e.name, e.kind, e.debt ?? 0)
+export const put = (e) => wrote(exec('INSERT INTO entities (name, kind, debt) VALUES (?, ?, ?)', e.name, e.kind, e.debt ?? 0))
 export const wipe = () =>
-  call(
-    'tx',
-    ['payments', 'items', 'records', 'entities'].map((k) => [`DELETE FROM ${k}`]),
+  wrote(
+    call(
+      'tx',
+      ['payments', 'items', 'records', 'entities'].map((k) => [`DELETE FROM ${k}`]),
+    ),
   )
 export const drop = (id) =>
-  call('tx', [
-    [detach('entity_id = ?'), [id]],
-    [`DELETE FROM entities WHERE id = ?`, [id]],
-  ])
+  wrote(
+    call('tx', [
+      [detach('entity_id = ?'), [id]],
+      [`DELETE FROM entities WHERE id = ?`, [id]],
+    ]),
+  )
 
 export const dump = () => call('dump')
+export const ship = () => call('ship')
+export const send = (body) => {
+  const id = crypto.randomUUID()
+  const { promise, resolve } = Promise.withResolvers()
+  ups.set(id, resolve)
+  up.postMessage({ ...body, id })
+  return promise
+}
 export const load = (bytes, mode) => call('load', bytes, mode)
 
 const brandSql = `INSERT INTO brand (id, name, tagline, phone, fax, mobile, logo, mime) VALUES (1, ?, ?, ?, ?, ?, ?, ?)
@@ -118,5 +150,5 @@ const brandSql = `INSERT INTO brand (id, name, tagline, phone, fax, mobile, logo
   logo = coalesce(excluded.logo, brand.logo), mime = coalesce(excluded.mime, brand.mime)`
 
 export const brand = () => exec('SELECT name, tagline, phone, fax, mobile, logo, mime FROM brand WHERE id = 1').then(([row]) => row)
-export const saveBrand = (row) => exec(brandSql, row.name, row.tagline, row.phone, row.fax, row.mobile, row.logo, row.mime)
-export const clearLogo = () => exec('UPDATE brand SET logo = NULL, mime = NULL WHERE id = 1')
+export const saveBrand = (row) => wrote(exec(brandSql, row.name, row.tagline, row.phone, row.fax, row.mobile, row.logo, row.mime))
+export const clearLogo = () => wrote(exec('UPDATE brand SET logo = NULL, mime = NULL WHERE id = 1'))

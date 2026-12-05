@@ -8,6 +8,7 @@ import { hold, spun } from '@/spin.js'
 import { lang, setLang, t } from '@/i18n.js'
 import { check, pull } from '@/remote.js'
 import * as db from '@/store.js'
+import { arm, bind, mark, mode } from '@/sync.js'
 import { entityOpts, history, record, screen } from '@/view.js'
 import { version } from '../package.json'
 
@@ -88,8 +89,13 @@ const state = new Proxy(
   },
 )
 
-const reload = async () => {
-  ;[state.list, state.entities] = await Promise.all([db.list(), db.entities(), db.brand().then(apply)])
+const era = { n: 0 }
+const bump = () => ++era.n
+const reload = async (at = era.n) => {
+  const [list, entities] = await Promise.all([db.list(), db.entities(), db.brand().then(apply)])
+  if (at !== era.n) return
+  state.list = list
+  state.entities = entities
   if ($('#settings').open) letter()
 }
 const blank = (id) => ({
@@ -102,7 +108,7 @@ const blank = (id) => ({
   side: 'sale',
 })
 const drop = (id) => (cache[id] = '')
-const ctx = () => ({ drop, paint, reload, route, state })
+const ctx = () => ({ bump, drop, paint, reload, route, state })
 
 const quiet = { cur: null, edit: null, span: null }
 const routes = {
@@ -141,9 +147,10 @@ let routed = 0
 const route = async () => {
   const hash = location.hash
   const mine = ++routed
+  const at = era.n
   const [, id = '', verb = 'view'] = hash.split('/')
   const next = await (routes[id] ?? routes[verb])(id)
-  if (mine !== routed || location.hash !== hash) return
+  if (mine !== routed || location.hash !== hash || at !== era.n) return
   Object.assign(state, next, {
     born: id === 'entities' && verb === 'new',
     roster: id === 'entities',
@@ -175,29 +182,73 @@ const paintRemote = (key = paintRemote.key) => {
   delete el.dataset.sign
   if (key) el.dataset.sign = signs[key] ?? 'minus'
 }
-const probe = () => {
+const good = (key) => key === 'remoteOk' || key === 'remoteEmpty'
+const creds = (form = $('#io')) => ({ on: form.elements.remote.value === 'on', pat: form.elements.token.value, repo: form.elements.repo.value.trim() })
+const stored = () => ({ on: localStorage.remote === 'on', pat: localStorage.pat ?? '', repo: (localStorage.repo ?? '').trim() })
+const match = (a, b) => ['on', 'pat', 'repo'].every((k) => a[k] === b[k])
+const edited = (row, now = stored()) => row.pat !== now.pat || row.repo !== now.repo
+const commit = (row) => {
+  const changed = !match(row, stored())
+  localStorage.repo = row.repo
+  localStorage.pat = row.pat
+  localStorage.remote = 'on'
+  arm(true)
+  if (changed) mark(0)
+}
+const probe = (wait = 0) => {
   clearTimeout(probe.id)
   const line = $('#io [data-remote]')
   const mine = (probe.n = (probe.n ?? 0) + 1)
+  const row = creds()
   if (line) hold(line, false)
-  if (localStorage.remote !== 'on') return paintRemote('')
-  probe.id = setTimeout(() => {
+  if (edited(row)) arm(null)
+  paintLink()
+  if (!row.on) return paintRemote('')
+  if (!navigator.onLine) return (probe.due = true)
+  const run = () => {
     if (mine !== probe.n) return
+    const next = creds()
+    if (!next.on || !navigator.onLine) return (probe.due = next.on)
+    probe.due = false
+    probe.ran = true
     hold(line, true)
     paintRemote('')
-    check()
+    check(next.repo, next.pat)
       .then(
-        (key) => mine === probe.n && paintRemote(key),
-        (e) => mine === probe.n && paintRemote(e.message),
+        (key) => {
+          if (mine !== probe.n) return
+          paintRemote(key)
+          if (good(key)) commit(next)
+          if (!good(key)) arm(false)
+          paintLink()
+        },
+        (e) => {
+          if (mine !== probe.n) return
+          paintRemote(e.message)
+          arm(false)
+          paintLink()
+        },
       )
       .finally(() => mine === probe.n && hold(line, false))
-  }, 400)
+  }
+  if (wait) return (probe.id = setTimeout(run, wait))
+  run()
 }
-const showRemote = (form = $('#io')) => {
-  const on = localStorage.remote === 'on'
-  form.elements.repo.value = localStorage.repo ?? ''
-  form.elements.token.value = localStorage.pat ?? ''
-  form.elements.remote.value = on ? 'on' : ''
+const labels = { bad: 'linkBad', live: 'linkLive', wait: 'linkWait' }
+const paintLink = () => {
+  const el = $('#link')
+  const tip = $('#link-tip')
+  const on = $('#io').elements.remote.value === 'on'
+  const state = mode(on)
+  const key = (el.dataset.label = labels[state] ?? 'linkLocal')
+  el.ariaLabel = tip.textContent = t[key]
+  if (state) el.dataset.link = tip.dataset.link = state
+  if (!state) delete el.dataset.link
+  if (!state) delete tip.dataset.link
+  $('#io button.primary').disabled = on && state !== 'live' && state !== 'wait'
+}
+const tune = (form = $('#io')) => {
+  const on = form.elements.remote.value === 'on'
   form.querySelector('.remote').hidden = !on
   hints.map(([off, live]) => {
     const el = form.querySelector(`[data-t="${off}"], [data-t="${live}"]`)
@@ -205,32 +256,38 @@ const showRemote = (form = $('#io')) => {
     el.textContent = t[el.dataset.t]
   })
   paintRemote()
+  paintLink()
 }
-const kept = { pat: localStorage.pat ?? '' }
+const showRemote = (form = $('#io')) => {
+  const on = localStorage.remote === 'on'
+  form.elements.repo.value = localStorage.repo ?? ''
+  form.elements.token.value = localStorage.pat ?? ''
+  form.querySelector(`[name=remote][value="${on ? 'on' : ''}"]`).checked = true
+  tune(form)
+}
 const saveRemote = ({ name, value }) => {
-  localStorage[name === 'token' ? 'pat' : name] = value
-  if (name === 'remote') showRemote()
-  probe()
-}
-const sealPat = ({ relatedTarget, target }) => {
-  if (!$('#settings').open || !relatedTarget?.closest('#io')) return
-  if (relatedTarget.closest('label') === target.closest('label')) return
-  kept.pat = target.value
-}
-const revertPat = (form = $('#io')) => {
-  const dirty = (localStorage.pat ?? '') !== kept.pat
-  localStorage.pat = kept.pat
-  form.elements.token.value = kept.pat
-  if (dirty) probe()
+  if (name === 'remote' && !value) localStorage.remote = ''
+  if (name === 'remote') tune()
+  if (name === 'repo') probe(400)
+  if (name === 'token') probe(400)
+  if (name === 'remote' && value) probe()
 }
 const live = () => localStorage.remote === 'on'
+const wake = () => {
+  paintLink()
+  if (localStorage.remote === 'on' && (!probe.ran || probe.due)) probe()
+}
 const fail = (e) => toast('del', e?.message || t.failed)
-const pulls = Object.fromEntries(
-  ['merge', 'replace'].map((mode) => [
-    mode,
-    (el) => spun(el, live() ? () => pull().then((bytes) => bytes && restore(new File([bytes], 'db.sqlite'), mode, ctx())) : () => el.form.elements[mode].click(), fail),
-  ]),
-)
+const browse = (el, mode) => el.form.elements[mode].click()
+const fromRepo = (el, mode) =>
+  pull().then(
+    (bytes) => bytes && restore(new File([bytes], 'db.sqlite'), mode, ctx()),
+    (e) => {
+      fail(e)
+      browse(el, mode)
+    },
+  )
+const pulls = Object.fromEntries(['merge', 'replace'].map((mode) => [mode, (el) => spun(el, () => (live() ? fromRepo(el, mode) : browse(el, mode)), fail)]))
 const blockEnter = (e) => {
   if (e.key !== 'Enter' || !e.target.matches('#io [name=repo], #io [name=token]')) return
   e.preventDefault()
@@ -300,6 +357,7 @@ const press = (e) => {
   if (pulls[el?.dataset.act]) return pulls[el.dataset.act](el)
   act(el, ctx())
   if (el?.dataset.act === 'lang') paintRemote()
+  if (el?.dataset.act === 'lang') paintLink()
 }
 const send = (e) => {
   if (e.target.method === 'dialog') return
@@ -318,7 +376,6 @@ const wires = [
   [window, 'mouseup', (e) => e.target.matches(pick) && e.preventDefault()],
   [window, 'click', press],
   [window, 'keydown', blockEnter],
-  [$('#io [name=token]'), 'focusout', sealPat],
   [window, 'beforeinstallprompt', promptInstall],
   [window, 'appinstalled', clearInstall],
   [window, 'submit', send],
@@ -326,17 +383,14 @@ const wires = [
     $('#settings'),
     'toggle',
     ({ newState }) => {
-      if (newState === 'open') {
-        kept.pat = localStorage.pat ?? ''
-        letter()
-        showRemote()
-        probe()
-        return
-      }
-      revertPat()
+      if (newState === 'open') letter()
+      showRemote()
     },
   ],
   [window, 'hashchange', route],
+  [window, 'offline', paintLink],
+  [window, 'online', wake],
+  [window, 'sync', paintLink],
   [window, 'beforeprint', () => preview(state)],
   [window, 'afterprint', () => $('#sheet').replaceChildren()],
   [
@@ -354,11 +408,14 @@ $('#settings [data-ver]').textContent = `v${version}`
 bootTheme()
 setLang(localStorage.lang ?? lang())
 showRemote()
-probe()
+if (localStorage.remote === 'on') probe()
 setW(+localStorage.w || 340)
+bind({ send: db.send, ship: db.ship })
+if (localStorage.out === '1') mark()
 navigator.storage.persist()
-await reload()
-route()
+const boot = reload().then(route)
+boot.finally(() => setTimeout(() => $('#splash')?.remove(), 800))
+await boot
 if (import.meta.env.PROD)
   navigator.serviceWorker
     ?.register(`${import.meta.env.BASE_URL}sw.js`, {

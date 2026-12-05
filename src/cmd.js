@@ -1,9 +1,9 @@
 import { apply, follow, letter, showLogo, values } from '@/brand.js'
 import { controls, dirty, entries, gate, hint, read, recalc } from '@/form.js'
 import { day, setLang, signed, t, toNum } from '@/i18n.js'
-import { account, figures, net, sideOf } from '@/ledger.js'
+import { account, figures, net, sideOf, tally } from '@/ledger.js'
 import { spun } from '@/spin.js'
-import { push } from '@/remote.js'
+import { flush } from '@/sync.js'
 import * as db from '@/store.js'
 import { lines, paper, statement } from '@/view.js'
 
@@ -104,8 +104,9 @@ const acts = {
     spun(
       el,
       async () => {
+        const sent = await flush().catch(() => false)
+        if (sent) return note('out', 'backed', t.repo)
         const bytes = await db.dump()
-        if (await push(bytes)) return note('out', 'backed', t.repo)
         const name = `tx-ledger-${day(Date.now())}.sqlite3`
         download(bytes, name)
         note('out', 'backed', name)
@@ -196,6 +197,20 @@ const acts = {
   },
 }
 
+const rowOf = (r, entities, e = entities.find((x) => x.id === r.entity_id)) => ({
+  at: r.at,
+  base: e?.debt || 0,
+  cancelled: r.cancelled || 0,
+  descs: r.items.map((i) => i.description).filter(Boolean),
+  entity_id: r.entity_id,
+  id: r.id,
+  kind: e?.kind || r.kind || 'other',
+  paid: tally(r.payments, 'amount'),
+  party: e?.name || r.party,
+  side: sideOf(r),
+  sum: tally(r.items),
+})
+const place = ({ list, entities }, r) => [rowOf(r, entities), ...list.filter((x) => x.id !== r.id)].toSorted((a, b) => b.at - a.at)
 const need = (fn) => async (e, ctx) => (gate(e.target) ? fn(e, ctx) : toast('del', t.need))
 const submits = {
   born: need(async ({ target }, { drop, reload }) => {
@@ -209,13 +224,15 @@ const submits = {
     toast('credit', t.saved)
     location.hash = '#/entities'
   }),
-  editor: need(async ({ target }, { state, reload }) => {
+  editor: need(async ({ target }, { bump, reload, state }) => {
     const r = read(target, state)
     if (r.fresh) r.id = await db.next()
     await db.save(r)
+    bump()
+    state.list = place(state, r)
     state.edit = null
     location.hash = `#/${r.id}`
-    await reload()
+    reload()
     toast('credit', t.saved)
   }),
   entities: need(async ({ target }, { state, drop, reload }) => {
@@ -232,6 +249,7 @@ const submits = {
     toast('credit', t.saved)
   }),
   io: async ({ target }, { paint }) => {
+    if (target.querySelector('button.primary')?.disabled) return
     const file = target.elements.logo.files[0]
     const logo = file && { bytes: new Uint8Array(await file.arrayBuffer()), mime: file.type || 'image/png' }
     await db.saveBrand({
