@@ -29,12 +29,41 @@
         gap: 22px;
         color: oklch(96% 0.01 250);
         color-scheme: dark;
-        background-color: oklch(13% 0.03 262);
-        background-image:
-          radial-gradient(34rem 26rem at 10% 14%, oklch(50% 0.18 28 / 0.62), transparent 70%),
-          radial-gradient(30rem 24rem at 90% 10%, oklch(58% 0.15 158 / 0.48), transparent 68%),
-          radial-gradient(38rem 30rem at 80% 92%, oklch(40% 0.13 255 / 0.55), transparent 70%),
-          radial-gradient(26rem 22rem at 16% 88%, oklch(38% 0.11 310 / 0.4), transparent 72%);
+        background: linear-gradient(
+          180deg in oklch,
+          oklch(27.95% 0.0909 318.52) 0%,
+          oklch(27.52% 0.089 318.2) 3.2%,
+          oklch(26.95% 0.0864 317.79) 6.5%,
+          oklch(26.28% 0.0834 317.3) 9.7%,
+          oklch(25.53% 0.08 316.76) 12.9%,
+          oklch(24.72% 0.0763 316.17) 16.1%,
+          oklch(23.88% 0.0725 315.57) 19.4%,
+          oklch(23.03% 0.0686 314.97) 22.6%,
+          oklch(22.2% 0.0648 314.39) 25.8%,
+          oklch(21.41% 0.0611 313.85) 29%,
+          oklch(20.69% 0.0576 313.37) 32.3%,
+          oklch(20.05% 0.0543 313) 35.5%,
+          oklch(19.44% 0.0511 312.77) 38.7%,
+          oklch(18.86% 0.0478 312.66) 41.9%,
+          oklch(18.29% 0.0445 312.59) 45.2%,
+          oklch(17.74% 0.0413 312.54) 48.4%,
+          oklch(17.2% 0.0381 312.45) 51.6%,
+          oklch(16.66% 0.035 312.27) 54.8%,
+          oklch(16.11% 0.032 311.95) 58.1%,
+          oklch(15.55% 0.0292 311.45) 61.3%,
+          oklch(14.97% 0.0265 310.71) 64.5%,
+          oklch(14.36% 0.024 309.68) 67.7%,
+          oklch(13.69% 0.0216 308.25) 71%,
+          oklch(12.98% 0.0192 306.46) 74.2%,
+          oklch(12.23% 0.017 304.43) 77.4%,
+          oklch(11.47% 0.0149 302.23) 80.6%,
+          oklch(10.73% 0.0129 299.98) 83.9%,
+          oklch(10.01% 0.011 297.75) 87.1%,
+          oklch(9.35% 0.0093 295.65) 90.3%,
+          oklch(8.76% 0.0078 293.76) 93.5%,
+          oklch(8.26% 0.0066 292.2) 96.8%,
+          oklch(7.87% 0.0055 291.04) 100%
+        );
         & img {
           width: 72px;
           height: 72px;
@@ -42,7 +71,11 @@
         & b {
           max-width: 18rem;
           padding-inline: 24px;
-          font: 600 1.65rem/1.15 Vazirmatn, Vazir, system-ui, sans-serif;
+          font:
+            600 1.65rem/1.15 Vazirmatn,
+            Vazir,
+            system-ui,
+            sans-serif;
           text-align: center;
           text-wrap: balance;
         }
