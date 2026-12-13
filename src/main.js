@@ -1,3 +1,4 @@
+import '@/cal.js'
 import '@/doc.css'
 import '@/print.css'
 import '@/style.css'
