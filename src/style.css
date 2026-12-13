@@ -27,7 +27,7 @@
   --shadow: 0 1px 2px light-dark(oklch(0% 0 0 / 5%), oklch(0% 0 0 / 40%));
   --r: 8px;
   --r-sm: 6px;
-  --h: 34px;
+  --h: 44px;
   color-scheme: light dark;
   accent-color: var(--accent);
   font:
@@ -142,6 +142,10 @@ body {
   gap: 14px;
   height: 100dvh;
   padding: 14px;
+  @media screen {
+    font-size: 18px;
+    font-weight: 600;
+  }
 }
 
 :focus-visible {
@@ -160,9 +164,10 @@ button,
   border-radius: var(--r-sm);
   background: var(--surface);
   padding: 2px 0px;
+  align-items: center;
 }
-:is(input, select) {
-  height: max-content;
+:is(input, select):not([type='radio'], [type='hidden'], [type='file']) {
+  height: var(--h);
   padding-inline: 10px;
   min-width: 0;
   background: var(--bg);
@@ -170,9 +175,6 @@ button,
     border-color: var(--accent);
     outline-offset: 1px;
   }
-}
-select {
-  height: max-content;
 }
 :is(button, .btn):disabled {
   opacity: 0.35;
@@ -254,16 +256,6 @@ button,
       }
     }
   }
-  &[data-tone='del'] {
-    background: transparent;
-    border-color: transparent;
-    @media (hover: hover) {
-      &:hover:not(:disabled) {
-        background: var(--tone-soft);
-        border-color: var(--tone-solid);
-      }
-    }
-  }
 }
 
 #bar {
@@ -298,8 +290,8 @@ button,
   & nav .btn {
     border-color: var(--seg-line);
     background: var(--seg-idle);
-    color: var(--muted);
-    font-weight: 500;
+    color: var(--ink);
+    font-weight: 700;
     @media (hover: hover) {
       &:hover:not([aria-current='page']) {
         background: color-mix(in oklab, var(--ink) 12%, var(--seg-idle));
@@ -312,16 +304,19 @@ button,
   }
   & [data-t='new'] {
     grid-auto-flow: column;
-    gap: 6px;
+    gap: 8px;
+    height: 56px;
+    padding-inline: 20px;
     border-width: 2px;
     border-radius: var(--r);
+    font-size: 1.05em;
     font-weight: 700;
     background: var(--tone-soft);
     color: var(--tone-ink);
     border-color: color-mix(in oklch, var(--tone-solid) 55%, transparent);
     &::before {
       content: '+';
-      font-size: 1.2em;
+      font-size: 1.35em;
       line-height: 1;
     }
     @media (hover: hover) {
@@ -345,7 +340,7 @@ button,
     }
     & b {
       font-size: 1.05em;
-      font-weight: 600;
+      font-weight: 700;
       color: var(--ink);
     }
   }
@@ -382,8 +377,8 @@ button,
     padding: 0;
     border-radius: 50%;
     & svg {
-      width: 18px;
-      height: 18px;
+      width: 20px;
+      height: 20px;
     }
   }
   & [data-act='theme'] {
@@ -423,8 +418,8 @@ button,
   border-radius: var(--r);
   background: var(--surface);
   color: var(--ink);
-  font-size: 0.75rem;
-  font-weight: 600;
+  font-size: 1em;
+  font-weight: 700;
   line-height: 1;
   white-space: nowrap;
   box-shadow: var(--shadow);
@@ -534,7 +529,8 @@ main {
   }
   & > label {
     display: grid;
-    font-size: 0.8em;
+    font-size: 1em;
+    font-weight: 700;
     color: var(--muted);
   }
 }
@@ -551,11 +547,11 @@ main {
     height: max-content;
     align-self: center;
     text-align: center;
-    line-height: 34px;
+    line-height: var(--h);
     border-radius: var(--r-sm);
     cursor: pointer;
-    color: var(--muted);
-    font-weight: 500;
+    color: var(--ink);
+    font-weight: 700;
     background: var(--seg-idle);
     border: 1px solid var(--seg-line);
     transition:
@@ -605,16 +601,6 @@ main {
       background: var(--accent-soft);
       box-shadow: inset 2px 0 var(--accent);
     }
-    & button {
-      height: 32px;
-      padding-inline: 12px;
-      font-size: 0.85em;
-    }
-    @media (hover: hover) {
-      &:not(:hover, :focus-within) button {
-        opacity: 0;
-      }
-    }
   }
   & a {
     display: grid;
@@ -623,7 +609,7 @@ main {
     text-decoration: none;
   }
   & b {
-    font-weight: 500;
+    font-weight: 700;
   }
   & small {
     color: var(--muted);
@@ -687,28 +673,18 @@ main {
     }
     & [data-sign] {
       font-weight: 700;
-      font-size: 0.78em;
+      font-size: 1em;
     }
   }
   & [data-off] :is(b, small) {
     color: var(--muted);
   }
-  @media (hover: hover) {
-    & .item:not(:hover, :focus-within) {
-      & a {
-        padding-inline-end: 12px;
-      }
-      & button {
-        pointer-events: none;
-      }
-    }
-  }
   & h3 {
     position: sticky;
     top: -8px;
     padding: 8px 12px 2px;
-    font-size: 0.75em;
-    font-weight: 600;
+    font-size: 1em;
+    font-weight: 700;
     color: var(--muted);
     background: var(--surface);
   }
@@ -778,8 +754,8 @@ main {
       color: color-mix(in oklch, var(--ink) 82%, transparent);
       text-decoration: none;
       & svg {
-        width: 18px;
-        height: 18px;
+        width: 20px;
+        height: 20px;
       }
       @media (hover: hover) {
         &:hover {
@@ -832,16 +808,11 @@ main {
       inset-inline-end: 12px;
       inset-block-end: 12px;
     }
-    @media (hover: hover) {
-      &:not(:hover, :focus-within) button {
-        pointer-events: none;
-      }
-    }
   }
   & .cards a {
     align-content: start;
     gap: 2px;
-    padding: 16px 16px 48px;
+    padding: 16px 16px 64px;
   }
   & .cards b[data-tone] {
     margin-block-start: 8px;
@@ -890,7 +861,7 @@ main {
       & b:first-child {
         min-width: 0;
         overflow: hidden;
-        font-weight: 600;
+        font-weight: 700;
         text-overflow: ellipsis;
         white-space: nowrap;
       }
@@ -1021,8 +992,8 @@ dialog {
     background: transparent;
     color: color-mix(in oklch, var(--ink) 82%, transparent);
     & svg {
-      width: 18px;
-      height: 18px;
+      width: 20px;
+      height: 20px;
     }
     @media (hover: hover) {
       &:hover {
@@ -1053,8 +1024,8 @@ dialog {
       gap: 6px;
       & > span:not(.signbox) {
         color: var(--seg-line);
-        font-size: 0.85em;
-        font-weight: 600;
+        font-size: 1em;
+        font-weight: 700;
       }
     }
     & .field {
@@ -1107,7 +1078,7 @@ dialog {
     background: var(--surface);
     box-shadow: 0 1px 0 var(--edge);
     font-size: 1.05em;
-    font-weight: 600;
+    font-weight: 700;
     & button {
       width: var(--h);
       padding: 0;
@@ -1116,8 +1087,8 @@ dialog {
       background: transparent;
       color: color-mix(in oklch, var(--ink) 82%, transparent);
       & svg {
-        width: 18px;
-        height: 18px;
+        width: 20px;
+        height: 20px;
       }
       @media (hover: hover) {
         &:hover {
@@ -1137,8 +1108,8 @@ dialog {
   & h3 {
     grid-column: 1 / -1;
     margin-block-start: 6px;
-    font-size: 0.75em;
-    font-weight: 600;
+    font-size: 1em;
+    font-weight: 700;
     color: var(--muted);
   }
   & .letter {
@@ -1150,8 +1121,8 @@ dialog {
       gap: 4px;
       & span {
         color: var(--muted);
-        font-size: 0.85em;
-        font-weight: 600;
+        font-size: 1em;
+        font-weight: 700;
       }
     }
     & input:not([type='file']) {
@@ -1192,7 +1163,8 @@ dialog {
   & [data-ver] {
     grid-column: 1 / -1;
     justify-self: end;
-    font-size: 0.75em;
+    font-size: 1em;
+    font-weight: 700;
   }
   & .switch {
     width: max-content;
@@ -1216,8 +1188,8 @@ dialog {
       gap: 4px;
       & span {
         color: var(--muted);
-        font-size: 0.85em;
-        font-weight: 600;
+        font-size: 1em;
+        font-weight: 700;
       }
     }
     & input {

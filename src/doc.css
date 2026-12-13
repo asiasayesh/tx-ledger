@@ -109,15 +109,15 @@
   & caption {
     padding-block-end: 6px;
     text-align: start;
-    font-weight: 600;
+    font-weight: 700;
     color: var(--muted);
   }
   & th {
     padding: 6px 8px;
     text-align: start;
     white-space: nowrap;
-    font-size: 0.85em;
-    font-weight: 600;
+    font-size: 1em;
+    font-weight: 700;
     color: var(--muted);
     background: var(--bg);
   }
@@ -277,12 +277,13 @@
   }
   & .add {
     width: 100%;
+    height: 56px;
     margin-block-start: 8px;
     border-style: dashed;
     background: var(--bg);
     & svg {
-      width: 20px;
-      height: 20px;
+      width: 26px;
+      height: 26px;
     }
     &:not([data-tone]) {
       --tone: var(--credit);
@@ -326,7 +327,7 @@
     }
     & output {
       color: var(--ink);
-      font-weight: 600;
+      font-weight: 700;
     }
     & output[data-sign] {
       display: inline-flex;
@@ -334,7 +335,7 @@
       align-items: baseline;
       font-weight: 800;
       & small {
-        font-size: 0.72em;
+        font-size: 1em;
         font-weight: 700;
       }
     }
@@ -439,8 +440,9 @@
       display: grid;
       justify-items: center;
       gap: 4px;
-      min-width: 3.6rem;
-      padding-inline: 6px;
+      width: 5.5rem;
+      min-width: 0;
+      padding-inline: 0;
       color: var(--muted);
       font-weight: 700;
       line-height: 1.15;
@@ -450,8 +452,8 @@
       }
     }
     & small {
-      font-size: 0.72em;
-      white-space: nowrap;
+      font-size: 1em;
+      text-wrap: balance;
     }
     & button {
       width: var(--h);

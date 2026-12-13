@@ -5,7 +5,7 @@ import { fields, link } from '@/fields.js'
 
 const origin = {}
 const snap = (i) => (i.type === 'radio' ? `${i.name}:${i.value}:${i.checked}` : `${i.name}=${fields[i.name]?.type === 'number' && i.value.trim() ? toNum(i.value) : i.value}`)
-const live = (form) => JSON.stringify([...form.querySelectorAll('input, select')].map(snap))
+const live = (form) => JSON.stringify([...form.querySelectorAll('input:not([name=side]), select')].map(snap))
 export const dirty = (form) => form?.querySelector('button.primary')?.toggleAttribute('data-dirty', live(form) !== origin[form.id]?.json)
 export const forget = (id) => (origin[id] = null)
 export const pin = (form) => {
