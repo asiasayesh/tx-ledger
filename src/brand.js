@@ -34,7 +34,8 @@ export const showLogo = (form = document.querySelector('#io'), img = form.queryS
   form.querySelector('[data-act=unlogo]').hidden = !brand.logo.startsWith('blob:')
 }
 
-const field = (k) => tr(brand[k]) || (k === 'tagline' ? t.sample : '')
+const blanks = { tagline: () => t.sample }
+const field = (k) => tr(brand[k]) || blanks[k]?.() || ''
 export const values = (form) => Object.fromEntries(copy.map((k) => [k, form.elements[k].value.trim()]))
 export const follow = (form = document.querySelector('#io')) => {
   const el = form.elements.tagline

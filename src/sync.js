@@ -58,11 +58,8 @@ const go = () => {
   return q.flight
 }
 
-const run = () => {
-  if (q.busy) return (q.more = true)
-  if (!q.ok || !q.ship || !q.send || localStorage.remote !== 'on' || localStorage.out !== '1' || !navigator.onLine) return
-  go()
-}
+const armed = () => q.ok && q.ship && q.send && localStorage.remote === 'on' && localStorage.out === '1' && navigator.onLine
+const run = () => (q.busy ? (q.more = true) : armed() && go())
 
 export const bind = (io) => Object.assign(q, io)
 

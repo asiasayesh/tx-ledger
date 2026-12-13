@@ -137,11 +137,13 @@ const acts = {
       },
       (e) => toast('del', e.message),
     ),
-  lang: (_, { state, paint }) => {
+  lang: (_, { state, paint, paintRemote, paintLink }) => {
     if (state.edit) state.edit = read($('#editor'), state)
     setLang(t.next)
     if ($('#settings').open) follow()
     paint()
+    paintRemote()
+    paintLink()
   },
   layout: ({ dataset: { layout } }, { state }, next = layouts.has(layout) ? layout : 'cards') => {
     localStorage.layout = next

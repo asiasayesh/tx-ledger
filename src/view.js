@@ -37,18 +37,13 @@ export const history = ({ list, filter, cur }) => listing(modes[filter.mode](lis
 
 const thead = (k, extra = '', side = 'sale') => `<thead><tr>${grids[k].cols.map((c) => `<th>${ts(side, c)}</th>`).join('')}${extra}</tr></thead>`
 const plus = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>'
-const grid = (
-  k,
-  body,
-  cap = '',
-  side = 'sale',
-  tone = grids[k].tone,
-) => `<table class="${k}"${tone ? ` data-tone="${tone}"` : ''}>${cap && `<caption>${cap}</caption>`}${thead(k, '<th></th>', side)}<tbody>${body}</tbody></table>
-  ${
-    k === 'entities'
-      ? `<a class="btn add" href="#/entities/new" aria-label="${t.addEntity}" title="${t.addEntity}">${plus}</a>`
-      : `<button type="button" class="add" data-act="row" data-of="${k}"${tone ? ` data-tone="${tone}"` : ''} aria-label="${ts(side, grids[k].add)}" title="${ts(side, grids[k].add)}">${plus}</button>`
-  }`
+const adder = (k, side, tone) =>
+  ({
+    entities: `<a class="btn add" href="#/entities/new" aria-label="${t.addEntity}" title="${t.addEntity}">${plus}</a>`,
+  })[k] ??
+  `<button type="button" class="add" data-act="row" data-of="${k}"${tone ? ` data-tone="${tone}"` : ''} aria-label="${ts(side, grids[k].add)}" title="${ts(side, grids[k].add)}">${plus}</button>`
+const grid = (k, body, cap = '', side = 'sale', tone = grids[k].tone) =>
+  `<table class="${k}"${tone ? ` data-tone="${tone}"` : ''}>${cap && `<caption>${cap}</caption>`}${thead(k, '<th></th>', side)}<tbody>${body}</tbody></table>${adder(k, side, tone)}`
 
 const bit = (k, v) => v && `${t[k]} ${h(digits(v))}`
 const motto = () => tr(brand.tagline) || t.sample
@@ -209,14 +204,24 @@ const party = (
 
 const cross = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg>'
 const exit = () => `<button type="button" commandfor="screen" command="close" aria-label="${t.close}" title="${t.close}">${cross}</button>`
-const editor = (r, list, entities, side = sideOf(r), { sum, ...bal } = figures(r, list, entities)) => `
+const editor = (
+  r,
+  list,
+  entities,
+  side = sideOf(r),
+  { sum, ...bal } = figures(r, list, entities),
+  sideField = {
+    false: { extra: '', hidden: `<input type="hidden" name="side" value="${side}">` },
+    true: { extra: pick('side', ['sale', 'buy'], side), hidden: '' },
+  }[!!r.fresh],
+) => `
   ${exit()}
   <form id="editor" class="doc" novalidate>
     <input type="hidden" name="at" value="${r.at}">
     <input type="hidden" name="serial" value="${r.id}">
     <input type="hidden" name="fresh" value="${r.fresh ? 1 : ''}">
-    ${r.fresh ? '' : `<input type="hidden" name="side" value="${side}">`}
-    ${head(r, sn(r.id), party(r, entities, list, r.kind ?? '', side), r.fresh ? pick('side', ['sale', 'buy'], side) : '')}
+    ${sideField.hidden}
+    ${head(r, sn(r.id), party(r, entities, list, r.kind ?? '', side), sideField.extra)}
     ${grid('items', r.items.map(row).join(''), ts(side, 'items'), side)}
     ${grid('pays', r.payments.map(pay).join(''), ts(side, 'payments'), side)}
     <footer>

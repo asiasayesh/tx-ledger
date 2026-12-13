@@ -36,10 +36,16 @@ export const fit = (e, kind) => !!e && e.kind === kind
 
 const trim = (s) => `${s ?? ''}`.trim()
 const otherNamed = (entities, name) => entities.filter((e) => e.kind === 'other' && trim(e.name) === name).toSorted((a, b) => a.id - b.id)[0]
-export const link = (entities, { kind, entity_id, party } = {}) => {
-  const free = kind === 'other'
-  const typed = trim(party)
-  const found = free ? typed && otherNamed(entities, typed) : entities.find((e) => e.id === +entity_id)
-  const entity = found && (free || fit(found, kind)) ? found : null
-  return { entity, free, name: free ? typed : entity?.name || '' }
+const resolve = {
+  linked: ({ kind, entity_id }, entities) => {
+    const found = entities.find((e) => e.id === +entity_id)
+    const entity = fit(found, kind) ? found : null
+    return { entity, free: false, name: entity?.name || '' }
+  },
+  other: ({ party }, entities) => {
+    const name = trim(party)
+    const found = name && otherNamed(entities, name)
+    return { entity: found || null, free: true, name }
+  },
 }
+export const link = (entities, row = {}) => resolve[row.kind === 'other' ? 'other' : 'linked'](row, entities)

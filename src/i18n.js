@@ -350,11 +350,11 @@ export const grouped = (
   raw = ascii(s)
     .replace(/٫/g, '.')
     .replace(/[^\d.]/g, ''),
-  dot = raw.indexOf('.'),
+  [head, ...rest] = raw.split('.'),
 ) => {
-  const whole = (dot < 0 ? raw : raw.slice(0, dot)).replace(/^0+(?=\d)/, '')
-  const frac = dot < 0 ? null : raw.slice(dot + 1).replace(/\./g, '')
-  const shown = whole || (dot < 0 ? '' : '0')
+  const whole = head.replace(/^0+(?=\d)/, '')
+  const frac = rest.length ? rest.join('') : null
+  const shown = whole || (rest.length ? '0' : '')
   return shown ? `${num(shown)}${frac == null ? '' : dec() + digits(frac)}` : ''
 }
 export const date = (ms) => new Intl.DateTimeFormat(t.locale, { dateStyle: 'medium' }).format(ms)

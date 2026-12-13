@@ -87,13 +87,13 @@ const otherSql = `INSERT INTO records (id, entity_id, party, at, side) VALUES (?
 const ensureSql = `INSERT INTO entities (name, kind, debt) SELECT trim(?), 'other', 0 WHERE NOT EXISTS (SELECT 1 FROM entities WHERE ${otherOf})`
 const detach = (where) => `UPDATE records SET party = coalesce(nullif(party, ''), (SELECT name FROM entities WHERE id = records.entity_id)), entity_id = NULL WHERE ${where}`
 
-const recordOf = (r, side = sideOf(r)) =>
-  r.kind === 'other' && r.party
-    ? [
-        [ensureSql, [r.party, r.party]],
-        [otherSql, [r.id, r.party, r.party, r.at, side]],
-      ]
-    : [[recordSql, [r.id, r.entity_id, r.party || null, r.at, side]], r.entity_id && r.party && ['UPDATE entities SET name = ? WHERE id = ?', [r.party, r.entity_id]]].filter(Boolean)
+const named = (r, side) => [
+  [ensureSql, [r.party, r.party]],
+  [otherSql, [r.id, r.party, r.party, r.at, side]],
+]
+const linked = (r, side) =>
+  [[recordSql, [r.id, r.entity_id, r.party || null, r.at, side]], r.entity_id && r.party && ['UPDATE entities SET name = ? WHERE id = ?', [r.party, r.entity_id]]].filter(Boolean)
+const recordOf = (r, side = sideOf(r)) => (r.kind === 'other' && r.party ? named : linked)(r, side)
 const linesOf = (r) => [
   ...['items', 'payments'].map((k) => [`DELETE FROM ${k} WHERE record_id = ?`, [r.id]]),
   ...r.items.map((it, n) => ['INSERT INTO items VALUES (?, ?, ?, ?, ?, ?)', [r.id, n, it.description, it.qty, it.unit, it.total]]),

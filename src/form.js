@@ -97,10 +97,19 @@ const slot = (form, state, kind, side, id) => {
   form.entity.required = !!kind
 }
 
+const bindParty = {
+  free(form) {
+    form.entity?.remove()
+    return { disabled: false, required: true }
+  },
+  tied(form, state, kind, side, hit) {
+    slot(form, state, kind, side, hit.entity?.id ?? '')
+    return { disabled: true, required: false, value: hit.name }
+  },
+}
 const tune = (form, state, kind = form.kind.value, side = sideOf(form), hit = tied(form, state.entities)) => {
-  if (hit.free) form.entity?.remove()
-  if (!hit.free) slot(form, state, kind, side, hit.entity?.id ?? '')
-  Object.assign(form.party, { disabled: !hit.free, required: hit.free }, hit.free ? null : { value: hit.name })
+  const bind = hit.free ? bindParty.free : bindParty.tied
+  Object.assign(form.party, bind(form, state, kind, side, hit))
   ;[form.entity, form.party].map(hint)
 }
 

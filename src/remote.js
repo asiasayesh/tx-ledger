@@ -18,7 +18,6 @@ const headers = (accept = json, pat = localStorage.pat ?? '') => ({
 })
 const api = (spec, suffix = '') => `https://api.github.com/repos/${spec.owner}/${spec.repo}${suffix}`
 const reject = (code) => Promise.reject(Object.assign(new Error(t[code] ?? code), { code }))
-const b64 = (bytes) => btoa(Array.from({ length: Math.ceil(bytes.length / 0x8000) }, (_, i) => String.fromCharCode(...bytes.subarray(i * 0x8000, i * 0x8000 + 0x8000))).join(''))
 const stamp = () => new Date().toISOString().slice(0, 16).replace('T', ' ')
 const codeOf = (res, table, miss) => table[res.status] ?? (res.ok ? null : miss)
 const fileCode = { 404: 'remoteEmpty' }
@@ -58,18 +57,6 @@ const meta = async (spec) => {
   return res.json()
 }
 
-const put = (spec, bytes, prev) =>
-  fetch(api(spec, `/contents/${file}`), {
-    body: JSON.stringify({
-      branch: prev ? undefined : spec.branch,
-      content: b64(bytes),
-      message: `backup ${stamp()}`,
-      sha: prev?.sha,
-    }),
-    headers: headers(),
-    method: 'PUT',
-  })
-
 export const draft = async () => {
   const spec = await open()
   if (!spec) return null
@@ -81,12 +68,4 @@ export const draft = async () => {
     sha: prev?.sha,
     url: api(spec, `/contents/${file}`),
   }
-}
-
-export const push = async (bytes) => {
-  const spec = await open()
-  if (!spec) return false
-  const sent = await put(spec, bytes, await meta(spec))
-  const res = sent.status === 409 ? await put(spec, bytes, await meta(spec)) : sent
-  return res.ok || reject('remoteDenied')
 }

@@ -16,23 +16,34 @@ const $ = (s) => document.querySelector(s)
 
 const regions = { list: history, record, screen }
 const cache = {}
+const screenLabel = [
+  [(s) => s.born, () => t.addEntity],
+  [(s) => s.edit?.fresh, () => t.new],
+  [() => true, () => t.edit],
+]
+const dialog = {
+  false: (el) => {
+    forget('editor')
+    if (el.open) el.close()
+  },
+  true: (el, form) => {
+    if (el.open) return
+    el.showModal()
+    ;(form?.querySelector('[autofocus]') ?? form?.querySelector('[name=kind]'))?.focus()
+  },
+}
+const mounted = {
+  screen: (el, html, form) => {
+    el.ariaLabel = screenLabel.find(([on]) => on(state))[1]()
+    dialog[!!html](el, form)
+  },
+}
 const mount = (id, html) => {
   const el = $(`#${id}`)
   el.innerHTML = html
   cache[id] = html
   const form = el.querySelector('#editor, #entities, #born')
-  if (id === 'screen') {
-    el.ariaLabel = state.born ? t.addEntity : state.edit?.fresh ? t.new : t.edit
-    if (html && !el.open) {
-      el.showModal()
-      const focus = form?.querySelector('[autofocus]') ?? form?.querySelector('[name=kind]')
-      focus?.focus()
-    }
-    if (!html) {
-      forget('editor')
-      if (el.open) el.close()
-    }
-  }
+  mounted[id]?.(el, html, form)
   if (!form) return
   pin(form)
   controls(form).map(hint)
@@ -108,7 +119,7 @@ const blank = (id) => ({
   side: 'sale',
 })
 const drop = (id) => (cache[id] = '')
-const ctx = () => ({ bump, drop, paint, reload, route, state })
+const ctx = () => ({ bump, drop, paint, paintLink, paintRemote, reload, route, state })
 
 const quiet = { cur: null, edit: null, span: null }
 const routes = {
@@ -208,21 +219,20 @@ const probe = (wait = 0) => {
     probe.ran = true
     hold(line, true)
     paintRemote('')
+    const kept = {
+      false: () => arm(false),
+      true: () => commit(next),
+    }
+    const settle = (key, ok) => {
+      if (mine !== probe.n) return
+      paintRemote(key)
+      kept[ok]()
+      paintLink()
+    }
     check(next.repo, next.pat)
       .then(
-        (key) => {
-          if (mine !== probe.n) return
-          paintRemote(key)
-          if (good(key)) commit(next)
-          if (!good(key)) arm(false)
-          paintLink()
-        },
-        (e) => {
-          if (mine !== probe.n) return
-          paintRemote(e.message)
-          arm(false)
-          paintLink()
-        },
+        (key) => settle(key, good(key)),
+        (e) => settle(e.message, false),
       )
       .finally(() => mine === probe.n && hold(line, false))
   }
@@ -230,17 +240,18 @@ const probe = (wait = 0) => {
   run()
 }
 const labels = { bad: 'linkBad', live: 'linkLive', wait: 'linkWait' }
+const ready = new Set(['live', 'wait'])
+const flag = (el, v) => (v ? (el.dataset.link = v) : delete el.dataset.link)
 const paintLink = () => {
   const el = $('#link')
   const tip = $('#link-tip')
   const on = $('#io').elements.remote.value === 'on'
-  const state = mode(on)
-  const key = (el.dataset.label = labels[state] ?? 'linkLocal')
+  const link = mode(on)
+  const key = (el.dataset.label = labels[link] ?? 'linkLocal')
   el.ariaLabel = tip.textContent = t[key]
-  if (state) el.dataset.link = tip.dataset.link = state
-  if (!state) delete el.dataset.link
-  if (!state) delete tip.dataset.link
-  $('#io button.primary').disabled = on && state !== 'live' && state !== 'wait'
+  flag(el, link)
+  flag(tip, link)
+  $('#io button.primary').disabled = on && !ready.has(link)
 }
 const tune = (form = $('#io')) => {
   const on = form.elements.remote.value === 'on'
@@ -260,13 +271,16 @@ const showRemote = (form = $('#io')) => {
   form.querySelector(`[name=remote][value="${on ? 'on' : ''}"]`).checked = true
   tune(form)
 }
-const saveRemote = ({ name, value }) => {
-  if (name === 'remote' && !value) localStorage.remote = ''
-  if (name === 'remote') tune()
-  if (name === 'repo') probe(400)
-  if (name === 'token') probe(400)
-  if (name === 'remote' && value) probe()
-}
+const saveRemote = ({ name, value }) =>
+  ({
+    remote: () => {
+      if (!value) localStorage.remote = ''
+      tune()
+      if (value) probe()
+    },
+    repo: () => probe(400),
+    token: () => probe(400),
+  })[name]?.()
 const wake = () => {
   paintLink()
   if (localStorage.remote === 'on' && (!probe.ran || probe.due)) probe()
@@ -333,14 +347,14 @@ const promptInstall = (e) => {
   offer.event = e
   showInstall(!standalone())
 }
+const local = {
+  import: (el) => el.form.elements.import.click(),
+  install,
+}
 const press = (e) => {
   grab(e)
   const el = e.target.closest('[data-act]')
-  if (el?.dataset.act === 'install') return install()
-  if (el?.dataset.act === 'import') return el.form.elements.import.click()
-  act(el, ctx())
-  if (el?.dataset.act === 'lang') paintRemote()
-  if (el?.dataset.act === 'lang') paintLink()
+  ;(local[el?.dataset.act] ?? ((node) => act(node, ctx())))(el)
 }
 const send = (e) => {
   if (e.target.method === 'dialog') return
