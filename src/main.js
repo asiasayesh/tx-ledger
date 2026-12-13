@@ -4,9 +4,9 @@ import '@/print.css'
 import { apply, letter, logoPreview } from '@/brand.js'
 import { act, bootTheme, preview, restore, submit, toast } from '@/cmd.js'
 import { beforeDigits, controls, forget, hint, pin, typed } from '@/form.js'
-import { hold, spun } from '@/spin.js'
+import { busy, hold } from '@/spin.js'
 import { lang, setLang, t } from '@/i18n.js'
-import { check, pull } from '@/remote.js'
+import { check } from '@/remote.js'
 import * as db from '@/store.js'
 import { arm, bind, mark, mode } from '@/sync.js'
 import { entityOpts, history, record, screen } from '@/view.js'
@@ -163,16 +163,14 @@ const route = async () => {
   marks.map(([sel, on]) => ($(sel).ariaCurrent = on ? 'page' : null))
 }
 
-const loadFile = (target) =>
-  restore(target.files[0], target.name, ctx()).finally(() => {
-    target.value = ''
-  })
+const loadFile = (target, el = target.form.querySelector('[data-act=import]')) =>
+  busy(el, () => restore(target.files[0], ctx()))
+    .catch(fail)
+    .finally(() => {
+      target.value = ''
+    })
 const signs = { remoteEmpty: 'zero', remoteOk: 'plus' }
-const hints = [
-  ['backupHint', 'backupRemote'],
-  ['mergeHint', 'mergeRemote'],
-  ['replaceHint', 'replaceRemote'],
-]
+const hints = [['exportHint', 'exportRemote']]
 const paintRemote = (key = paintRemote.key) => {
   const el = $('#io [data-remote]')
   const text = el?.querySelector('span')
@@ -185,15 +183,12 @@ const paintRemote = (key = paintRemote.key) => {
 const good = (key) => key === 'remoteOk' || key === 'remoteEmpty'
 const creds = (form = $('#io')) => ({ on: form.elements.remote.value === 'on', pat: form.elements.token.value, repo: form.elements.repo.value.trim() })
 const stored = () => ({ on: localStorage.remote === 'on', pat: localStorage.pat ?? '', repo: (localStorage.repo ?? '').trim() })
-const match = (a, b) => ['on', 'pat', 'repo'].every((k) => a[k] === b[k])
 const edited = (row, now = stored()) => row.pat !== now.pat || row.repo !== now.repo
 const commit = (row) => {
-  const changed = !match(row, stored())
   localStorage.repo = row.repo
   localStorage.pat = row.pat
   localStorage.remote = 'on'
   arm(true)
-  if (changed) mark(0)
 }
 const probe = (wait = 0) => {
   clearTimeout(probe.id)
@@ -272,31 +267,19 @@ const saveRemote = ({ name, value }) => {
   if (name === 'token') probe(400)
   if (name === 'remote' && value) probe()
 }
-const live = () => localStorage.remote === 'on'
 const wake = () => {
   paintLink()
   if (localStorage.remote === 'on' && (!probe.ran || probe.due)) probe()
 }
 const fail = (e) => toast('del', e?.message || t.failed)
-const browse = (el, mode) => el.form.elements[mode].click()
-const fromRepo = (el, mode) =>
-  pull().then(
-    (bytes) => bytes && restore(new File([bytes], 'db.sqlite'), mode, ctx()),
-    (e) => {
-      fail(e)
-      browse(el, mode)
-    },
-  )
-const pulls = Object.fromEntries(['merge', 'replace'].map((mode) => [mode, (el) => spun(el, () => (live() ? fromRepo(el, mode) : browse(el, mode)), fail)]))
 const blockEnter = (e) => {
   if (e.key !== 'Enter' || !e.target.matches('#io [name=repo], #io [name=token]')) return
   e.preventDefault()
 }
 const ioAct = {
+  import: loadFile,
   logo: (target) => target.files[0] && logoPreview(target),
-  merge: loadFile,
   remote: saveRemote,
-  replace: loadFile,
   repo: saveRemote,
   token: saveRemote,
 }
@@ -354,7 +337,7 @@ const press = (e) => {
   grab(e)
   const el = e.target.closest('[data-act]')
   if (el?.dataset.act === 'install') return install()
-  if (pulls[el?.dataset.act]) return pulls[el.dataset.act](el)
+  if (el?.dataset.act === 'import') return el.form.elements.import.click()
   act(el, ctx())
   if (el?.dataset.act === 'lang') paintRemote()
   if (el?.dataset.act === 'lang') paintLink()

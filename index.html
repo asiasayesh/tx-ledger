@@ -181,14 +181,11 @@
           <label><span data-t="token">Token</span><input name="token" dir="ltr" type="password" spellcheck="false" autocomplete="off" data-hint="tokenHint" /></label>
           <p data-remote><x-spin hidden></x-spin><span></span></p>
         </div>
-        <p data-t="backupHint"></p>
-        <button type="button" data-act="backup" data-tone="out"><x-spin hidden></x-spin><span data-t="backup"></span></button>
-        <p data-t="mergeHint"></p>
-        <button type="button" data-act="merge" data-tone="credit"><x-spin hidden></x-spin><span data-t="merge"></span></button>
-        <input type="file" name="merge" accept=".sqlite,.sqlite3,.db" hidden />
-        <p data-t="replaceHint"></p>
-        <button type="button" data-act="replace" data-tone="restore"><x-spin hidden></x-spin><span data-t="replace"></span></button>
-        <input type="file" name="replace" accept=".sqlite,.sqlite3,.db" hidden />
+        <p data-t="exportHint"></p>
+        <button type="button" data-act="export" data-tone="out"><x-spin hidden></x-spin><span data-t="export"></span></button>
+        <p data-t="importHint"></p>
+        <button type="button" data-act="import" data-tone="restore"><x-spin hidden></x-spin><span data-t="import"></span></button>
+        <input type="file" name="import" accept=".sqlite,.sqlite3,.db" hidden />
         <p data-t="wipeHint"></p>
         <button type="button" data-act="wipe" data-t="wipe" data-tone="del"></button>
         <p dir="ltr" data-ver></p>

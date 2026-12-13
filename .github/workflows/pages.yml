@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
   actions: read
@@ -20,6 +20,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      - name: bump
+        run: |
+          node --input-type=module <<'EOF'
+          import { readFileSync, writeFileSync } from 'node:fs'
+          const file = 'package.json'
+          const raw = readFileSync(file, 'utf8')
+          const cur = JSON.parse(raw).version
+          const [major, minor] = cur.split('.').map(Number)
+          const next = `${major}.${minor + 1}.0`
+          writeFileSync(file, raw.replace(`"version": "${cur}"`, `"version": "${next}"`))
+          EOF
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
@@ -27,6 +38,14 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
+      - name: commit
+        run: |
+          git fetch origin master
+          [ "$(git rev-parse HEAD)" = "$(git rev-parse FETCH_HEAD)" ] || exit 0
+          ver=$(jq -r .version package.json)
+          git add package.json
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "v${ver}"
+          git push origin HEAD:master
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist

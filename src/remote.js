@@ -70,21 +70,6 @@ const put = (spec, bytes, prev) =>
     method: 'PUT',
   })
 
-const decode = (content) => Uint8Array.from(atob(content.replaceAll(/\s/g, '')), (c) => c.charCodeAt(0))
-const blobBytes = async (spec, sha) => {
-  const res = await fetch(api(spec, `/git/blobs/${sha}`), { headers: headers() })
-  const fault = codeOf(res, fileCode, 'remoteDenied')
-  if (fault) return reject(fault)
-  return decode((await res.json()).content)
-}
-export const pull = async () => {
-  const spec = await open()
-  if (!spec) return null
-  const body = await meta(spec)
-  if (!body?.size) return reject('remoteEmpty')
-  return body.content ? decode(body.content) : blobBytes(spec, body.sha)
-}
-
 export const draft = async () => {
   const spec = await open()
   if (!spec) return null

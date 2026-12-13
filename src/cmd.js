@@ -22,7 +22,6 @@ const note = (tone, key, name) => {
   $('#settings').close()
   toast(tone, [t[key], name].filter(Boolean).join(' · '))
 }
-const filed = { merge: ['credit', 'merged'], replace: ['restore', 'replaced'] }
 const download = (bytes, name) =>
   Object.assign(document.createElement('a'), {
     download: name,
@@ -79,13 +78,12 @@ const back = async (reload) => {
   $('#settings').close()
   location.hash = '#/'
 }
-export const restore = async (file, mode, { reload }) => {
-  const live = localStorage.remote === 'on'
+export const restore = async (file, { reload }) => {
   if (!file) return
-  if (!(await ask({ body: t[live ? `${mode}Remote` : `${mode}Ask`], ok: t[mode], title: t[mode] }))) return
-  await db.load(new Uint8Array(await file.arrayBuffer()), mode)
+  if (!(await ask({ body: t.importAsk, ok: t.import, title: t.import }))) return
+  await db.load(new Uint8Array(await file.arrayBuffer()))
   await back(reload)
-  note(...filed[mode], live ? t.repo : file.name)
+  note('restore', 'imported', file.name)
 }
 
 const carried = (r, { list, entities }) => (r.entity_id ? figures(r, list, entities).prior : null)
@@ -100,19 +98,6 @@ export const preview = (state) => $('#sheet').childElementCount || paintSheet(sh
 
 const layouts = new Set(['cards', 'rows'])
 const acts = {
-  backup: (el) =>
-    spun(
-      el,
-      async () => {
-        const sent = await flush().catch(() => false)
-        if (sent) return note('out', 'backed', t.repo)
-        const bytes = await db.dump()
-        const name = `tx-ledger-${day(Date.now())}.sqlite3`
-        download(bytes, name)
-        note('out', 'backed', name)
-      },
-      (e) => toast('del', e.message),
-    ),
   cancel: async ({ dataset: { id } }, { route }) => {
     await db.cancel(+id)
     await route()
@@ -139,6 +124,19 @@ const acts = {
       (err) => toast('del', err.message),
     )
   },
+  export: (el) =>
+    spun(
+      el,
+      async () => {
+        const sent = await flush().catch(() => false)
+        if (sent) return note('out', 'backed', t.repo)
+        const bytes = await db.dump()
+        const name = `tx-ledger-${day(Date.now())}.sqlite3`
+        download(bytes, name)
+        note('out', 'backed', name)
+      },
+      (e) => toast('del', e.message),
+    ),
   lang: (_, { state, paint }) => {
     if (state.edit) state.edit = read($('#editor'), state)
     setLang(t.next)

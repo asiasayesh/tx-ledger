@@ -1,4 +1,4 @@
-import { absorb, adoptOthers, linkOthers, read, rows } from './merge.js'
+import { adoptOthers, linkOthers, rows } from './merge.js'
 import init from '@sqlite.org/sqlite-wasm'
 
 const file = '/registry.sqlite3'
@@ -96,7 +96,7 @@ const boot = async () => {
     migrate(db)
     return db
   }
-  const ctx = { db: open(), open, pool, sqlite3 }
+  const ctx = { db: open(), open, pool }
   gate.live = true
   return ctx
 }
@@ -107,37 +107,25 @@ const drop = (ctx) => {
   ctx.db.close()
   ctx.pool.pauseVfs()
 }
-const incoming = (sqlite3, bytes) => {
-  const p = sqlite3.wasm.allocFromTypedArray(bytes)
-  const db = new sqlite3.oo1.DB()
-  const rc = sqlite3.capi.sqlite3_deserialize(db.pointer, 'main', p, bytes.byteLength, bytes.byteLength, sqlite3.capi.SQLITE_DESERIALIZE_FREEONCLOSE | sqlite3.capi.SQLITE_DESERIALIZE_RESIZEABLE)
-  if (rc) {
-    sqlite3.wasm.dealloc(p)
-    db.close()
-  }
-  return db.checkRc(rc)
-}
-
 const replace = async (ctx, bytes) => {
   ctx.db.close()
-  await Promise.try(() => ctx.pool.importDb(file, bytes)).finally(() => {
+  const done = await Promise.try(async () => {
+    const prev = ctx.pool.exportFile(file)
+    ctx.pool.unlink(file)
+    return Promise.try(() => ctx.pool.importDb(file, bytes)).catch(async (e) => {
+      await ctx.pool.importDb(file, prev)
+      return e
+    })
+  }).finally(() => {
     ctx.db = ctx.open()
   })
+  if (done instanceof Error) throw done
 }
-const merge = (ctx, bytes) => {
-  const src = incoming(ctx.sqlite3, bytes)
-  return Promise.try(() => {
-    migrate(src)
-    return ctx.db.transaction((db) => absorb(db, read(src)))
-  }).finally(() => src.close())
-}
-
-const loads = { merge, replace }
 const ops = {
   copy: (ctx) => backup(ctx.pool).catch(console.warn),
   dump: (ctx) => ctx.pool.exportFile(file),
   exec: (ctx, sql, bind) => rows(ctx.db, sql, bind),
-  load: (ctx, bytes, mode) => (loads[mode] ?? merge)(ctx, bytes).then(() => true),
+  load: (ctx, bytes) => replace(ctx, bytes).then(() => true),
   pause: drop,
   resume: async (ctx) => {
     if (!ctx.pool.isPaused()) return

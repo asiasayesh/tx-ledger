@@ -143,7 +143,7 @@ export const send = (body) => {
   up.postMessage({ ...body, id })
   return promise
 }
-export const load = (bytes, mode) => call('load', bytes, mode)
+export const load = (bytes) => wrote(call('load', bytes))
 
 const brandSql = `INSERT INTO brand (id, name, tagline, phone, fax, mobile, logo, mime) VALUES (1, ?, ?, ?, ?, ?, ?, ?)
   ON CONFLICT (id) DO UPDATE SET name = excluded.name, tagline = excluded.tagline, phone = excluded.phone, fax = excluded.fax, mobile = excluded.mobile,
