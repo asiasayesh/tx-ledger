@@ -1,15 +1,15 @@
-import '@/style.css'
 import '@/doc.css'
 import '@/print.css'
-import { apply, letter, logoPreview } from '@/brand.js'
+import '@/style.css'
+import * as db from '@/store.js'
 import { act, bootTheme, preview, restore, submit, toast } from '@/cmd.js'
+import { apply, letter, logoPreview } from '@/brand.js'
+import { arm, bind, mark, mode } from '@/sync.js'
 import { beforeDigits, controls, forget, hint, pin, typed } from '@/form.js'
 import { busy, hold } from '@/spin.js'
+import { entityOpts, history, record, screen } from '@/view.js'
 import { lang, setLang, t } from '@/i18n.js'
 import { check } from '@/remote.js'
-import * as db from '@/store.js'
-import { arm, bind, mark, mode } from '@/sync.js'
-import { entityOpts, history, record, screen } from '@/view.js'
 import { version } from '../package.json'
 
 const $ = (s) => document.querySelector(s)
@@ -286,7 +286,7 @@ const ioAct = {
 const inputs = {
   filters: ({ target }) => {
     state.filter = Object.fromEntries(new FormData(target.form))
-    target.name === 'days' && show()
+    if (target.name === 'days') show()
   },
   io: ({ target }) => ioAct[target.name]?.(target),
 }

@@ -1,11 +1,11 @@
+import * as db from '@/store.js'
+import { account, figures, net, sideOf, tally } from '@/ledger.js'
 import { apply, follow, letter, showLogo, values } from '@/brand.js'
 import { controls, dirty, entries, gate, hint, read, recalc } from '@/form.js'
 import { day, setLang, signed, t, toNum } from '@/i18n.js'
-import { account, figures, net, sideOf, tally } from '@/ledger.js'
-import { spun } from '@/spin.js'
-import { flush } from '@/sync.js'
-import * as db from '@/store.js'
 import { lines, paper, statement } from '@/view.js'
+import { flush } from '@/sync.js'
+import { spun } from '@/spin.js'
 
 const $ = (s) => document.querySelector(s)
 

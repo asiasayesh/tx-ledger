@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
-import { readdirSync } from 'node:fs'
-import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
+import { fileURLToPath } from 'node:url'
+import { readdirSync } from 'node:fs'
 
 const base = '/tx-ledger/'
 const pub = fileURLToPath(new URL('public', import.meta.url))

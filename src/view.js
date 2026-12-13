@@ -1,8 +1,8 @@
-import brand from '@/brand.js'
-import { fields, fit, grids, link as linked } from '@/fields.js'
-import { date, digits, lang, mark, money, num, pole, sense, t, toNum, tr, ts, words } from '@/i18n.js'
 import { balance, effect, figures, net, sideOf, tally } from '@/ledger.js'
+import { date, digits, lang, mark, money, num, pole, sense, t, toNum, tr, ts, words } from '@/i18n.js'
+import { fields, fit, grids, link as linked } from '@/fields.js'
 import { hit, match, terms } from '@/search.js'
+import brand from '@/brand.js'
 
 const byName = (a, b) => `${a.name ?? ''}`.localeCompare(`${b.name ?? ''}`, lang())
 const h = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt()};`)
@@ -207,8 +207,7 @@ const party = (
 ) =>
   `<fieldset class="party"><select name="kind" required aria-invalid="${kind ? 'false' : 'true'}" aria-label="${t.kind}">${kindOpts(kind, t.kind)}</select>${free ? '' : entitySelect(entities, kind, side, entity?.id, list)}${input('party', name, nameAttrs)}</fieldset>`
 
-const cross =
-  '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg>'
+const cross = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg>'
 const exit = () => `<button type="button" commandfor="screen" command="close" aria-label="${t.close}" title="${t.close}">${cross}</button>`
 const editor = (r, list, entities, side = sideOf(r), { sum, ...bal } = figures(r, list, entities)) => `
   ${exit()}

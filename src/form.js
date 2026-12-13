@@ -1,7 +1,7 @@
-import { fields, link } from '@/fields.js'
 import { ascii, grouped, money, num, pole, sense, signed, t, toNum } from '@/i18n.js'
 import { balance, sideOf as recordSide } from '@/ledger.js'
 import { entityOpts, entitySelect } from '@/view.js'
+import { fields, link } from '@/fields.js'
 
 const origin = {}
 const snap = (i) => (i.type === 'radio' ? `${i.name}:${i.value}:${i.checked}` : `${i.name}=${fields[i.name]?.type === 'number' && i.value.trim() ? toNum(i.value) : i.value}`)
@@ -98,7 +98,8 @@ const slot = (form, state, kind, side, id) => {
 }
 
 const tune = (form, state, kind = form.kind.value, side = sideOf(form), hit = tied(form, state.entities)) => {
-  hit.free ? form.entity?.remove() : slot(form, state, kind, side, hit.entity?.id ?? '')
+  if (hit.free) form.entity?.remove()
+  if (!hit.free) slot(form, state, kind, side, hit.entity?.id ?? '')
   Object.assign(form.party, { disabled: !hit.free, required: hit.free }, hit.free ? null : { value: hit.name })
   ;[form.entity, form.party].map(hint)
 }
