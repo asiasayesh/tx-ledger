@@ -8,15 +8,10 @@
 }
 
 @media print {
-  :root {
-    --ink: #000;
-    --muted: #333;
-    --edge: #000;
-    --bg: #e6e6e6;
-    --surface: #fff;
-    --accent: #000;
+  html:root {
     color-scheme: light;
     background: #fff;
+    color: #111;
     font-size: 12pt;
     font-weight: 500;
     print-color-adjust: exact;
@@ -26,13 +21,35 @@
     height: auto;
     padding: 0;
     background: #fff;
+    color: #111;
   }
   body > :not(#sheet) {
     display: none;
   }
   #sheet {
+    --ink: #111;
+    --muted: #444;
+    --edge: #c8c8c8;
+    --bg: #eee;
+    --surface: #fff;
+    --accent: #111;
+    --tone-ink: #111;
+    --tone-soft: #eee;
+    --tone-solid: #c8c8c8;
+    color: var(--ink);
+    color-scheme: light;
     display: block;
     padding: 12mm;
+    background: #fff;
+    print-color-adjust: exact;
+    & [data-sign] {
+      color: var(--ink);
+    }
+    & :is(table, .add)[data-tone] {
+      --tone-ink: var(--ink);
+      --tone-soft: var(--bg);
+      --tone-solid: var(--edge);
+    }
     & .cut {
       display: none;
     }
@@ -113,7 +130,7 @@
     & tbody tr {
       break-inside: avoid;
       &:nth-child(even) td {
-        background: #f4f4f4;
+        background: #f6f6f6;
       }
     }
     & footer {
@@ -141,7 +158,7 @@
         padding: 2mm 4mm;
         font-size: 12pt;
         font-weight: 800;
-        border: 0.4mm solid var(--ink);
+        border: 0.4mm solid var(--edge);
       }
     }
   }

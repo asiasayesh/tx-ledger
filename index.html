@@ -25,35 +25,10 @@
         z-index: 6;
         display: grid;
         place-items: center;
-        align-content: center;
-        gap: 22px;
-        color: oklch(96% 0.01 250);
-        color-scheme: dark;
-        background: oklch(7% 0.006 318);
-        & .wash {
-          position: absolute;
-          inset: 0;
-          z-index: -1;
-          width: 100%;
-          height: 100%;
-        }
-        & .glow {
-          mix-blend-mode: screen;
-        }
+        background: #000 radial-gradient(#2a2a2a 1px, transparent 1px) 0 0 / 22px 22px;
         & img {
-          width: 72px;
-          height: 72px;
-        }
-        & b {
-          max-width: 18rem;
-          padding-inline: 24px;
-          font:
-            600 1.65rem/1.15 Vazirmatn,
-            Vazir,
-            system-ui,
-            sans-serif;
-          text-align: center;
-          text-wrap: balance;
+          width: 256px;
+          height: 256px;
         }
       }
     </style>
@@ -64,27 +39,12 @@
   </head>
   <body>
     <div id="splash">
-      <svg class="wash" aria-hidden="true">
-        <defs>
-          <linearGradient id="sp" x1="0" y1="0" x2="0" y2="1">
-            <stop stop-color="oklch(11% .01 318)" />
-            <stop offset="1" stop-color="oklch(8% .007 318)" />
-          </linearGradient>
-          <pattern id="sp-pat" width="32" height="32" patternUnits="userSpaceOnUse">
-            <path d="M16 12.5v7M12.5 16h7" stroke="oklch(94% .01 318 / .22)" stroke-width=".7" stroke-linecap="round" />
-          </pattern>
-        </defs>
-        <rect width="100%" height="100%" fill="oklch(7% .006 318)" />
-        <rect width="100%" height="100%" fill="url(#sp-pat)" />
-        <rect class="glow" width="100%" height="100%" fill="url(#sp)" />
-      </svg>
       <img src="icon512.png" alt="" />
-      <b>tx-ledger</b>
     </div>
     <header id="bar">
       <nav>
         <a href="#/">
-          <img src="icon512.png" alt="" />
+          <img src="icon512.png" alt="splash" />
           <b data-t="title">Tx Ledger</b>
         </a>
         <button type="button" id="link" interestfor="link-tip" data-label="linkLocal"></button>
