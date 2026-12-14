@@ -72,7 +72,7 @@ export const flush = () => {
 export const mark = (ms = settle) => {
   if (localStorage.remote !== 'on') return
   localStorage.out = '1'
-  if (!q.ok || !navigator.onLine) return
+  if (localStorage.auto !== 'on' || !q.ok || !navigator.onLine) return
   if (q.busy) return (q.more = true)
   due(ms)
 }

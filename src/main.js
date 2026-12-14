@@ -191,8 +191,14 @@ const paintRemote = (key = paintRemote.key) => {
   text.textContent = key ? t[key] : ''
   delete el.dataset.sign
   if (key) el.dataset.sign = signs[key] ?? 'minus'
+  paintAuto()
 }
 const good = (key) => key === 'remoteOk' || key === 'remoteEmpty'
+const paintAuto = (form = $('#io')) => {
+  const btn = form.querySelector('[name=auto]')
+  btn.hidden = !(form.elements.remote.value === 'on' && good(paintRemote.key) && navigator.onLine)
+  btn.ariaPressed = localStorage.auto === 'on' ? 'true' : 'false'
+}
 const creds = (form = $('#io')) => ({ on: form.elements.remote.value === 'on', pat: form.elements.token.value, repo: form.elements.repo.value.trim() })
 const stored = () => ({ on: localStorage.remote === 'on', pat: localStorage.pat ?? '', repo: (localStorage.repo ?? '').trim() })
 const edited = (row, now = stored()) => row.pat !== now.pat || row.repo !== now.repo
@@ -253,6 +259,7 @@ const paintLink = () => {
   flag(el, link)
   flag(tip, link)
   $('#io button.primary').disabled = on && !ready.has(link)
+  paintAuto()
 }
 const tune = (form = $('#io')) => {
   const on = form.elements.remote.value === 'on'
@@ -285,6 +292,7 @@ const saveRemote = ({ name, value }) =>
 const wake = () => {
   paintLink()
   if (localStorage.remote === 'on' && (!probe.ran || probe.due)) probe()
+  navigator.serviceWorker?.getRegistration()?.then((reg) => reg?.update()?.catch(() => {}))
 }
 const fail = (e) => toast('del', e?.message || t.failed)
 const blockEnter = (e) => {
@@ -355,6 +363,12 @@ const promptInstall = (e) => {
   showInstall(!standalone())
 }
 const local = {
+  auto: (el) => {
+    const next = el.ariaPressed !== 'true'
+    localStorage.auto = next ? 'on' : ''
+    el.ariaPressed = `${next}`
+    if (next && localStorage.out === '1') mark(0)
+  },
   dates: (el) =>
     ['from', 'to'].map((name) => {
       const field = el.form.elements[name]
@@ -427,10 +441,9 @@ navigator.storage.persist()
 const boot = reload().then(route)
 boot.finally(() => setTimeout(() => $('#splash')?.remove(), 800))
 await boot
-if (import.meta.env.PROD)
-  navigator.serviceWorker
-    ?.register(`${import.meta.env.BASE_URL}sw.js`, {
-      scope: import.meta.env.BASE_URL,
-      updateViaCache: 'none',
-    })
-    ?.catch(() => {})
+if (import.meta.env.PROD) {
+  const had = !!navigator.serviceWorker?.controller
+  const sw = navigator.serviceWorker
+  sw?.addEventListener('controllerchange', () => had && location.reload(), { once: true })
+  sw?.register(`${import.meta.env.BASE_URL}sw.js`, { scope: import.meta.env.BASE_URL, updateViaCache: 'none' })?.catch(() => {})
+}

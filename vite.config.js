@@ -1,7 +1,7 @@
+import { readFileSync, readdirSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { defineConfig } from 'vite'
 import { fileURLToPath } from 'node:url'
-import { readdirSync } from 'node:fs'
 
 const base = '/tx-ledger/'
 const pub = fileURLToPath(new URL('public', import.meta.url))
@@ -26,13 +26,16 @@ const fill = (box) =>
     ),
   )
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(cache).then(fill))
+  e.waitUntil(caches.open(cache).then(fill).then(() => self.skipWaiting()))
 })
 self.addEventListener('activate', (e) => {
   e.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== cache).map((k) => caches.delete(k))),
-    ),
+    caches
+      .keys()
+      .then((keys) =>
+        Promise.all(keys.filter((k) => k !== cache).map((k) => caches.delete(k))),
+      )
+      .then(() => self.clients.claim()),
   )
 })
 self.addEventListener('fetch', (e) => {
@@ -50,8 +53,13 @@ export default defineConfig({
       apply: 'build',
       enforce: 'post',
       generateBundle(_, bundle) {
-        const files = [...new Set([base, ...readdirSync(pub).map((name) => `${base}${name}`), ...Object.values(bundle).map((item) => `${base}${item.fileName}`)])]
-        const ver = createHash('sha256').update(files.join('\0')).digest('hex').slice(0, 8)
+        const names = readdirSync(pub).sort()
+        const items = Object.values(bundle).sort((a, b) => a.fileName.localeCompare(b.fileName))
+        const files = [...new Set([base, ...names.map((name) => `${base}${name}`), ...items.map((item) => `${base}${item.fileName}`)])]
+        const ver = [files.join('\0'), ...names.map((name) => readFileSync(`${pub}/${name}`)), ...items.map((item) => item.source ?? item.code ?? '')]
+          .reduce((hash, part) => hash.update(part), createHash('sha256'))
+          .digest('hex')
+          .slice(0, 8)
         this.emitFile({
           fileName: 'sw.js',
           source: worker(ver, files),

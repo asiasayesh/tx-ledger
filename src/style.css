@@ -1223,6 +1223,16 @@ dialog {
         display: none;
       }
     }
+    & [name='auto'] {
+      justify-self: start;
+      &[aria-pressed='true'] {
+        background: var(--accent);
+        color: var(--on-accent);
+        border-color: var(--accent);
+        font-weight: 800;
+        box-shadow: 0 1px 2px oklch(0% 0 0 / 45%);
+      }
+    }
     & [data-sign='plus'] {
       color: light-dark(oklch(44% 0.14 155), oklch(78% 0.14 155));
     }
