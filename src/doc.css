@@ -257,6 +257,7 @@
       min-width: 6rem;
       & input {
         width: 100%;
+        text-overflow: ellipsis;
       }
     }
     & :is(th, td):nth-child(4),

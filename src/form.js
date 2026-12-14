@@ -143,11 +143,73 @@ const place = (
 const mask = (el) => el.matches?.('input[data-num]:not([readonly])') && grouped(el.value) !== el.value && place(el, grouped(el.value))
 export const beforeDigits = (e) =>
   e.target.matches?.('input[data-num]:not([readonly])') && e.data && !/delete|history/i.test(e.inputType) && ![...e.data].some((c) => /[\d۰-۹٠-٩٫.]/.test(c)) && e.preventDefault()
+const telParts = (v) => {
+  const raw = `${v ?? ''}`.trim()
+  if (!raw || raw === '0') return []
+  const rows = raw
+    .split(/\s*(?:[,،;/|\n]|\s-\s)\s*/)
+    .map((s) => s.trim())
+    .filter(Boolean)
+  return rows.length > 1 ? rows : [raw]
+}
+const tel = { host: null, wait: 0, want: null }
+const telHide = () => {
+  clearTimeout(tel.wait)
+  tel.want = null
+  tel.host?.style.removeProperty('anchor-name')
+  tel.host?.removeAttribute('aria-describedby')
+  tel.host = null
+  const tip = document.querySelector('#tel')
+  if (tip.matches(':popover-open')) tip.hidePopover()
+}
+const telShow = (input) => {
+  const rows = telParts(input.value)
+  if (!rows.length) return tel.host === input && telHide()
+  const tip = document.querySelector('#tel')
+  const moved = tel.host !== input
+  if (moved) {
+    tel.host?.style.removeProperty('anchor-name')
+    tel.host?.removeAttribute('aria-describedby')
+  }
+  tel.host = input
+  input.style.setProperty('anchor-name', '--tel')
+  input.setAttribute('aria-describedby', 'tel')
+  tip.replaceChildren(...rows.map((text) => Object.assign(document.createElement('b'), { textContent: text })))
+  if (moved && tip.matches(':popover-open')) tip.hidePopover()
+  if (!tip.matches(':popover-open')) tip.showPopover()
+}
+const telAim = (input) => {
+  tel.want = input
+  if (tel.host === input) return telShow(input)
+  clearTimeout(tel.wait)
+  tel.wait = setTimeout(() => tel.want === input && telShow(input), 160)
+}
+const telField = (e) => e.target.closest?.('#entities input[name="phone"]')
+const telOver = (e) => {
+  const input = telField(e)
+  if (input) return telAim(input)
+  if (document.activeElement === tel.host) return
+  if (tel.host || tel.want) telHide()
+}
+const telLeave = (e) => {
+  if (e.target !== tel.host && e.target !== tel.want) return
+  if (document.activeElement === tel.host || tel.host?.matches(':hover') || tel.want?.matches(':hover')) return
+  telHide()
+}
+const telWatch = {
+  focusin: (e) => telField(e) && telShow(e.target),
+  focusout: telLeave,
+  pointerout: telLeave,
+  pointerover: telOver,
+}
 const onType = [
   (e) => mask(e.target),
   (e, state) => e.target.form?.id === 'editor' && edit(e, state),
   (e) => e.target.name === 'debt' && paintSign(e.target.closest('.signbox')),
   (e) => relax(e.target),
   (e) => dirty(e.target.form),
+  (e) => e.target.matches?.('#entities input[name="phone"]') && telShow(e.target),
 ]
 export const typed = (e, state) => onType.map((fn) => fn(e, state))
+export const telDrop = () => ((tel.host && !tel.host.isConnected) || (tel.want && !tel.want.isConnected)) && telHide()
+;['focusin', 'focusout', 'pointerout', 'pointerover'].map((ev) => addEventListener(ev, (e) => telWatch[e.type](e)))

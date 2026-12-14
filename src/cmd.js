@@ -220,7 +220,7 @@ const rowOf = (r, entities, e = entities.find((x) => x.id === r.entity_id)) => (
 const place = ({ list, entities }, r) => [rowOf(r, entities), ...list.filter((x) => x.id !== r.id)].toSorted((a, b) => b.at - a.at)
 const need = (fn) => async (e, ctx) => (gate(e.target) ? fn(e, ctx) : toast('del', t.need))
 const submits = {
-  born: need(async ({ target }, { drop, reload }) => {
+  born: need(async ({ target }, { drop, reload, tail }) => {
     await db.put({
       debt: signed(target.sign.value, target.debt.value),
       kind: target.kind.value,
@@ -231,6 +231,7 @@ const submits = {
     await reload()
     toast('credit', t.saved)
     location.hash = '#/entities'
+    tail()
   }),
   editor: need(async ({ target }, { bump, reload, state }) => {
     const r = read(target, state)

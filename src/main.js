@@ -6,7 +6,7 @@ import * as db from '@/store.js'
 import { act, bootTheme, preview, restore, submit, toast } from '@/cmd.js'
 import { apply, letter, logoPreview } from '@/brand.js'
 import { arm, bind, mark, mode } from '@/sync.js'
-import { beforeDigits, controls, forget, hint, pin, typed } from '@/form.js'
+import { beforeDigits, controls, forget, hint, pin, telDrop, typed } from '@/form.js'
 import { busy, hold } from '@/spin.js'
 import { entityOpts, history, record, screen } from '@/view.js'
 import { lang, setLang, t } from '@/i18n.js'
@@ -54,21 +54,22 @@ const fillEntities = (sel = $('#filters [name=entity]'), html = entityOpts(state
   fillEntities.html = html
   sel.innerHTML = html
 }
+const tail = () => (tail.on = true)
 const paint = () => {
+  telDrop()
   fillEntities()
   $('#filters [data-act=ledger]').hidden = !state.filter.entity
   Object.entries(regions)
     .map(([id, view]) => [id, view(state)])
     .filter(([id, html]) => cache[id] !== html)
     .map(([id, html]) => mount(id, html))
+  if (!(tail.on && state.roster && !state.born)) return
+  tail.on = false
+  $('#record').scrollTop = $('#record').scrollHeight
+  scrollTo(0, document.documentElement.scrollHeight)
 }
 
-const schedule = () => {
-  schedule.id ||= requestAnimationFrame(() => {
-    schedule.id = 0
-    paint()
-  })
-}
+const schedule = () => (schedule.id ||= requestAnimationFrame(() => ((schedule.id = 0), paint())))
 const ticket = { n: 0 }
 const from = (n) => {
   const d = new Date()
@@ -120,7 +121,7 @@ const blank = (id) => ({
   side: 'sale',
 })
 const drop = (id) => (cache[id] = '')
-const ctx = () => ({ bump, drop, paint, paintLink, paintRemote, reload, route, state })
+const ctx = () => ({ bump, drop, paint, paintLink, paintRemote, reload, route, state, tail })
 
 const quiet = { cur: null, edit: null, span: null }
 const routes = {

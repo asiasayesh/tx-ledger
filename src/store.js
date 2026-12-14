@@ -111,8 +111,9 @@ export const remove = (id) =>
     ]),
   )
 
-const tel = (v) => `${v ?? ''}`.trim() || '0'
-export const entities = () => exec(`SELECT id, name, kind, ifnull(debt, 0) debt, ifnull(phone, '0') phone FROM entities`).then((rows) => rows.map((e) => ({ ...e, debt: num(e.debt), id: num(e.id) })))
+const tel = (v) => `${v ?? ''}`.trim()
+export const entities = () =>
+  exec(`SELECT id, name, kind, ifnull(debt, 0) debt, ifnull(nullif(phone, '0'), '') phone FROM entities`).then((rows) => rows.map((e) => ({ ...e, debt: num(e.debt), id: num(e.id) })))
 export const sync = (rows) => {
   const keep = JSON.stringify(rows.map((e) => e.ref).filter(Boolean))
   const gone = 'id NOT IN (SELECT value FROM json_each(?))'
