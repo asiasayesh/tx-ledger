@@ -10,7 +10,7 @@
   --ink: light-dark(oklch(14.5% 0.004 250), oklch(96% 0.004 250));
   --muted: light-dark(oklch(48% 0.008 250), oklch(70% 0.008 250));
   --bg: light-dark(oklch(98.2% 0.002 250), oklch(0% 0 0));
-  --surface: light-dark(oklch(0.96 0 0), oklch(12.5% 0.004 250));
+  --surface: light-dark(oklch(0.9 0 0), oklch(12.5% 0.004 250));
   --edge: light-dark(oklch(91.5% 0.004 250), oklch(27% 0.005 250));
   --accent: light-dark(oklch(15% 0.006 250), oklch(98% 0.004 250));
   --accent-soft: light-dark(oklch(91% 0.004 250), oklch(22% 0.006 250));

@@ -37,6 +37,7 @@ export const history = ({ list, filter, cur }) => listing(modes[filter.mode](lis
 
 const thead = (k, extra = '', side = 'sale') => `<thead><tr>${grids[k].cols.map((c) => `<th>${ts(side, c)}</th>`).join('')}${extra}</tr></thead>`
 const plus = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>'
+const cross = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg>'
 const adder = (k, side, tone) =>
   ({
     entities: `<a class="btn add" href="#/entities/new" aria-label="${t.addEntity}" title="${t.addEntity}">${plus}</a>`,
@@ -209,7 +210,6 @@ const party = (
 ) =>
   `<fieldset class="party"><select name="kind" required aria-invalid="${kind ? 'false' : 'true'}" aria-label="${t.kind}">${kindOpts(kind, t.kind)}</select>${free ? '' : entitySelect(entities, kind, side, entity?.id, list)}${input('party', name, nameAttrs)}</fieldset>`
 
-const cross = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg>'
 const closer = `<a href="#/" aria-label="${t.close}" title="${t.close}">${cross}</a>`
 const exit = () => `<button type="button" commandfor="screen" command="close" aria-label="${t.close}" title="${t.close}">${cross}</button>`
 const editor = (

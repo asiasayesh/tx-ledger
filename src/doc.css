@@ -165,8 +165,12 @@
   & td {
     padding: 6px 8px;
   }
-  & tbody tr:nth-child(even of :not([hidden])) {
+  & tr {
+    border-radius: 26px;
+  }
+  & table:not(.entities) tbody tr:nth-child(even of :not([hidden])) {
     background: var(--bg);
+    border-radius: 26px;
   }
   & :is(th, td):nth-child(n + 4),
   &.items :is(th, td):nth-child(3) {
@@ -238,11 +242,15 @@
     }
   }
   & .entities {
+    & tbody tr:not([hidden]) ~ tr:not([hidden]) {
+      background: repeating-linear-gradient(to right, color-mix(in oklab, var(--muted) 45%, transparent) 0 6px, transparent 6px 11px) top / 100% 1px no-repeat;
+    }
     & caption > span {
       display: flex;
       align-items: center;
       gap: 8px;
       & input {
+        border-radius: 12px;
         flex: none;
         margin-inline-start: auto;
         width: min(20rem, 40%);
@@ -286,6 +294,14 @@
     & tbody td {
       vertical-align: bottom;
     }
+    & thead th:first-child {
+      border-start-start-radius: 12px;
+      border-end-start-radius: 12px;
+    }
+    & thead th:last-child {
+      border-start-end-radius: 26px;
+      border-end-end-radius: 26px;
+    }
     & th:nth-child(6) {
       text-align: start;
     }
@@ -326,6 +342,12 @@
       }
     }
   }
+  & .entities td :is(input:not([type='hidden'])) {
+    background: var(--bg);
+    &:focus {
+      background: var(--bg);
+    }
+  }
   & td.tools {
     width: 1%;
     padding-inline: 2px;
@@ -335,7 +357,7 @@
   & td button {
     width: var(--h);
     padding: 0;
-    border-radius: 50%;
+    border-radius: 12px;
   }
   & .add {
     width: 100%;
@@ -491,6 +513,38 @@
   }
 }
 
+@media screen {
+  :is(.doc, #filters) select[name='kind'] {
+    --person: 40;
+    --company: 230;
+    --other: 300;
+    &:has(option[value='person']:checked) {
+      --kind: var(--person);
+    }
+    &:has(option[value='company']:checked) {
+      --kind: var(--company);
+    }
+    &:has(option[value='other']:checked) {
+      --kind: var(--other);
+    }
+    & option {
+      &[value='person'] {
+        --kind: var(--person);
+      }
+      &[value='company'] {
+        --kind: var(--company);
+      }
+      &[value='other'] {
+        --kind: var(--other);
+      }
+    }
+    &:has(option:is([value='person'], [value='company'], [value='other']):checked),
+    & option:is([value='person'], [value='company'], [value='other']) {
+      background: light-dark(oklch(95% 0.035 var(--kind)), oklch(28% 0.04 var(--kind)));
+    }
+  }
+}
+
 .signbox {
   display: grid;
   grid-template-columns: max-content 11rem;
@@ -509,7 +563,7 @@
       display: grid;
       justify-items: center;
       gap: 4px;
-      width: 5.5rem;
+      width: 4rem;
       min-width: 0;
       padding-inline: 0;
       color: var(--muted);
