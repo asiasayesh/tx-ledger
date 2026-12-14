@@ -828,7 +828,7 @@ main {
       white-space: nowrap;
     }
   }
-  & .cards b[data-tone] {
+  & .cards b[data-tone]:not([data-label]) {
     margin-block-start: 8px;
     font-size: 1.45em;
   }
