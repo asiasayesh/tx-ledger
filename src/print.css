@@ -127,6 +127,17 @@
     &.ledger :is(th, td):nth-child(n + 4) {
       white-space: nowrap;
     }
+    &.ledger b[data-label] {
+      margin-inline-start: 2mm;
+      padding: 0.2mm 1.6mm 0;
+      border: 0.4mm solid var(--ink);
+      border-radius: 1mm;
+      background: #fff;
+      color: var(--ink);
+      font-size: 0.85em;
+      font-weight: 800;
+      line-height: 1.4;
+    }
     & tbody tr {
       break-inside: avoid;
       &:nth-child(even) td {

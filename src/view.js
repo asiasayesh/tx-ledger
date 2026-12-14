@@ -8,25 +8,25 @@ const byName = (a, b) => `${a.name ?? ''}`.localeCompare(`${b.name ?? ''}`, lang
 const h = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt()};`)
 
 const sn = (id) => digits(String(id).padStart(3, '0'))
-const tag = (r) => (r.cancelled ? ` · ${t.cancelled}` : '')
 const bits = (...xs) => xs.filter(Boolean).join(' · ')
+const badge = (r) => (r.cancelled ? `<b data-label data-tone="cancel">${t.cancelled}</b>` : '')
 const owe = (r, n = effect(r)) => !r.cancelled && r.paid > 0 && r.sum > r.paid && `<small data-sign="${pole(n)}" title="${sense(n)}">${money(n)}</small>`
 const link = (r, title, sub, cur) => `<div class="item"${r.cancelled ? ' data-off' : ''}>
-  <a href="#/${r.id}"${r.id === cur ? ' aria-current="page"' : ''}><b>${h(title)}</b><small>${sub}</small><span class="amt"><b data-tone="${sideOf(r) === 'buy' ? 'cost' : 'debit'}">${num(r.sum)}</b>${owe(r) || ''}</span></a>
+  <a href="#/${r.id}"${r.id === cur ? ' aria-current="page"' : ''}><b>${h(title)}</b><small>${badge(r)}<span>${sub}</span></small><span class="amt"><b data-tone="${sideOf(r) === 'buy' ? 'cost' : 'debit'}">${num(r.sum)}</b>${owe(r) || ''}</span></a>
   <button type="button" data-act="print" data-tone="out" data-id="${r.id}">${t.print}</button>
 </div>`
 
 const modes = {
   date: (rows, cur) =>
     Object.entries(Object.groupBy(rows, (r) => date(r.at)))
-      .map(([d, rs]) => `<h3>${d}</h3>${rs.map((r) => link(r, r.party, bits(`#${sn(r.id)}`, t[sideOf(r)], r.cancelled && t.cancelled), cur)).join('')}`)
+      .map(([d, rs]) => `<h3>${d}</h3>${rs.map((r) => link(r, r.party, bits(`#${sn(r.id)}`, t[sideOf(r)]), cur)).join('')}`)
       .join(''),
   desc: (rows, cur, q, ws = terms(q)) =>
     rows
       .flatMap((r) => (r.descs.length ? r.descs : ['']).map((d) => [d, r]))
       .filter(([d, r]) => hit(ws, r, d))
       .toSorted(([a], [b]) => a.localeCompare(b, lang()))
-      .map(([d, r]) => link(r, d, bits(h(r.party), `#${sn(r.id)}`, t[sideOf(r)], date(r.at), r.cancelled && t.cancelled), cur))
+      .map(([d, r]) => link(r, d, bits(h(r.party), `#${sn(r.id)}`, t[sideOf(r)], date(r.at)), cur))
       .join(''),
 }
 
@@ -81,8 +81,9 @@ const itemCell = {
 }
 const cells = (it) => `<tr><td></td>${itemCols.map((k) => itemCell[k](it)).join('')}</tr>`
 
-export const paper = (r, acts = '', side = sideOf(r), owed = null, sum = tally(r.items)) => `
+export const paper = (r, acts = '', side = sideOf(r), owed = null, sum = tally(r.items), shut = '') => `
   <article class="doc">
+    ${shut}
     ${head(r, `${sn(r.id)}${r.cancelled ? ` <b>${t.cancelled}</b>` : ''}`, `<p class="party">${ts(side, 'party')} ${t[r.kind ?? '']}: <b>${h(r.party)}</b></p>`)}
     <table>${thead('items', '', side)}<tbody>${r.items.map(cells).join('')}</tbody></table>
     <footer>
@@ -94,7 +95,7 @@ export const paper = (r, acts = '', side = sideOf(r), owed = null, sum = tally(r
   </article>`
 
 const isoDate = (iso) => iso && date(new Date(`${iso}T00:00:00`))
-const about = ({ kind, id }) => ({ prior: t.prior })[kind] ?? `${t[kind]} ${sn(id)}`
+const about = (row) => [{ prior: t.prior }[row.kind] ?? `${t[row.kind]} ${sn(row.id)}`, row.cancelled && `<b data-label>${t.cancelled}</b>`].filter(Boolean).join(' ')
 const cell = (n) => (n ? num(n) : '')
 const posted = (row) =>
   `<tr><td>${row.n ? digits(row.n) : ''}</td><td>${row.at ? date(row.at) : ''}</td><td>${about(row)}</td><td>${cell(row.debit)}</td><td>${cell(row.credit)}</td><td>${mark(row.bal)}</td><td>${num(Math.abs(row.bal))}</td></tr>`
@@ -127,12 +128,13 @@ const bar = (r) =>
   [
     !r.cancelled && `<a class="btn" data-tone="edit" href="#/${r.id}/edit">${t.edit}</a>`,
     `<button type="button" data-act="cancel" data-tone="cancel" data-id="${r.id}" aria-pressed="${r.cancelled ? 'true' : 'false'}">${t.cancelled}</button>`,
+    `<button type="button" data-act="remove" data-tone="del" data-id="${r.id}">${t.remove}</button>`,
     `<button type="button" data-act="print" data-tone="out">${t.print}</button>`,
   ]
     .filter(Boolean)
     .join('')
 const doc = (r, list, side = sideOf(r)) =>
-  `<a href="#/" aria-label="${t.close}" title="${t.close}">${cross}</a>${paper(r, `${dues(balance(list, r, r.sum, r.paid), r.entity_id ? undefined : ['paid', 'rest'], side)}<nav class="acts">${bar(r)}</nav>`, side)}`
+  paper(r, `${dues(balance(list, r, r.sum, r.paid), r.entity_id ? undefined : ['paid', 'rest'], side)}<nav class="acts">${bar(r)}</nav>`, side, null, undefined, closer)
 
 const req = 'required aria-invalid="false"'
 const attr = (name, extra = '') => {
@@ -203,6 +205,7 @@ const party = (
   `<fieldset class="party"><select name="kind" required aria-invalid="${kind ? 'false' : 'true'}" aria-label="${t.kind}">${kindOpts(kind, t.kind)}</select>${free ? '' : entitySelect(entities, kind, side, entity?.id, list)}${input('party', name, nameAttrs)}</fieldset>`
 
 const cross = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg>'
+const closer = `<a href="#/" aria-label="${t.close}" title="${t.close}">${cross}</a>`
 const exit = () => `<button type="button" commandfor="screen" command="close" aria-label="${t.close}" title="${t.close}">${cross}</button>`
 const editor = (
   r,
@@ -256,14 +259,14 @@ const team = (entities, list) => `
     <nav class="acts"><button type="button" data-act="revert" data-tone="cancel">${t.cancel}</button><button class="primary">${t.save}</button></nav>
   </form>`
 
-const meta = (r) => [`#${sn(r.id)}`, t[sideOf(r)], `${date(r.at)}${tag(r)}`]
+const meta = (r) => [`#${sn(r.id)}`, t[sideOf(r)], date(r.at)]
 const metaHtml = (r, row) =>
   row
     ? meta(r)
         .map((s) => `<span>${s}</span>`)
         .join('')
     : meta(r).join(' · ')
-const face = (r, row) => `<a href="#/${r.id}"><b>${h(r.party)}</b><small>${metaHtml(r, row)}</small><b data-tone="debit">${num(r.sum)}</b></a>`
+const face = (r, row) => `<a href="#/${r.id}"><b><span>${h(r.party)}</span>${badge(r)}</b><small>${metaHtml(r, row)}</small><b data-tone="debit">${num(r.sum)}</b></a>`
 const tile = (r, row) =>
   `<div class="item"${r.cancelled ? ' data-off' : ''}>${face(r, row)}<button type="button" data-act="print" data-tone="out" data-id="${r.id}">${t.print}</button>${row && !r.cancelled ? `<a class="btn" data-tone="edit" href="#/${r.id}/edit">${t.edit}</a>` : ''}</div>`
 const recent = (list) => [...new Set([...list.filter((r) => r.opened).toSorted((a, b) => b.opened - a.opened), ...list])].slice(0, 3)

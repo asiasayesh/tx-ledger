@@ -19,6 +19,7 @@
   --seg-line: light-dark(color-mix(in oklab, var(--ink) 40%, var(--edge)), color-mix(in oklab, var(--ink) 40%, black));
   --seg-idle: light-dark(var(--surface), color-mix(in oklab, var(--ink) 16%, black));
   --danger: 25;
+  --magenta: 328;
   --debit: 55;
   --cost: 205;
   --edit: 85;
@@ -101,6 +102,12 @@
 :is([data-tone='del'], [data-tone='cancel']) {
   --tone: var(--danger);
 }
+button[data-act='cancel'] {
+  --tone: var(--magenta);
+  --tone-soft: light-dark(oklch(94% 0.05 var(--magenta)), oklch(30% 0.08 var(--magenta)));
+  --tone-ink: light-dark(oklch(40% 0.16 var(--magenta)), oklch(84% 0.11 var(--magenta)));
+  --tone-solid: oklch(46% 0.18 var(--magenta));
+}
 :is([data-tone='debit'], [data-tone='restore']) {
   --tone: var(--debit);
 }
@@ -129,6 +136,18 @@
   --tone-soft: light-dark(oklch(96% 0.022 var(--tone)), oklch(24% 0.03 var(--tone)));
   --tone-ink: light-dark(oklch(40% 0.07 var(--tone)), oklch(84% 0.05 var(--tone)));
   --tone-solid: oklch(48% 0.1 var(--tone));
+}
+b[data-label] {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--tone-soft);
+  color: var(--tone-ink);
+  font-size: 0.75em;
+  font-weight: 800;
+  line-height: 1;
 }
 
 * {
@@ -651,15 +670,25 @@ main {
     align-items: center;
     column-gap: 10px;
     padding-inline-end: 5.5rem;
-    & > b:first-child,
-    & > small {
+    & > b:first-child {
       min-width: 0;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
     & > small {
+      display: flex;
+      align-items: center;
+      gap: 6px;
       grid-column: 1;
+      min-width: 0;
+      overflow: hidden;
+      white-space: nowrap;
+      & span {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
     }
   }
   & .amt {
@@ -679,7 +708,7 @@ main {
       font-size: 1em;
     }
   }
-  & [data-off] :is(b, small) {
+  & [data-off] :is(b:not([data-label]), small) {
     color: var(--muted);
   }
   & h3 {
@@ -739,40 +768,6 @@ main {
   min-height: 0;
   scrollbar-color: var(--edge) transparent;
   container-type: inline-size;
-  &:has(> a[href='#/']) {
-    display: grid;
-    & > * {
-      grid-area: 1 / 1;
-    }
-    & > a {
-      position: sticky;
-      top: 12px;
-      z-index: 2;
-      justify-self: end;
-      align-self: start;
-      display: grid;
-      place-items: center;
-      width: var(--h);
-      height: var(--h);
-      margin: 12px;
-      border: 1px solid transparent;
-      border-radius: 50%;
-      background: transparent;
-      color: color-mix(in oklch, var(--ink) 82%, transparent);
-      text-decoration: none;
-      & svg {
-        width: 20px;
-        height: 20px;
-      }
-      @media (hover: hover) {
-        &:hover {
-          border-color: var(--edge);
-          background: var(--surface);
-          color: var(--ink);
-        }
-      }
-    }
-  }
   & > header {
     display: flex;
     align-items: center;
@@ -803,7 +798,7 @@ main {
     font-weight: 800;
     font-variant-numeric: tabular-nums;
   }
-  & [data-off] :is(b:not([data-tone]), small) {
+  & [data-off] :is(b:not([data-tone]):not([data-label]), small) {
     color: var(--muted);
   }
   & .cards .item {
@@ -820,6 +815,18 @@ main {
     align-content: start;
     gap: 2px;
     padding: 16px 16px 64px;
+  }
+  & .cards b:first-child {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    & span {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
   }
   & .cards b[data-tone] {
     margin-block-start: 8px;
@@ -866,11 +873,17 @@ main {
         color: var(--muted);
       }
       & b:first-child {
+        display: flex;
+        align-items: center;
+        gap: 6px;
         min-width: 0;
-        overflow: hidden;
         font-weight: 700;
-        text-overflow: ellipsis;
-        white-space: nowrap;
+        & span {
+          min-width: 0;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
       }
       & b[data-tone] {
         grid-row: 1;

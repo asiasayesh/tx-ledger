@@ -333,6 +333,11 @@ const shut = () => {
   const hash = (state.born && '#/entities') || (state.edit && '#/')
   if (hash && location.hash !== hash) location.hash = hash
 }
+const leave = (e) => {
+  if (e.key !== 'Escape' || e.target.closest?.('dialog')) return
+  if (!(state.cur && !state.edit)) return
+  location.hash = '#/'
+}
 const offer = {}
 const standalone = () => matchMedia('(display-mode: standalone)').matches
 const showInstall = (on) => [...document.querySelectorAll('[data-install]')].map((el) => (el.hidden = !on))
@@ -381,6 +386,7 @@ const wires = [
   [window, 'mouseup', (e) => e.target.matches(pick) && e.preventDefault()],
   [window, 'click', press],
   [window, 'keydown', blockEnter],
+  [window, 'keydown', leave],
   [window, 'beforeinstallprompt', promptInstall],
   [window, 'appinstalled', clearInstall],
   [window, 'submit', send],

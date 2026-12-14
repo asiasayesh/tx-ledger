@@ -10,6 +10,47 @@
   border: 1px solid var(--edge);
   border-radius: var(--r);
   box-shadow: var(--shadow);
+  &:has(> a[href='#/']) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding-block-start: 8px;
+    padding-inline-end: 8px;
+    & > a {
+      grid-area: 1 / 2;
+      z-index: 1;
+      align-self: start;
+      justify-self: end;
+      display: grid;
+      place-items: center;
+      width: var(--h);
+      height: var(--h);
+      border: 1px solid transparent;
+      border-radius: 50%;
+      background: transparent;
+      color: color-mix(in oklch, var(--ink) 82%, transparent);
+      text-decoration: none;
+      & svg {
+        width: 20px;
+        height: 20px;
+      }
+      @media (hover: hover) {
+        &:hover {
+          border-color: var(--edge);
+          background: var(--bg);
+          color: var(--ink);
+        }
+      }
+    }
+    & > header {
+      grid-column: 1 / -1;
+      grid-row: 1;
+      padding-block-start: 24px;
+      padding-inline-end: calc(var(--h) + 8px);
+    }
+    & > :not(header, a) {
+      grid-column: 1 / -1;
+      margin-inline-end: 24px;
+    }
+  }
   & > header {
     display: grid;
     grid-template-columns: 1fr auto;
@@ -44,7 +85,7 @@
     height: 56px;
     object-fit: contain;
     object-position: center;
-    justify-self: center;
+    justify-self: end;
     align-self: center;
   }
   & dl {
@@ -380,6 +421,13 @@
     & :is(a[data-tone='cancel'], button[data-act='cancel']) {
       order: -1;
       margin-inline-end: auto;
+    }
+    & button[data-act='remove'] {
+      order: -1;
+      margin-inline-end: auto;
+    }
+    & button[data-act='cancel']:has(+ button[data-act='remove']) {
+      margin-inline-end: 0;
     }
   }
   &#entities .acts:not(:has(.primary[data-dirty])) {

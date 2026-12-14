@@ -102,6 +102,14 @@ const linesOf = (r) => [
 export const save = (r) => wrote(call('tx', [...recordOf(r), ...linesOf(r)]))
 
 export const cancel = (id) => wrote(exec('UPDATE records SET cancelled = NOT ifnull(cancelled, 0) WHERE id = ?', id))
+export const remove = (id) =>
+  wrote(
+    call('tx', [
+      ['DELETE FROM payments WHERE record_id = ?', [id]],
+      ['DELETE FROM items WHERE record_id = ?', [id]],
+      ['DELETE FROM records WHERE id = ?', [id]],
+    ]),
+  )
 
 export const entities = () => exec('SELECT id, name, kind, ifnull(debt, 0) debt FROM entities').then((rows) => rows.map((e) => ({ ...e, debt: num(e.debt), id: num(e.id) })))
 export const sync = (rows) => {

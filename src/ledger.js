@@ -43,8 +43,9 @@ const legs = {
 }
 const moves = (r) => {
   const leg = legs[sideOf(r)]
+  const voided = r.cancelled ? { cancelled: 1, credit: 0, debit: 0, delta: 0 } : { cancelled: 0 }
   return [
-    { at: r.at, id: r.id, n: 0, rank: 0, ...leg.doc(r.sum) },
+    { at: r.at, id: r.id, n: 0, rank: 0, ...leg.doc(r.sum), ...voided },
     ...(r.payments ?? [])
       .filter((p) => +p.amount)
       .map((p, n) => ({
@@ -53,6 +54,7 @@ const moves = (r) => {
         n,
         rank: 1,
         ...leg.cash(+p.amount),
+        ...voided,
       })),
   ]
 }
@@ -67,10 +69,7 @@ const run = (opening, events) =>
   }, [])
 
 export const account = (debt, docs = [], from, to) => {
-  const events = docs
-    .filter((r) => r && !r.cancelled)
-    .flatMap(moves)
-    .toSorted(order)
+  const events = docs.filter(Boolean).flatMap(moves).toSorted(order)
   const opening = (debt || 0) + events.filter((e) => from && day(e.at) < from).reduce((s, e) => s + e.delta, 0)
   return {
     from: from || (events[0] && day(events[0].at)) || '',

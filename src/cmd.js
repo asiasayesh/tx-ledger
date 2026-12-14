@@ -153,7 +153,7 @@ const acts = {
     const { entity, from, to } = state.filter
     const ent = state.entities.find((e) => e.id === +entity)
     if (!ent) return
-    const docs = (await Promise.all(state.list.filter((r) => r.entity_id === ent.id && !r.cancelled).map((r) => db.get(r.id)))).filter(Boolean)
+    const docs = (await Promise.all(state.list.filter((r) => r.entity_id === ent.id).map((r) => db.get(r.id)))).filter(Boolean)
     $('#sheet').innerHTML = statement({
       name: ent.name,
       ...account(ent.debt, docs, from, to),
@@ -164,6 +164,13 @@ const acts = {
   print: async ({ dataset: { id } }, { state }) => {
     paintSheet(id ? await db.get(+id) : showing(state), state)
     print()
+  },
+  remove: async ({ dataset: { id } }, { reload }) => {
+    if (!(await ask({ body: t.removeAsk, ok: t.remove, title: t.remove }))) return
+    await db.remove(+id)
+    location.hash = '#/'
+    await reload()
+    toast('del', t.removed)
   },
   revert: ({ form }, { drop, paint }) => {
     if (form?.id !== 'entities') return
