@@ -4,7 +4,7 @@ import init from '@sqlite.org/sqlite-wasm'
 const file = '/registry.sqlite3'
 const keep = 7
 const schema = `
-  CREATE TABLE IF NOT EXISTS entities (id INTEGER PRIMARY KEY, name TEXT, kind TEXT, debt REAL DEFAULT 0);
+  CREATE TABLE IF NOT EXISTS entities (id INTEGER PRIMARY KEY, name TEXT, kind TEXT, debt REAL DEFAULT 0, phone TEXT DEFAULT '0');
   CREATE TABLE IF NOT EXISTS records (id INTEGER PRIMARY KEY, entity_id INTEGER, party TEXT, at INTEGER, opened INTEGER, cancelled INTEGER, side TEXT DEFAULT 'sale');
   CREATE TABLE IF NOT EXISTS items (record_id INTEGER, n INTEGER, description TEXT, qty TEXT, unit REAL, total REAL);
   CREATE TABLE IF NOT EXISTS payments (record_id INTEGER, n INTEGER, amount REAL, at INTEGER, note TEXT);
@@ -28,6 +28,7 @@ const migrations = [
   ],
   ['records', 'party', 'ALTER TABLE records ADD COLUMN party TEXT'],
   ['entities', 'debt', 'ALTER TABLE entities ADD COLUMN debt REAL DEFAULT 0'],
+  ['entities', 'phone', `ALTER TABLE entities ADD COLUMN phone TEXT DEFAULT '0'`],
   ['records', 'side', `ALTER TABLE records ADD COLUMN side TEXT DEFAULT 'sale'`],
 ]
 

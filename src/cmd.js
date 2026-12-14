@@ -225,6 +225,7 @@ const submits = {
       debt: signed(target.sign.value, target.debt.value),
       kind: target.kind.value,
       name: target.party.value.trim(),
+      phone: target.phone.value.trim(),
     })
     drop('record')
     await reload()

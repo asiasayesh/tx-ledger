@@ -111,7 +111,8 @@ export const remove = (id) =>
     ]),
   )
 
-export const entities = () => exec('SELECT id, name, kind, ifnull(debt, 0) debt FROM entities').then((rows) => rows.map((e) => ({ ...e, debt: num(e.debt), id: num(e.id) })))
+const tel = (v) => `${v ?? ''}`.trim() || '0'
+export const entities = () => exec(`SELECT id, name, kind, ifnull(debt, 0) debt, ifnull(phone, '0') phone FROM entities`).then((rows) => rows.map((e) => ({ ...e, debt: num(e.debt), id: num(e.id) })))
 export const sync = (rows) => {
   const keep = JSON.stringify(rows.map((e) => e.ref).filter(Boolean))
   const gone = 'id NOT IN (SELECT value FROM json_each(?))'
@@ -120,13 +121,13 @@ export const sync = (rows) => {
       [detach(`entity_id IN (SELECT id FROM entities WHERE ${gone})`), [keep]],
       [`DELETE FROM entities WHERE ${gone}`, [keep]],
       ...rows.map((e) => [
-        'INSERT INTO entities (id, name, kind, debt) VALUES (?, ?, ?, ?) ON CONFLICT (id) DO UPDATE SET name = excluded.name, kind = excluded.kind, debt = excluded.debt',
-        [e.ref || null, e.party, e.kind, e.debt],
+        'INSERT INTO entities (id, name, kind, debt, phone) VALUES (?, ?, ?, ?, ?) ON CONFLICT (id) DO UPDATE SET name = excluded.name, kind = excluded.kind, debt = excluded.debt, phone = excluded.phone',
+        [e.ref || null, e.party, e.kind, e.debt, tel(e.phone)],
       ]),
     ]),
   )
 }
-export const put = (e) => wrote(exec('INSERT INTO entities (name, kind, debt) VALUES (?, ?, ?)', e.name, e.kind, e.debt ?? 0))
+export const put = (e) => wrote(exec('INSERT INTO entities (name, kind, debt, phone) VALUES (?, ?, ?, ?)', e.name, e.kind, e.debt ?? 0, tel(e.phone)))
 export const wipe = () =>
   wrote(
     call(

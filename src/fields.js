@@ -8,6 +8,7 @@ export const fields = {
   kind: { options: ['person', 'company', 'other'], required: true },
   note: text,
   party: text,
+  phone: { type: 'text' },
   qty: num,
   ref: { type: 'number' },
   stamp: { type: 'number' },
@@ -18,7 +19,7 @@ export const fields = {
 export const grids = {
   entities: {
     add: 'addEntity',
-    cols: ['row', 'name', 'kind', 'records', 'balance'],
+    cols: ['row', 'name', 'phone', 'kind', 'records', 'balance'],
   },
   items: {
     add: 'addRow',

@@ -185,7 +185,7 @@ const signMarks = [
 const signbox = (n, sign = n < 0 ? 'minus' : 'plus') =>
   `<span class="signbox" data-sign="${pole(n)}"><input type="hidden" name="sign" value="${sign}"><span>${signMarks.map(([s, glyph, label]) => signBtn(s, sign === s, glyph, t[label])).join('')}</span>${control('debt', Math.abs(n))}</span>`
 const ent = (e = {}, list = [], n = list.filter((r) => r.entity_id === e.id).length, due = standing(e, list)) =>
-  `<tr><td>${e.id ? sn(e.id) : ''}</td><td><input type="hidden" name="ref" value="${e.id ?? ''}">${control('party', e.name)}</td><td><select name="kind" ${attr('kind')}>${kindOpts(e.kind || 'person')}</select></td><td>${digits(n)}</td><td>${signbox(due)}</td>${tools(n && e.name?.trim() && e.kind !== 'other' ? ' disabled' : '')}</tr>`
+  `<tr><td>${e.id ? sn(e.id) : ''}</td><td><input type="hidden" name="ref" value="${e.id ?? ''}">${control('party', e.name)}</td><td>${control('phone', e.phone || '0', 'type="tel" inputmode="tel"')}</td><td><select name="kind" ${attr('kind')}>${kindOpts(e.kind || 'person')}</select></td><td>${digits(n)}</td><td>${signbox(due)}</td>${tools(n && e.name?.trim() && e.kind !== 'other' ? ' disabled' : '')}</tr>`
 
 export const lines = { entities: ent, items: row, pays: pay }
 
@@ -242,6 +242,7 @@ const entry = () => `
   <form id="born" class="doc" novalidate>
     <label><span>${t.kind}</span><select name="kind" ${attr('kind')}>${kindOpts('person')}</select></label>
     <label><span>${t.name}</span>${control('party', '', 'autofocus')}</label>
+    <label><span>${t.phone}</span>${control('phone', '0', 'type="tel" inputmode="tel"')}</label>
     <div class="field"><span>${t.balance}</span>${signbox(0)}</div>
     <nav class="acts"><a class="btn" data-tone="cancel" href="#/entities">${t.cancel}</a><button class="primary">${t.save}</button></nav>
   </form>`

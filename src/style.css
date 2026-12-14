@@ -1059,7 +1059,10 @@ dialog {
         width: 100%;
       }
     }
-    & label:has([name='party']) {
+    & label:has([name='phone']) {
+      grid-column: 1 / -1;
+    }
+    & label:has([name='party'], [name='phone']) {
       min-width: 0;
       & input {
         width: 100%;
