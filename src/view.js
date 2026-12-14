@@ -155,7 +155,7 @@ const standing = (e, list) => (e.debt || 0) + net(list, e.id)
 export const entityOpts = (entities, kind, id, list = []) =>
   opts(
     [
-      ['', kind == null ? t.allEntities : t.pick],
+      ['', t.pick],
       ...entities
         .filter((e) => kind == null || fit(e, kind))
         .toSorted(byName)

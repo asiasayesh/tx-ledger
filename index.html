@@ -25,7 +25,7 @@
         z-index: 6;
         display: grid;
         place-items: center;
-        background: #000 radial-gradient(#2a2a2a 1px, transparent 1px) 0 0 / 22px 22px;
+        background: #92ac97 radial-gradient(#2a2a2a 1px, transparent 1px) 0 0 / 22px 22px;
         & img {
           width: 256px;
           height: 256px;
@@ -168,7 +168,8 @@
           <label
             ><span data-t="to">To</span><x-cal><input type="date" name="to" /></x-cal
           ></label>
-          <button type="button" data-act="ledger" data-tone="out" data-t="ledger" disabled>Print ledger</button>
+          <button type="button" data-act="dates" data-t="anyDate" hidden>Clear date</button>
+          <button type="button" data-act="ledger" data-tone="out" data-t="ledger" hidden>Print ledger</button>
           <fieldset class="switch">
             <label><input type="radio" name="mode" value="date" checked /><span data-t="byDate">Date</span></label>
             <label><input type="radio" name="mode" value="desc" /><span data-t="byDesc">Description</span></label>

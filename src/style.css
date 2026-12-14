@@ -503,8 +503,11 @@ main {
   grid-template-columns: 1fr 1fr;
   gap: 8px;
   padding: 12px;
-  & :is([type='search'], fieldset, .days, select, [data-act='ledger']) {
+  & :is([type='search'], fieldset, .days, select, [data-act='dates'], [data-act='ledger']) {
     grid-column: 1 / -1;
+  }
+  & :is([data-act='dates'], [data-act='ledger'])[hidden] {
+    display: none;
   }
   & .days {
     display: flex;

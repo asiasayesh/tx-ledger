@@ -56,7 +56,7 @@ const fillEntities = (sel = $('#filters [name=entity]'), html = entityOpts(state
 }
 const paint = () => {
   fillEntities()
-  $('#filters [data-act=ledger]').disabled = !state.filter.entity
+  $('#filters [data-act=ledger]').hidden = !state.filter.entity
   Object.entries(regions)
     .map(([id, view]) => [id, view(state)])
     .filter(([id, html]) => cache[id] !== html)
@@ -301,6 +301,7 @@ const ioAct = {
 const inputs = {
   filters: ({ target }) => {
     state.filter = Object.fromEntries(new FormData(target.form))
+    target.form.querySelector('[data-act=dates]').hidden = !(state.filter.from || state.filter.to)
     if (target.name === 'days') show()
   },
   io: ({ target }) => ioAct[target.name]?.(target),
@@ -349,6 +350,12 @@ const promptInstall = (e) => {
   showInstall(!standalone())
 }
 const local = {
+  dates: (el) =>
+    ['from', 'to'].map((name) => {
+      const field = el.form.elements[name]
+      field.value = ''
+      field.dispatchEvent(new Event('input', { bubbles: true }))
+    }),
   import: (el) => el.form.elements.import.click(),
   install,
 }

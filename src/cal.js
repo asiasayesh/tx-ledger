@@ -158,8 +158,11 @@ customElements.define(
       this.grid.style.setProperty('position-anchor', name)
       this.obs = new MutationObserver(() => this.paint())
       this.closest('label')?.addEventListener('click', (e) => {
-        if (lang() !== 'fa' || e.target.closest('x-cal')) return
-        this.face.click()
+        if (lang() === 'fa') return e.target.closest('x-cal') || this.face.click()
+        e.preventDefault()
+        try {
+          this.field.showPicker()
+        } catch {}
       })
       this.grid.addEventListener('beforetoggle', (e) => e.newState === 'open' && this.open())
       this.grid.addEventListener('click', (e) => this.act(e.target.closest('button')))
