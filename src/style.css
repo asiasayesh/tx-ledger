@@ -500,7 +500,6 @@ button,
   color: var(--ink);
   font-weight: 800;
   line-height: 1.35;
-  direction: ltr;
   text-align: start;
   box-shadow: var(--shadow);
   pointer-events: none;
@@ -538,6 +537,13 @@ button,
   }
   & b + b {
     border-block-start: 1px solid var(--edge);
+  }
+  &[data-for='party'] {
+    max-inline-size: min(22rem, calc(100vw - 24px));
+    & b {
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
   }
 }
 

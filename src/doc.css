@@ -165,7 +165,7 @@
   & td {
     padding: 6px 8px;
   }
-  & tbody tr:nth-child(even) {
+  & tbody tr:nth-child(even of :not([hidden])) {
     background: var(--bg);
   }
   & :is(th, td):nth-child(n + 4),
@@ -238,6 +238,18 @@
     }
   }
   & .entities {
+    & caption > span {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      & input {
+        flex: none;
+        margin-inline-start: auto;
+        width: min(20rem, 40%);
+        color: var(--ink);
+        font-weight: 600;
+      }
+    }
     & td:first-child:not(:empty) {
       color: var(--muted);
       font-variant-numeric: tabular-nums;
@@ -250,6 +262,7 @@
       min-width: 4.5rem;
       & input {
         width: 100%;
+        text-overflow: ellipsis;
       }
     }
     & :is(th, td):nth-child(3) {

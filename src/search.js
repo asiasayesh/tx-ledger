@@ -30,6 +30,7 @@ const near = (w, s, n = norm(s), a = allow(w.length)) => n.includes(w) || n.spli
 const bag = (r, d = '', side = sideOf(r)) => [r.party, d, `${r.kind} ${t[r.kind ?? '']} ${text(r.kind, 'fa')}`, t[side], text(side, 'fa')]
 
 export const terms = (q) => norm(q).split(/\s+/).filter(Boolean)
+export const seek = (q, s) => terms(q).every((w) => near(w, s))
 export const hit = (ws, r, d) => ws.every((w) => bag(r, d).some((p) => near(w, p)))
 export const match =
   ({ q = '', from, to, side, entity }, ws = terms(q)) =>

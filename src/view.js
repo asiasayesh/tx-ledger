@@ -42,8 +42,13 @@ const adder = (k, side, tone) =>
     entities: `<a class="btn add" href="#/entities/new" aria-label="${t.addEntity}" title="${t.addEntity}">${plus}</a>`,
   })[k] ??
   `<button type="button" class="add" data-act="row" data-of="${k}"${tone ? ` data-tone="${tone}"` : ''} aria-label="${ts(side, grids[k].add)}" title="${ts(side, grids[k].add)}">${plus}</button>`
+const caption = (k, cap) =>
+  ({
+    entities: `<caption><span><span>${cap}</span><input type="search" form="x" placeholder="${h(t.find)}" autocomplete="off"></span></caption>`,
+  })[k] ??
+  (cap && `<caption>${cap}</caption>`)
 const grid = (k, body, cap = '', side = 'sale', tone = grids[k].tone) =>
-  `<table class="${k}"${tone ? ` data-tone="${tone}"` : ''}>${cap && `<caption>${cap}</caption>`}${thead(k, '<th></th>', side)}<tbody>${body}</tbody></table>${adder(k, side, tone)}`
+  `<table class="${k}"${tone ? ` data-tone="${tone}"` : ''}>${caption(k, cap) || ''}${thead(k, '<th></th>', side)}<tbody>${body}</tbody></table>${adder(k, side, tone)}`
 
 const bit = (k, v) => v && `${t[k]} ${h(digits(v))}`
 const motto = () => tr(brand.tagline) || t.sample

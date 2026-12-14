@@ -2,16 +2,25 @@ import { ascii, grouped, money, num, pole, sense, signed, t, toNum } from '@/i18
 import { balance, sideOf as recordSide } from '@/ledger.js'
 import { entityOpts, entitySelect } from '@/view.js'
 import { fields, link } from '@/fields.js'
+import { seek } from '@/search.js'
 
 const origin = {}
+const query = { q: '' }
 const snap = (i) => (i.type === 'radio' ? `${i.name}:${i.value}:${i.checked}` : `${i.name}=${fields[i.name]?.type === 'number' && i.value.trim() ? toNum(i.value) : i.value}`)
-const live = (form) => JSON.stringify([...form.querySelectorAll('input:not([name=side]), select')].map(snap))
+const live = (form) => JSON.stringify([...form.querySelectorAll('input:not([name=side]):not([type=search]), select')].map(snap))
+export const narrow = (form) => {
+  const box = form?.querySelector?.('caption input[type=search]')
+  if (!box) return
+  if (box.value !== query.q) box.value = query.q
+  ;[...form.querySelectorAll('.entities tbody tr')].map((tr) => (tr.hidden = !seek(query.q, tr.querySelector('[name=party]')?.value ?? '')))
+}
 export const dirty = (form) => form?.querySelector('button.primary')?.toggleAttribute('data-dirty', live(form) !== origin[form.id]?.json)
 export const forget = (id) => (origin[id] = null)
 export const pin = (form) => {
   const key = form.id === 'editor' && `e:${form.serial.value}:${form.fresh.value}`
   if (!key || origin[form.id]?.key !== key) origin[form.id] = { json: live(form), key }
   dirty(form)
+  narrow(form)
 }
 
 const cell = (tr, name) => tr.querySelector(`[name=${name}]`)
@@ -162,9 +171,15 @@ const telHide = () => {
   const tip = document.querySelector('#tel')
   if (tip.matches(':popover-open')) tip.hidePopover()
 }
+const tipRows = (input) => {
+  if (input.name !== 'party') return telParts(input.value)
+  const raw = `${input.value ?? ''}`.trim()
+  if (!raw || input.scrollWidth <= input.clientWidth + 1) return []
+  return [raw]
+}
 const telShow = (input) => {
-  const rows = telParts(input.value)
-  if (!rows.length) return tel.host === input && telHide()
+  const rows = tipRows(input)
+  if (!rows.length) return telHide()
   const tip = document.querySelector('#tel')
   const moved = tel.host !== input
   if (moved) {
@@ -174,6 +189,8 @@ const telShow = (input) => {
   tel.host = input
   input.style.setProperty('anchor-name', '--tel')
   input.setAttribute('aria-describedby', 'tel')
+  tip.dir = input.name === 'phone' ? 'ltr' : 'auto'
+  tip.dataset.for = input.name
   tip.replaceChildren(...rows.map((text) => Object.assign(document.createElement('b'), { textContent: text })))
   if (moved && tip.matches(':popover-open')) tip.hidePopover()
   if (!tip.matches(':popover-open')) tip.showPopover()
@@ -184,7 +201,7 @@ const telAim = (input) => {
   clearTimeout(tel.wait)
   tel.wait = setTimeout(() => tel.want === input && telShow(input), 160)
 }
-const telField = (e) => e.target.closest?.('#entities input[name="phone"]')
+const telField = (e) => e.target.closest?.('#entities :is(input[name="phone"], input[name="party"])')
 const telOver = (e) => {
   const input = telField(e)
   if (input) return telAim(input)
@@ -208,7 +225,8 @@ const onType = [
   (e) => e.target.name === 'debt' && paintSign(e.target.closest('.signbox')),
   (e) => relax(e.target),
   (e) => dirty(e.target.form),
-  (e) => e.target.matches?.('#entities input[name="phone"]') && telShow(e.target),
+  (e) => e.target.matches?.('#entities caption input[type=search]') && ((query.q = e.target.value), narrow(e.target.closest('#entities'))),
+  (e) => telField(e) && telShow(e.target),
 ]
 export const typed = (e, state) => onType.map((fn) => fn(e, state))
 export const telDrop = () => ((tel.host && !tel.host.isConnected) || (tel.want && !tel.want.isConnected)) && telHide()
