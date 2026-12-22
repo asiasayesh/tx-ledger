@@ -273,15 +273,15 @@ const face = (r) =>
 const tile = (r) =>
   `<div class="item"${r.cancelled ? ' data-off' : ''}>${face(r)}<button type="button" data-act="print" data-tone="out" data-id="${r.id}">${t.print}</button>${r.cancelled ? '' : `<a class="btn" data-tone="edit" href="#/${r.id}/edit">${t.edit}</a>`}</div>`
 const heads = () => `<div class="head"><div>${['name', 'serial', 'side', 'date', 'sum'].map((k) => `<span>${t[k]}</span>`).join('')}</div><span></span><span></span></div>`
-const recent = (list) => [...new Set([...list.filter((r) => r.opened).toSorted((a, b) => b.opened - a.opened), ...list])].slice(0, 3)
-const empty = (list, top = recent(list)) => (top.length ? `<header><h2>${t.recent}</h2></header><nav class="rows">${heads()}${top.map(tile).join('')}</nav>` : blank('empty'))
+const empty = ({ list, filter }, rows = list.filter(match(filter))) =>
+  rows.length ? `<header><h2>${t.recent}</h2></header><nav class="rows">${heads()}${rows.map(tile).join('')}</nav>` : blank(list.length ? 'none' : 'empty')
 const stack = (rows) => rows.map((r) => paper(r)).join('<hr class="cut">') || blank('none')
 
 const shown = [
   [(s) => s.roster, (s) => team(s.entities, s.list)],
   [(s) => s.cur, (s) => doc(s.cur, s.list)],
   [(s) => s.span, (s) => stack(s.span)],
-  [() => true, (s) => empty(s.list)],
+  [() => true, empty],
 ]
 const opened = [
   [(s) => s.edit, (s) => editor(s.edit, s.list, s.entities)],

@@ -879,7 +879,8 @@ html[data-aside='off'] {
       z-index: 2;
       color: var(--muted);
       font-weight: 700;
-      background: var(--surface);
+      background: var(--semi-transparent);
+      backdrop-filter: blur(12px);
       border-block-end: 1px solid var(--edge);
       border-start-start-radius: 14px;
       border-start-end-radius: 14px;
