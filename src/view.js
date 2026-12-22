@@ -6,9 +6,15 @@ import brand from '@/brand.js'
 
 const byName = (a, b) => `${a.name ?? ''}`.localeCompare(`${b.name ?? ''}`, lang())
 export const order = { col: 'name', dir: 1 }
+export const rank = { col: '', dir: 1 }
+export const look = { q: '' }
 const dirs = { 1: 'ascending', [-1]: 'descending' }
 export const ranked = (c) => dirs[order.col === c && order.dir] || 'none'
+export const listed = (c) => dirs[rank.col === c && rank.dir] || 'none'
 export const flip = (c) => ((order.dir = order.col === c ? -order.dir : 1), (order.col = c))
+export const turn = (c) => ((rank.dir = rank.col === c ? -rank.dir : 1), (rank.col = c))
+const keys = { name: (r) => `${r.party ?? ''}`, sum: (r) => r.sum || 0 }
+export const byRank = (a, b) => rank.col && rank.dir * cmp(keys[rank.col](a), keys[rank.col](b))
 const cmp = (a, b) => ([a, b].every((x) => typeof x === 'number') ? a - b : `${a}`.localeCompare(`${b}`, lang()))
 const h = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt()};`)
 
@@ -138,7 +144,7 @@ const dues = (v, keys = Object.keys(v), side = 'sale') => keys.map((k) => `<p cl
 
 const bar = (r) =>
   [
-    !r.cancelled && `<a class="btn" data-tone="edit" href="#/${r.id}/edit">${t.edit}</a>`,
+    `<a class="btn" data-tone="edit" href="#/${r.id}/edit">${t.edit}</a>`,
     `<button type="button" data-act="cancel" data-tone="cancel" data-id="${r.id}" aria-pressed="${r.cancelled ? 'true' : 'false'}">${t.cancelled}</button>`,
     `<button type="button" data-act="remove" data-tone="del" data-id="${r.id}">${t.remove}</button>`,
     `<button type="button" data-act="print" data-tone="out">${t.print}</button>`,
@@ -296,10 +302,14 @@ const face = (r) =>
     .map((s) => `<span>${s}</span>`)
     .join('')}</small><b data-tone="debit">${num(r.sum)}</b></a>`
 const tile = (r) =>
-  `<div class="item"${r.cancelled ? ' data-off' : ''}>${face(r)}<button type="button" data-act="print" data-tone="out" data-id="${r.id}">${t.print}</button>${r.cancelled ? '' : `<a class="btn" data-tone="edit" href="#/${r.id}/edit">${t.edit}</a>`}</div>`
-const heads = () => `<div class="head"><div>${['name', 'serial', 'side', 'date', 'sum'].map((k) => `<span>${t[k]}</span>`).join('')}</div><span></span><span></span></div>`
+  `<div class="item" data-party="${h(r.party)}"${r.cancelled ? ' data-off' : ''}>${face(r)}<button type="button" data-act="print" data-tone="out" data-id="${r.id}">${t.print}</button><a class="btn" data-tone="edit" href="#/${r.id}/edit">${t.edit}</a></div>`
+const sorts = new Set(['name', 'sum'])
+const heads = () =>
+  `<div class="head"><div>${['name', 'serial', 'side', 'date', 'sum'].map((k) => (sorts.has(k) && `<span data-act="sort" data-col="${k}" tabindex="0" aria-sort="${listed(k)}">${t[k]}</span>`) || `<span>${t[k]}</span>`).join('')}</div><span></span><span></span></div>`
 const empty = ({ list, filter }, rows = list.filter(match(filter))) =>
-  rows.length ? `<header><h2>${t.recent}</h2></header><nav class="rows">${heads()}${rows.map(tile).join('')}</nav>` : blank(list.length ? 'none' : 'empty')
+  rows.length
+    ? `<header><h2>${t.recent}</h2><input type="search" placeholder="${h(t.find)}" autocomplete="off" value="${h(look.q)}"></header><nav class="rows">${heads()}${(rank.col ? rows.toSorted(byRank) : rows).map(tile).join('')}</nav>`
+    : blank(list.length ? 'none' : 'empty')
 const stack = (rows) => rows.map((r) => paper(r)).join('<hr class="cut">') || blank('none')
 
 const shown = [

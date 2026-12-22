@@ -6,7 +6,7 @@ import * as db from '@/store.js'
 import { act, bootTheme, preview, restore, submit, toast } from '@/cmd.js'
 import { apply, letter, logoPreview } from '@/brand.js'
 import { arm, bind, mark, mode } from '@/sync.js'
-import { beforeDigits, controls, forget, hint, pin, telDrop, typed } from '@/form.js'
+import { beforeDigits, controls, forget, hint, pin, sift, telDrop, typed } from '@/form.js'
 import { busy, hold } from '@/spin.js'
 import { entityOpts, history, record, screen } from '@/view.js'
 import { lang, setLang, t } from '@/i18n.js'
@@ -34,6 +34,7 @@ const dialog = {
   },
 }
 const mounted = {
+  record: () => sift(),
   screen: (el, html, form) => {
     el.ariaLabel = screenLabel.find(([on]) => on(state))[1]()
     dialog[!!html](el, form)
@@ -128,7 +129,7 @@ const routes = {
   edit: async (id) =>
     db.get(id).then((r) => ({
       cur: r ?? null,
-      edit: r && !r.cancelled ? r : null,
+      edit: r ?? null,
       span: null,
     })),
   entities: async () => {
@@ -399,7 +400,7 @@ const wires = [
   [window, 'click', press],
   [window, 'keydown', blockEnter],
   [window, 'keydown', leave],
-  [window, 'keydown', (e) => ['Enter', ' '].includes(e.key) && e.target.matches?.('th[data-act=sort]') && (e.preventDefault(), e.target.click())],
+  [window, 'keydown', (e) => ['Enter', ' '].includes(e.key) && e.target.matches?.('[data-act=sort]') && (e.preventDefault(), e.target.click())],
   [window, 'beforeinstallprompt', promptInstall],
   [window, 'appinstalled', clearInstall],
   [window, 'submit', send],

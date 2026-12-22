@@ -1,6 +1,6 @@
 import { ascii, grouped, money, num, pole, sense, signed, t, toNum } from '@/i18n.js'
 import { balance, sideOf as recordSide } from '@/ledger.js'
-import { entityOpts, entitySelect } from '@/view.js'
+import { entityOpts, entitySelect, look } from '@/view.js'
 import { fields, link } from '@/fields.js'
 import { seek } from '@/search.js'
 
@@ -13,6 +13,12 @@ export const narrow = (form) => {
   if (!box) return
   if (box.value !== query.q) box.value = query.q
   ;[...form.querySelectorAll('.entities tbody tr')].map((tr) => (tr.hidden = !seek(query.q, tr.querySelector('[name=party]')?.value ?? '')))
+}
+export const sift = (root = document.querySelector('#record')) => {
+  const box = root?.querySelector?.(':scope > header input[type=search]')
+  if (!box) return
+  if (box.value !== look.q) box.value = look.q
+  ;[...root.querySelectorAll('.rows .item')].map((el) => (el.hidden = !seek(look.q, el.dataset.party ?? '')))
 }
 export const dirty = (form) => form?.querySelector('button.primary')?.toggleAttribute('data-dirty', live(form) !== origin[form.id]?.json)
 export const forget = (id) => (origin[id] = null)
@@ -226,6 +232,7 @@ const onType = [
   (e) => relax(e.target),
   (e) => dirty(e.target.form),
   (e) => e.target.matches?.('#entities caption input[type=search]') && ((query.q = e.target.value), narrow(e.target.closest('#entities'))),
+  (e) => e.target.matches?.('#record > header input[type=search]') && ((look.q = e.target.value), sift(e.target.closest('#record'))),
   (e) => telField(e) && telShow(e.target),
 ]
 export const typed = (e, state) => onType.map((fn) => fn(e, state))

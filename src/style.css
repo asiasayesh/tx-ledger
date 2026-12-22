@@ -844,6 +844,13 @@ html[data-aside='off'] {
       font-size: 1.15em;
       font-weight: 800;
     }
+    & input[type='search'] {
+      border-radius: 12px;
+      flex: none;
+      margin-inline-start: auto;
+      width: min(20rem, 40%);
+      font-weight: 600;
+    }
   }
   & .cut {
     width: 6rem;
@@ -898,6 +905,16 @@ html[data-aside='off'] {
           justify-self: end;
           min-width: 5.5rem;
           text-align: end;
+        }
+        & [data-act='sort'] {
+          cursor: pointer;
+          user-select: none;
+          &[aria-sort='ascending']::after {
+            content: ' ↑';
+          }
+          &[aria-sort='descending']::after {
+            content: ' ↓';
+          }
         }
       }
     }

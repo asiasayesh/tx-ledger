@@ -3,7 +3,7 @@ import { account, figures, net, sideOf, tally } from '@/ledger.js'
 import { apply, follow, letter, showLogo, values } from '@/brand.js'
 import { controls, dirty, entries, gate, hint, read, recalc } from '@/form.js'
 import { day, setLang, signed, t, toNum } from '@/i18n.js'
-import { flip, lined, lines, paper, ranked, statement } from '@/view.js'
+import { flip, lined, lines, paper, ranked, statement, turn } from '@/view.js'
 import { flush } from '@/sync.js'
 import { spun } from '@/spin.js'
 
@@ -192,7 +192,8 @@ const acts = {
     ;[...box.querySelectorAll('[data-act=sign]')].map((b) => (b.ariaPressed = `${b === el}`))
     box.querySelector('[name=debt]').dispatchEvent(new Event('input', { bubbles: true }))
   },
-  sort: (el, _, table = el.closest('table'), body = table.tBodies[0]) => {
+  sort: (el, { drop, paint }, table = el.closest('table'), body = table?.tBodies[0]) => {
+    if (!table) return (turn(el.dataset.col), drop('record'), paint())
     flip(el.dataset.col)
     ;[...body.rows].toSorted(lined).map((tr) => body.append(tr))
     ;[...table.tHead.rows[0].cells].map((th) => th.dataset.col && th.setAttribute('aria-sort', ranked(th.dataset.col)))
