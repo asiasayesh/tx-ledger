@@ -51,9 +51,6 @@ const thead = (k, extra = '', side = 'sale') => `<thead><tr>${grids[k].cols.map(
 const plus = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>'
 const cross = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg>'
 const adder = (k, side, tone) =>
-  ({
-    entities: `<a class="btn add" href="#/entities/new" aria-label="${t.addEntity}" title="${t.addEntity}">${plus}</a>`,
-  })[k] ??
   `<button type="button" class="add" data-act="row" data-of="${k}"${tone ? ` data-tone="${tone}"` : ''} aria-label="${ts(side, grids[k].add)}" title="${ts(side, grids[k].add)}">${plus}</button>`
 const caption = (k, cap) =>
   ({
@@ -61,7 +58,7 @@ const caption = (k, cap) =>
   })[k] ??
   (cap && `<caption>${cap}</caption>`)
 const grid = (k, body, cap = '', side = 'sale', tone = grids[k].tone) =>
-  `<table class="${k}"${tone ? ` data-tone="${tone}"` : ''}>${caption(k, cap) || ''}${thead(k, '<th></th>', side)}<tbody>${body}</tbody></table>${adder(k, side, tone)}`
+  `<table class="${k}"${tone ? ` data-tone="${tone}"` : ''}>${caption(k, cap) || ''}${thead(k, '<th></th>', side)}<tbody>${body}</tbody></table>${k === 'entities' ? '' : adder(k, side, tone)}`
 
 const bit = (k, v) => v && `${t[k]} ${h(digits(v))}`
 const motto = () => tr(brand.tagline) || t.sample

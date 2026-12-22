@@ -18,7 +18,6 @@ export const fields = {
 
 export const grids = {
   entities: {
-    add: 'addEntity',
     cols: ['row', 'name', 'phone', 'kind', 'records', 'balance'],
   },
   items: {

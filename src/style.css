@@ -319,10 +319,10 @@ button,
       }
     }
   }
-  & menu :is(button, .btn):not(.primary, [data-t='new']) {
+  & menu :is(button, .btn):not(.primary, [data-t='new'], [data-t='newEntity']) {
     background: var(--bg);
   }
-  & [data-t='new'] {
+  & :is([data-t='new'], [data-t='newEntity']) {
     grid-auto-flow: column;
     gap: 8px;
     height: 56px;
