@@ -3,7 +3,7 @@ import '@/doc.css'
 import '@/print.css'
 import '@/style.css'
 import * as db from '@/store.js'
-import { act, bootTheme, preview, restore, submit, toast } from '@/cmd.js'
+import { act, askClash, bootTheme, preview, restore, submit, takeRemote, toast } from '@/cmd.js'
 import { apply, letter, logoPreview } from '@/brand.js'
 import { arm, bind, mark, mode } from '@/sync.js'
 import { beforeDigits, controls, forget, hint, pin, sift, telDrop, typed } from '@/form.js'
@@ -14,7 +14,6 @@ import { check } from '@/remote.js'
 import { version } from '../package.json'
 
 const $ = (s) => document.querySelector(s)
-
 const regions = { list: history, record, screen }
 const cache = {}
 const screenLabel = [
@@ -69,7 +68,6 @@ const paint = () => {
   $('#record').scrollTop = $('#record').scrollHeight
   scrollTo(0, document.documentElement.scrollHeight)
 }
-
 const schedule = () => (schedule.id ||= requestAnimationFrame(() => ((schedule.id = 0), paint())))
 const ticket = { n: 0 }
 const from = (n) => {
@@ -203,10 +201,13 @@ const creds = (form = $('#io')) => ({ on: form.elements.remote.value === 'on', p
 const stored = () => ({ on: localStorage.remote === 'on', pat: localStorage.pat ?? '', repo: (localStorage.repo ?? '').trim() })
 const edited = (row, now = stored()) => row.pat !== now.pat || row.repo !== now.repo
 const commit = (row) => {
+  const first = localStorage.remote !== 'on'
+  if (row.repo !== (localStorage.repo ?? '').trim()) delete localStorage.sha
   localStorage.repo = row.repo
   localStorage.pat = row.pat
   localStorage.remote = 'on'
   arm(true)
+  if (first && localStorage.auto === 'on') mark(0)
 }
 const probe = (wait = 0) => {
   clearTimeout(probe.id)
@@ -366,7 +367,7 @@ const local = {
     const next = el.ariaPressed !== 'true'
     localStorage.auto = next ? 'on' : ''
     el.ariaPressed = `${next}`
-    if (next && localStorage.out === '1') mark(0)
+    if (next) mark(0)
   },
   dates: (el) =>
     ['from', 'to'].map((name) => {
@@ -413,7 +414,7 @@ const wires = [
     },
   ],
   [window, 'hashchange', route],
-  [window, 'offline', paintLink],
+  [window, 'offline', () => (paintLink(), localStorage.remote === 'on' && db.copy())],
   [window, 'online', wake],
   [window, 'sync', paintLink],
   [window, 'beforeprint', () => preview(state)],
@@ -428,7 +429,6 @@ const wires = [
   ],
 ]
 wires.map(([el, ev, fn, opt]) => el.addEventListener(ev, fn, opt))
-
 $('#settings [data-ver]').textContent = `v${version}`
 bootTheme()
 setLang(localStorage.lang ?? lang())
@@ -436,7 +436,7 @@ aside()
 showRemote()
 if (localStorage.remote === 'on') probe()
 setW(+localStorage.w || 340)
-bind({ send: db.send, ship: db.ship })
+bind({ ask: askClash, send: db.send, ship: db.ship, take: () => takeRemote(ctx()) })
 if (localStorage.out === '1') mark()
 navigator.storage.persist()
 const boot = reload().then(route)

@@ -1,8 +1,11 @@
 import { t } from '@/i18n.js'
 
 const file = 'db.sqlite'
+const folder = 'backups'
 const json = 'application/vnd.github+json'
+const keep = 7
 const version = '2026-03-10'
+const dated = /^\d{4}-\d{2}-\d{2}\.sqlite$/
 
 const repoOf = (raw = localStorage.repo ?? '') => {
   const m = raw.trim().match(/^(?:https?:\/\/github\.com\/)?([^/\s]+)\/([^/\s#?]+?)(?:\.git)?\/?$/)
@@ -19,6 +22,8 @@ const headers = (accept = json, pat = localStorage.pat ?? '') => ({
 const api = (spec, suffix = '') => `https://api.github.com/repos/${spec.owner}/${spec.repo}${suffix}`
 const reject = (code) => Promise.reject(Object.assign(new Error(t[code] ?? code), { code }))
 const stamp = () => new Date().toISOString().slice(0, 16).replace('T', ' ')
+const day = () => new Date().toLocaleDateString('sv')
+export const snap = () => `${folder}/${day()}.sqlite`
 const codeOf = (res, table, miss) => table[res.status] ?? (res.ok ? null : miss)
 const fileCode = { 404: 'remoteEmpty' }
 const repoCode = { 401: 'remoteDenied', 403: 'remoteDenied' }
@@ -28,7 +33,7 @@ const readRepo = async (spec, pat) => {
   const body = fault ? null : await res.json()
   return { body, fault: fault ?? (body.private ? null : 'remotePublic') }
 }
-const readFile = (spec, accept, pat) => fetch(api(spec, `/contents/${file}`), { headers: headers(accept, pat) })
+const readPath = (spec, path, accept, pat) => fetch(api(spec, `/contents/${path}`), { headers: headers(accept, pat) })
 
 export const check = async (raw = (localStorage.repo ?? '').trim(), pat = localStorage.pat ?? '') => {
   const spec = repoOf(raw)
@@ -36,7 +41,7 @@ export const check = async (raw = (localStorage.repo ?? '').trim(), pat = localS
   if (!spec) return 'remoteBad'
   const { fault } = await readRepo(spec, pat)
   if (fault) return fault
-  const found = await readFile(spec, 'application/vnd.github.object+json', pat)
+  const found = await readPath(spec, file, 'application/vnd.github.object+json', pat)
   return codeOf(found, fileCode, 'remoteDenied') ?? 'remoteOk'
 }
 
@@ -49,23 +54,58 @@ const open = async () => {
   return { branch: body.default_branch, owner: spec.owner, repo: spec.repo }
 }
 
-const meta = async (spec) => {
-  const res = await readFile(spec, 'application/vnd.github.object+json')
+const meta = async (spec, path = file) => {
+  const res = await readPath(spec, path, 'application/vnd.github.object+json')
   if (res.status === 404) return null
   const fault = codeOf(res, fileCode, 'remoteDenied')
   if (fault) return reject(fault)
   return res.json()
 }
 
-export const draft = async () => {
+export const draft = async (path = file) => {
   const spec = await open()
   if (!spec) return null
-  const prev = await meta(spec)
+  const prev = await meta(spec, path)
   return {
     branch: spec.branch,
     headers: headers(),
     message: `backup ${stamp()}`,
     sha: prev?.sha,
-    url: api(spec, `/contents/${file}`),
+    url: api(spec, `/contents/${path}`),
   }
+}
+
+export const peek = async () => {
+  const spec = await open()
+  return spec ? ((await meta(spec))?.sha ?? '') : ''
+}
+
+export const clash = async () => {
+  const sha = await peek()
+  return !!sha && sha !== (localStorage.sha ?? '')
+}
+
+export const pull = async () => {
+  const spec = await open()
+  if (!spec) return reject('remoteNeed')
+  const res = await readPath(spec, file, 'application/vnd.github.raw')
+  if (res.status === 404) return reject('remoteEmpty')
+  if (!res.ok) return reject('remoteDenied')
+  return new Uint8Array(await res.arrayBuffer())
+}
+
+const drop = (spec, row) =>
+  fetch(api(spec, `/contents/${row.path}`), {
+    body: JSON.stringify({ message: `backup ${stamp()}`, sha: row.sha }),
+    headers: headers(),
+    method: 'DELETE',
+  })
+
+export const prune = async () => {
+  const spec = await open()
+  if (!spec) return
+  const res = await fetch(api(spec, `/contents/${folder}`), { headers: headers() }).catch(() => null)
+  if (!res?.ok) return
+  const rows = (await res.json()).filter((r) => r.type === 'file' && dated.test(r.name)).toSorted((a, b) => a.name.localeCompare(b.name))
+  await rows.slice(0, -keep).reduce((p, row) => p.then(() => drop(spec, row)), Promise.resolve())
 }

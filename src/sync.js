@@ -1,9 +1,10 @@
-import { draft } from '@/remote.js'
+import { clash, draft, peek, prune, snap } from '@/remote.js'
 
 const later = 30_000
-const q = { busy: false, flight: null, more: false, ok: null, send: null, ship: null, timer: 0 }
+const q = { ask: null, busy: false, flight: null, hold: false, more: false, ok: null, send: null, ship: null, take: null, timer: 0 }
 const settle = 2000
 const denied = Object.assign(new Error('remoteDenied'), { code: 'remoteDenied' })
+const held = Object.assign(new Error('clash'), { code: 'clash' })
 
 const due = (ms) => {
   clearTimeout(q.timer)
@@ -16,11 +17,13 @@ const finish = (sent) => {
   q.more = false
   if (sent && !follow) delete localStorage.out
   if (localStorage.remote !== 'on') return
+  if (q.hold) return
   if (!sent) return navigator.onLine && q.ok && due(later)
   if (follow) due(0)
 }
 
 const fail = (e) => {
+  if (e?.code === 'clash') q.hold = true
   if (e?.code === 'remoteDenied') {
     q.ok = false
     dispatchEvent(new Event('sync'))
@@ -28,16 +31,43 @@ const fail = (e) => {
   finish(false)
 }
 
-const upload = async () => {
-  const body = await draft()
-  if (!body) return false
+const sendPath = async (path) => {
+  const body = await draft(path)
+  if (!body) return { ok: false, status: 0 }
   await q.ship()
-  const sent = await q.send(body)
-  const next = sent.status === 409 && (await draft())
-  const again = next ? await q.send(next) : sent
-  if (again.ok) return true
-  if (!again.status) return Promise.reject(new Error('offline'))
-  return Promise.reject(denied)
+  return q.send(body)
+}
+
+const allow = async () => {
+  const pick = await q.ask?.()
+  if (pick === 'ok') return 'go'
+  if (pick === 'pull') return (await q.take?.()) ? 'pulled' : 'stop'
+  return 'stop'
+}
+
+const upload = async (again) => {
+  if (!again && (await clash())) {
+    const next = await allow()
+    if (next === 'pulled') return true
+    if (next !== 'go') return Promise.reject(held)
+  }
+  const sent = await sendPath('db.sqlite')
+  if (sent.status === 409 && !again) {
+    const next = await allow()
+    if (next === 'pulled') return true
+    if (next !== 'go') return Promise.reject(held)
+    return upload(true)
+  }
+  if (sent.status === 409) return Promise.reject(held)
+  if (!sent.ok) {
+    if (!sent.status) return Promise.reject(new Error('offline'))
+    return Promise.reject(denied)
+  }
+  localStorage.sha = sent.sha ?? (await peek())
+  const day = await sendPath(snap())
+  if (day.status === 409) await sendPath(snap())
+  await prune()
+  return true
 }
 
 const go = () => {
@@ -59,20 +89,20 @@ const go = () => {
 }
 
 const armed = () => q.ok && q.ship && q.send && localStorage.remote === 'on' && localStorage.out === '1' && navigator.onLine
-const run = () => (q.busy ? (q.more = true) : armed() && go())
+const run = () => (q.busy ? (q.more = true) : armed() && !q.hold && go())
 
 export const bind = (io) => Object.assign(q, io)
 
 export const flush = () => {
+  q.hold = false
   if (localStorage.remote !== 'on' || !q.ship) return Promise.resolve(false)
   if (q.flight) return q.flight.then(() => flush())
   return go()
 }
 
 export const mark = (ms = settle) => {
-  if (localStorage.remote !== 'on') return
   localStorage.out = '1'
-  if (localStorage.auto !== 'on' || !q.ok || !navigator.onLine) return
+  if (localStorage.remote !== 'on' || localStorage.auto !== 'on' || !q.ok || !navigator.onLine) return
   if (q.busy) return (q.more = true)
   due(ms)
 }
@@ -89,4 +119,7 @@ export const mode = (on = localStorage.remote === 'on') => {
   return 'bad'
 }
 
-addEventListener('online', () => localStorage.out === '1' && q.ok && mark(0))
+addEventListener('online', () => {
+  q.hold = false
+  if (localStorage.out === '1' && q.ok) mark(0)
+})

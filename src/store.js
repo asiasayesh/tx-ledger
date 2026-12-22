@@ -22,8 +22,8 @@ life.map(([ev, fn]) => addEventListener(ev, fn))
 seen()
 const pending = new Map()
 const ups = new Map()
-up.onmessage = ({ data: { id, ok, status } }) => {
-  ups.get(id)?.({ ok, status })
+up.onmessage = ({ data: { id, ok, sha, status } }) => {
+  ups.get(id)?.({ ok, sha, status })
   ups.delete(id)
 }
 
@@ -41,7 +41,17 @@ const call = (op, ...args) => {
 }
 
 const exec = (sql, ...bind) => call('exec', sql, bind)
-const wrote = (job) => job.then((value) => (mark(), value))
+export const copy = () => call('copy')
+const snap = () => {
+  clearTimeout(snap.id)
+  snap.id = setTimeout(copy, 2000)
+}
+const wrote = (job, keep) =>
+  job.then((value) => {
+    mark()
+    if (!keep) snap()
+    return value
+  })
 const num = (v) => Number(v) || 0
 const row = (r) => ({
   ...r,
@@ -130,11 +140,11 @@ export const sync = (rows) => {
 }
 export const put = (e) => wrote(exec('INSERT INTO entities (name, kind, debt, phone) VALUES (?, ?, ?, ?)', e.name, e.kind, e.debt ?? 0, tel(e.phone)))
 export const wipe = () =>
-  wrote(
+  copy().then(() =>
     call(
       'tx',
       ['payments', 'items', 'records', 'entities'].map((k) => [`DELETE FROM ${k}`]),
-    ),
+    ).then((value) => (delete localStorage.out, value)),
   )
 export const drop = (id) =>
   wrote(
@@ -153,7 +163,7 @@ export const send = (body) => {
   up.postMessage({ ...body, id })
   return promise
 }
-export const load = (bytes) => wrote(call('load', bytes))
+export const load = (bytes) => copy().then(() => wrote(call('load', bytes), true))
 
 const brandSql = `INSERT INTO brand (id, name, tagline, phone, fax, mobile, logo, mime) VALUES (1, ?, ?, ?, ?, ?, ?, ?)
   ON CONFLICT (id) DO UPDATE SET name = excluded.name, tagline = excluded.tagline, phone = excluded.phone, fax = excluded.fax, mobile = excluded.mobile,

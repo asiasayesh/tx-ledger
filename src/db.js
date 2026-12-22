@@ -55,12 +55,11 @@ const backup = async (pool) => {
   const dir = await (await navigator.storage.getDirectory()).getDirectoryHandle('backups', { create: true })
   const names = await Array.fromAsync(dir.keys())
   const name = `${new Date().toLocaleDateString('sv')}.sqlite3`
-  if (names.includes(name)) return
   const out = await (await dir.getFileHandle(name, { create: true })).createWritable()
   await out.write(pool.exportFile(file))
   await out.close()
   await Promise.all(
-    [...names, name]
+    [...new Set([...names, name])]
       .toSorted()
       .slice(0, -keep)
       .map((n) => dir.removeEntry(n)),

@@ -4,6 +4,7 @@ import { apply, follow, letter, showLogo, values } from '@/brand.js'
 import { controls, dirty, entries, gate, hint, read, recalc } from '@/form.js'
 import { day, setLang, signed, t, toNum } from '@/i18n.js'
 import { flip, lined, lines, paper, ranked, statement, turn } from '@/view.js'
+import { peek, pull } from '@/remote.js'
 import { flush } from '@/sync.js'
 import { spun } from '@/spin.js'
 
@@ -28,10 +29,13 @@ const download = (bytes, name) =>
     href: URL.createObjectURL(new Blob([bytes])),
   }).click()
 
-const ask = ({ title, body, ok }, dlg = $('#ask')) => {
+const ask = ({ title, body, ok, pull }, dlg = $('#ask')) => {
   $('#ask-title').textContent = title
   $('#ask-body').textContent = body
   dlg.querySelector('[value=ok]').textContent = ok
+  const extra = dlg.querySelector('[value=pull]')
+  extra.hidden = !pull
+  extra.textContent = pull ?? ''
   dlg.returnValue = ''
   dlg.showModal()
   return new Promise((resolve) => {
@@ -40,11 +44,11 @@ const ask = ({ title, body, ok }, dlg = $('#ask')) => {
       finish.done = true
       resolve(yes)
     }
-    dlg.onclose = () => finish(dlg.returnValue === 'ok')
+    dlg.onclose = () => finish(dlg.returnValue === 'ok' || dlg.returnValue === 'pull' ? dlg.returnValue : false)
     dlg.querySelector('form').onsubmit = (e) => {
       e.preventDefault()
       e.stopPropagation()
-      finish(e.submitter?.value === 'ok')
+      finish(['ok', 'pull'].includes(e.submitter?.value) ? e.submitter.value : false)
       queueMicrotask(() => dlg.open && dlg.close())
     }
   })
@@ -85,6 +89,19 @@ export const restore = async (file, { reload }) => {
   await back(reload)
   note('restore', 'imported', file.name)
 }
+
+export const takeRemote = async ({ reload }) => {
+  const bytes = await pull()
+  if ((await ask({ body: t.importAsk, ok: t.import, title: t.import })) !== 'ok') return false
+  await db.load(bytes)
+  localStorage.sha = await peek()
+  delete localStorage.out
+  await back(reload)
+  note('restore', 'imported', t.repo)
+  return true
+}
+
+export const askClash = () => ask({ body: t.clashAsk, ok: t.overwrite, pull: t.pull, title: t.clash })
 
 const carried = (r, { list, entities }) => (r.entity_id ? figures(r, list, entities).prior : null)
 const draft = (state, form = $('#editor')) => form && read(form, state)
