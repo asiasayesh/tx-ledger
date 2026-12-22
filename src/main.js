@@ -183,7 +183,6 @@ const loadFile = (target, el = target.form.querySelector('[data-act=import]')) =
       target.value = ''
     })
 const signs = { remoteEmpty: 'zero', remoteOk: 'plus' }
-const hints = [['exportHint', 'exportRemote']]
 const paintRemote = (key = paintRemote.key) => {
   const el = $('#io [data-remote]')
   const text = el?.querySelector('span')
@@ -265,11 +264,8 @@ const paintLink = () => {
 const tune = (form = $('#io')) => {
   const on = form.elements.remote.value === 'on'
   form.querySelector('.remote').hidden = !on
-  hints.map(([off, live]) => {
-    const el = form.querySelector(`[data-t="${off}"], [data-t="${live}"]`)
-    el.dataset.t = on ? live : off
-    el.textContent = t[el.dataset.t]
-  })
+  form.querySelector('[data-t=exportRemote]').hidden = !on
+  form.querySelector('[data-act=cloud]').hidden = !on
   paintRemote()
   paintLink()
 }

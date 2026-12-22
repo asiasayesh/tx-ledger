@@ -102,6 +102,16 @@ const acts = {
     await db.cancel(+id)
     await route()
   },
+  cloud: (el) =>
+    spun(
+      el,
+      async () => {
+        const sent = await flush()
+        if (!sent) return toast('del', t.failed)
+        note('out', 'backed', t.repo)
+      },
+      (e) => toast('del', e.message),
+    ),
   del: async (el, { state, drop, reload }, form = el.form, tr = el.closest('tr'), ref = toNum(tr.querySelector('[name=ref]')?.value)) => {
     if (
       !(await ask({
@@ -128,8 +138,6 @@ const acts = {
     spun(
       el,
       async () => {
-        const sent = await flush().catch(() => false)
-        if (sent) return note('out', 'backed', t.repo)
         const bytes = await db.dump()
         const name = `tx-ledger-${day(Date.now())}.sqlite3`
         download(bytes, name)

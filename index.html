@@ -132,8 +132,10 @@
           <p data-remote><x-spin hidden></x-spin><span></span></p>
           <button type="button" name="auto" data-act="auto" hidden aria-pressed="false"><span data-t="autoSave"></span></button>
         </div>
+        <p data-t="exportRemote" hidden></p>
+        <button type="button" data-act="cloud" data-tone="out" hidden><x-spin hidden></x-spin><span data-t="exportCloud"></span></button>
         <p data-t="exportHint"></p>
-        <button type="button" data-act="export" data-tone="out"><x-spin hidden></x-spin><span data-t="export"></span></button>
+        <button type="button" data-act="export" data-tone="out"><x-spin hidden></x-spin><span data-t="exportFile"></span></button>
         <p data-t="importHint"></p>
         <button type="button" data-act="import" data-tone="restore"><x-spin hidden></x-spin><span data-t="import"></span></button>
         <input type="file" name="import" accept=".sqlite,.sqlite3,.db" hidden />
