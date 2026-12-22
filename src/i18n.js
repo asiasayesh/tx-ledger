@@ -19,6 +19,7 @@ const dict = {
     cancelled: 'Cancelled',
     clearLogo: 'Remove logo',
     close: 'Close',
+    closing: 'Final balance',
     company: 'Company',
     copy: {
       buy: {
@@ -183,6 +184,7 @@ const dict = {
     cancelled: 'باطل',
     clearLogo: 'حذف نشان',
     close: 'بستن',
+    closing: 'مانده نهایی',
     company: 'شرکت',
     copy: {
       buy: {

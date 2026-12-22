@@ -172,5 +172,19 @@
         border: 0.4mm solid var(--edge);
       }
     }
+    &.ledger footer {
+      & p:first-child {
+        padding: 0;
+        font-size: inherit;
+        font-weight: inherit;
+        border: 0;
+      }
+      & p:last-child {
+        padding: 3mm 4mm;
+        font-size: 14pt;
+        font-weight: 900;
+        border: 0.8mm solid var(--ink);
+      }
+    }
   }
 }

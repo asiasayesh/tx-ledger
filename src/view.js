@@ -121,7 +121,8 @@ const open = (bal) => ({
   kind: 'prior',
 })
 const cols = ['row', 'date', 'detail', 'debit', 'credit', 'mark', 'balance']
-export const statement = ({ name, from, to, opening, lines }) => `
+const hold = (n) => `${mark(n)} ${num(Math.abs(n))} ${t.currency}`
+export const statement = ({ name, from, to, opening, lines }, close = lines.at(-1)?.bal ?? opening) => `
   <article class="doc ledger">
     ${head({}, '', `<p class="party">${t.statement}: <b>${h(name)}</b></p>`, '', [
       [t.from, isoDate(from)],
@@ -131,6 +132,12 @@ export const statement = ({ name, from, to, opening, lines }) => `
       <thead><tr>${cols.map((k) => `<th>${t[k]}</th>`).join('')}</tr></thead>
       <tbody>${[open(opening), ...lines].map(posted).join('')}</tbody>
     </table>
+    <footer>
+      <p><span>${t.prior}</span><b>${hold(opening)}</b></p>
+      <p><span>${t.debit}</span><b>${num(tally(lines, 'debit'))} ${t.currency}</b></p>
+      <p><span>${t.credit}</span><b>${num(tally(lines, 'credit'))} ${t.currency}</b></p>
+      <p><span>${t.closing}</span><b>${hold(close)}</b></p>
+    </footer>
   </article>`
 
 const due = {
