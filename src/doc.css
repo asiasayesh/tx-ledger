@@ -274,6 +274,7 @@
       background: var(--semi-transparent);
       backdrop-filter: blur(12px);
       border-block-end: 1px solid var(--edge);
+      color: white;
       &[data-act='sort'] {
         cursor: pointer;
         user-select: none;

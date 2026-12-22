@@ -884,7 +884,7 @@ html[data-aside='off'] {
       position: sticky;
       top: 0;
       z-index: 2;
-      color: var(--muted);
+      color: white;
       font-weight: 700;
       background: var(--semi-transparent);
       backdrop-filter: blur(12px);
@@ -919,6 +919,9 @@ html[data-aside='off'] {
       }
     }
     & .item {
+      &[hidden] {
+        display: none;
+      }
       & > :is(button, a.btn) {
         justify-self: end;
       }
@@ -977,6 +980,7 @@ html[data-aside='off'] {
         display: block;
         min-width: 0;
         overflow: hidden;
+        color: white;
         text-overflow: ellipsis;
         white-space: nowrap;
       }
