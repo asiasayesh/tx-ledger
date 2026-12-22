@@ -242,8 +242,16 @@
     }
   }
   & .entities {
-    & tbody tr:not([hidden]) ~ tr:not([hidden]) {
-      background: repeating-linear-gradient(to right, color-mix(in oklab, var(--muted) 45%, transparent) 0 6px, transparent 6px 11px) top / 100% 1px no-repeat;
+    overflow: visible;
+    background: var(--surface);
+    border: 2px solid var(--edge);
+    border-radius: 16px;
+    box-shadow: var(--shadow);
+    & caption {
+      padding: 12px 12px 8px;
+      color: var(--ink);
+      font-size: 1.15em;
+      font-weight: 800;
     }
     & caption > span {
       display: flex;
@@ -256,6 +264,30 @@
         width: min(20rem, 40%);
         color: var(--ink);
         font-weight: 600;
+      }
+    }
+    & thead th {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      padding: 12px 12px;
+      background: var(--semi-transparent);
+      backdrop-filter: blur(12px);
+      border-block-end: 1px solid var(--edge);
+    }
+    & tbody td {
+      padding: 8px 12px;
+      vertical-align: bottom;
+      border-block-end: 1px solid var(--edge);
+    }
+    & tbody tr:not([hidden]):not(:has(~ tr:not([hidden]))) td {
+      border-block-end: 0;
+    }
+    & tbody tr:not([hidden]) {
+      @media (hover: hover) {
+        &:hover {
+          background: var(--bg);
+        }
       }
     }
     & td:first-child:not(:empty) {
@@ -290,17 +322,6 @@
       width: max-content;
       min-width: max-content;
       field-sizing: content;
-    }
-    & tbody td {
-      vertical-align: bottom;
-    }
-    & thead th:first-child {
-      border-start-start-radius: 12px;
-      border-end-start-radius: 12px;
-    }
-    & thead th:last-child {
-      border-start-end-radius: 26px;
-      border-end-end-radius: 26px;
     }
     & th:nth-child(6) {
       text-align: start;
@@ -472,6 +493,14 @@
     & button[data-act='cancel']:has(+ button[data-act='remove']) {
       margin-inline-end: 0;
     }
+  }
+  &#entities {
+    max-width: none;
+    margin-inline: 0;
+    padding: 0;
+    background: none;
+    border: 0;
+    box-shadow: none;
   }
   &#entities .acts:not(:has(.primary[data-dirty])) {
     display: none;

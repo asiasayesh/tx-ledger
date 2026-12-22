@@ -96,7 +96,6 @@ const paintSheet = (rows, state) => {
 }
 export const preview = (state) => $('#sheet').childElementCount || paintSheet(showing(state), state)
 
-const layouts = new Set(['cards', 'rows'])
 const acts = {
   cancel: async ({ dataset: { id } }, { route }) => {
     await db.cancel(+id)
@@ -152,10 +151,6 @@ const acts = {
     paint()
     paintRemote()
     paintLink()
-  },
-  layout: ({ dataset: { layout } }, { state }, next = layouts.has(layout) ? layout : 'cards') => {
-    localStorage.layout = next
-    state.layout = next
   },
   ledger: async (_, { state }) => {
     const { entity, from, to } = state.filter

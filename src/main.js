@@ -89,7 +89,6 @@ const state = new Proxy(
     edit: null,
     entities: [],
     filter: { days: '7', mode: 'date' },
-    layout: localStorage.layout === 'rows' ? 'rows' : 'cards',
     list: [],
     roster: false,
   },
@@ -318,16 +317,17 @@ const keys = { ArrowLeft: -16, ArrowRight: 16 }
 const setW = (w) => {
   const next = Math.round(w)
   document.body.style.setProperty('--w', `${next}px`)
-  localStorage.w = next
-  split.ariaValueNow = next
+  localStorage.w = split.ariaValueNow = next
 }
+const aside = (on = localStorage.aside !== 'off', el = $('[data-act=aside]')) => (
+  (localStorage.aside = document.documentElement.dataset.aside = on ? '' : 'off'),
+  Object.assign(el, { ariaPressed: `${on}` }),
+  (el.ariaLabel = el.title = t[(el.dataset.label = on ? 'hideList' : 'showList')])
+)
 
 const pick = 'input:is(:not([type]), [type=text], [type=search]):not([readonly])'
 const grab = (e) => e.target.matches(pick) && e.target.select()
-const drag = (e) => {
-  e.preventDefault()
-  split.setPointerCapture(e.pointerId)
-}
+const drag = (e) => (e.preventDefault(), split.setPointerCapture(e.pointerId))
 const slide = (e) => split.hasPointerCapture(e.pointerId) && setW(rtl() ? innerWidth - e.clientX : e.clientX)
 const nudge = (e) => keys[e.key] && setW($('#history').offsetWidth + keys[e.key] * (rtl() ? -1 : 1))
 const type = (e) => {
@@ -360,6 +360,7 @@ const promptInstall = (e) => {
   showInstall(!standalone())
 }
 const local = {
+  aside: () => aside(localStorage.aside === 'off'),
   auto: (el) => {
     const next = el.ariaPressed !== 'true'
     localStorage.auto = next ? 'on' : ''
@@ -429,6 +430,7 @@ wires.map(([el, ev, fn, opt]) => el.addEventListener(ev, fn, opt))
 $('#settings [data-ver]').textContent = `v${version}`
 bootTheme()
 setLang(localStorage.lang ?? lang())
+aside()
 showRemote()
 if (localStorage.remote === 'on') probe()
 setW(+localStorage.w || 340)

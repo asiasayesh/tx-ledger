@@ -266,27 +266,22 @@ const team = (entities, list) => `
   </form>`
 
 const meta = (r) => [`#${sn(r.id)}`, t[sideOf(r)], date(r.at)]
-const metaHtml = (r, row) =>
-  row
-    ? meta(r)
-        .map((s) => `<span>${s}</span>`)
-        .join('')
-    : meta(r).join(' · ')
-const face = (r, row) => `<a href="#/${r.id}"><b><span>${h(r.party)}</span>${badge(r)}</b><small>${metaHtml(r, row)}</small><b data-tone="debit">${num(r.sum)}</b></a>`
-const tile = (r, row) =>
-  `<div class="item"${r.cancelled ? ' data-off' : ''}>${face(r, row)}<button type="button" data-act="print" data-tone="out" data-id="${r.id}">${t.print}</button>${row && !r.cancelled ? `<a class="btn" data-tone="edit" href="#/${r.id}/edit">${t.edit}</a>` : ''}</div>`
+const face = (r) =>
+  `<a href="#/${r.id}"><b><span>${h(r.party)}</span>${badge(r)}</b><small>${meta(r)
+    .map((s) => `<span>${s}</span>`)
+    .join('')}</small><b data-tone="debit">${num(r.sum)}</b></a>`
+const tile = (r) =>
+  `<div class="item"${r.cancelled ? ' data-off' : ''}>${face(r)}<button type="button" data-act="print" data-tone="out" data-id="${r.id}">${t.print}</button>${r.cancelled ? '' : `<a class="btn" data-tone="edit" href="#/${r.id}/edit">${t.edit}</a>`}</div>`
+const heads = () => `<div class="head"><div>${['name', 'serial', 'side', 'date', 'sum'].map((k) => `<span>${t[k]}</span>`).join('')}</div><span></span><span></span></div>`
 const recent = (list) => [...new Set([...list.filter((r) => r.opened).toSorted((a, b) => b.opened - a.opened), ...list])].slice(0, 3)
-const empty = (list, layout = 'cards', top = recent(list)) =>
-  top.length
-    ? `<header><h2>${t.recent}</h2>${pick('layout', ['cards', 'rows'], layout, 1)}</header><nav class="${layout}">${top.map((r) => tile(r, layout === 'rows')).join('')}</nav>`
-    : blank('empty')
+const empty = (list, top = recent(list)) => (top.length ? `<header><h2>${t.recent}</h2></header><nav class="rows">${heads()}${top.map(tile).join('')}</nav>` : blank('empty'))
 const stack = (rows) => rows.map((r) => paper(r)).join('<hr class="cut">') || blank('none')
 
 const shown = [
   [(s) => s.roster, (s) => team(s.entities, s.list)],
   [(s) => s.cur, (s) => doc(s.cur, s.list)],
   [(s) => s.span, (s) => stack(s.span)],
-  [() => true, (s) => empty(s.list, s.layout ?? 'cards')],
+  [() => true, (s) => empty(s.list)],
 ]
 const opened = [
   [(s) => s.edit, (s) => editor(s.edit, s.list, s.entities)],
