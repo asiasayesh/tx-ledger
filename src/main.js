@@ -399,6 +399,7 @@ const wires = [
   [window, 'click', press],
   [window, 'keydown', blockEnter],
   [window, 'keydown', leave],
+  [window, 'keydown', (e) => ['Enter', ' '].includes(e.key) && e.target.matches?.('th[data-act=sort]') && (e.preventDefault(), e.target.click())],
   [window, 'beforeinstallprompt', promptInstall],
   [window, 'appinstalled', clearInstall],
   [window, 'submit', send],

@@ -1,10 +1,15 @@
 import { balance, effect, figures, net, sideOf, tally } from '@/ledger.js'
-import { date, digits, lang, mark, money, num, pole, sense, t, toNum, tr, ts, words } from '@/i18n.js'
+import { date, digits, lang, mark, money, num, pole, sense, signed, t, toNum, tr, ts, words } from '@/i18n.js'
 import { fields, fit, grids, link as linked } from '@/fields.js'
 import { hit, match, terms } from '@/search.js'
 import brand from '@/brand.js'
 
 const byName = (a, b) => `${a.name ?? ''}`.localeCompare(`${b.name ?? ''}`, lang())
+export const order = { col: 'name', dir: 1 }
+const dirs = { 1: 'ascending', [-1]: 'descending' }
+export const ranked = (c) => dirs[order.col === c && order.dir] || 'none'
+export const flip = (c) => ((order.dir = order.col === c ? -order.dir : 1), (order.col = c))
+const cmp = (a, b) => ([a, b].every((x) => typeof x === 'number') ? a - b : `${a}`.localeCompare(`${b}`, lang()))
 const h = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt()};`)
 
 const sn = (id) => digits(String(id).padStart(3, '0'))
@@ -35,7 +40,8 @@ const listing = (html) => html || blank('none')
 
 export const history = ({ list, filter, cur }) => listing(modes[filter.mode](list.filter(match(filter)), cur?.id, filter.q ?? ''))
 
-const thead = (k, extra = '', side = 'sale') => `<thead><tr>${grids[k].cols.map((c) => `<th>${ts(side, c)}</th>`).join('')}${extra}</tr></thead>`
+const th = (k, c, side) => (k === 'entities' && `<th data-act="sort" data-col="${c}" tabindex="0" aria-sort="${ranked(c)}">${ts(side, c)}</th>`) || `<th>${ts(side, c)}</th>`
+const thead = (k, extra = '', side = 'sale') => `<thead><tr>${grids[k].cols.map((c) => th(k, c, side)).join('')}${extra}</tr></thead>`
 const plus = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>'
 const cross = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg>'
 const adder = (k, side, tone) =>
@@ -160,6 +166,25 @@ const control = (name, value, extra) => input(name, value ?? '', attr(name, extr
 const opts = (pairs, cur) => pairs.map(([v, l, sign]) => `<option value="${h(v)}"${sign ? ` data-sign="${sign}"` : ''}${`${v}` === `${cur ?? ''}` ? ' selected' : ''}>${h(l)}</option>`).join('')
 const kindOpts = (cur, blank) => opts([...(blank ? [['', blank]] : []), ...fields.kind.options.map((k) => [k, t[k]])], cur)
 const standing = (e, list) => (e.debt || 0) + net(list, e.id)
+const tallyN = (e, list) => list.filter((r) => r.entity_id === e.id).length
+const field = {
+  balance: standing,
+  kind: (e) => `${t[e.kind] ?? ''}`,
+  name: (e) => `${e.name ?? ''}`,
+  phone: (e) => `${e.phone ?? ''}`,
+  records: tallyN,
+  row: (e) => e.id || 0,
+}
+export const byOrder = (list) => (a, b) => order.dir * cmp(field[order.col](a, list), field[order.col](b, list))
+const slot = {
+  balance: (tr) => signed(tr.querySelector('[name=sign]')?.value, tr.querySelector('[name=debt]')?.value),
+  kind: (tr) => tr.querySelector('[name=kind]')?.selectedOptions[0]?.textContent ?? '',
+  name: (tr) => tr.querySelector('[name=party]')?.value ?? '',
+  phone: (tr) => tr.querySelector('[name=phone]')?.value ?? '',
+  records: (tr) => toNum(tr.cells[4]?.textContent),
+  row: (tr) => toNum(tr.cells[0]?.textContent),
+}
+export const lined = (a, b) => order.dir * cmp(slot[order.col](a), slot[order.col](b))
 export const entityOpts = (entities, kind, id, list = []) =>
   opts(
     [
@@ -257,7 +282,7 @@ const team = (entities, list) => `
     ${grid(
       'entities',
       entities
-        .toSorted(byName)
+        .toSorted(byOrder(list))
         .map((e) => ent(e, list))
         .join(''),
       t.entities,
