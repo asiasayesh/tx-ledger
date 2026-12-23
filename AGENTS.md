@@ -10,7 +10,7 @@ It is a client-only app. There is no server. SQLite runs in the browser through 
 
 ## Rewrite status
 
-The app is being rewritten from vanilla JS into Svelte 5 on the `dev` branch. The rewrite is split into milestones in [MILESTONE.md](MILESTONE.md). The vanilla code is still the reference for behavior until the milestone that replaces it is complete.
+The app has been rewritten from vanilla JS into Svelte 5 on the `dev` branch. The rewrite is split into milestones in [MILESTONE.md](MILESTONE.md). The vanilla UI code lives in `archive/` as a behavior reference only.
 
 This is a rewrite. Keep behavior and the SQLite files. Do not keep the vanilla UI architecture.
 
@@ -119,13 +119,13 @@ TanStack Table is optional later only if a table needs filtering, pagination, or
 - Pass values from JS to CSS with `style:--name`. Theme child components through CSS custom properties.
 - Use `:global` only for nodes a library renders and the component cannot reach.
 - Print rules stay in one small global print sheet, rewritten for the new components.
-- Do not port `src/style.css` or `src/doc.css`.
+- Do not port `archive/src/style.css` or `archive/src/doc.css`.
 - Keep the visual identity: palettes (ink, slate, sand, blue, sea, green, plum, rose), Vazirmatn, debit and credit tones, thick round borders, RTL support.
 - Keep DOM nesting shallow.
 
 ### Calendar
 
-Keep the custom Persian calendar behavior from `src/cal.js`: Temporal Persian calendar, week starts on Saturday, native date input in English. Rebuild it as a Svelte component.
+Keep the custom Persian calendar behavior in `src/Cal.svelte`: Temporal Persian calendar, week starts on Saturday, native date input in English. `archive/src/cal.js` is the vanilla reference.
 
 ## Svelte practices
 
@@ -152,28 +152,46 @@ Follow the `svelte-core-bestpractices` skill whenever writing `.svelte` or `.sve
 
 ## Current source map
 
-Vanilla reference on `dev`:
+Live Svelte app on `dev`:
 
-- `index.html`: app shell, settings dialog, filters.
-- `src/main.js`: boot, hash routing, global events, state Proxy.
-- `src/view.js`: HTML string views for history, record, editor, entities.
-- `src/cmd.js`: actions such as save, cancel, remove, print, import, export, wipe.
-- `src/form.js`: form reading, numeric masks, validation, phone handling.
-- `src/fields.js`: field and grid definitions, party linking.
+- `index.html`: head, boot script for `theme`, `palette`, `lang`, `aside`, and `w`, splash, and the `#app` mount point.
+- `src/main.js`: imports `src/tokens.css`, mounts `App.svelte`, and registers the service worker in production.
+- `src/App.svelte`: root component with the hash router, split layout, and full-page layout.
+- `src/app.svelte.js`: shared app state class with `$state` fields.
+- `src/tokens.css`: global tokens and base reset.
+- `src/Bar.svelte`: header bar.
+- `src/History.svelte`, `src/Home.svelte`, `src/View.svelte`, `src/Span.svelte`: records browse screens.
+- `src/Cal.svelte`: from and to date filter. Native date input in English, Persian month popover in Persian.
+- `src/Edit.svelte`: full-page new and edit record form.
+- `src/Entities.svelte`: full-page entity roster and new entity form.
+- `src/form.js`: record and entity drafts, party linking, save payloads, numeric mask, phone split, and form validation helpers.
+- `src/Table.svelte`, `src/Doc.svelte`: shared sortable table and invoice document. `Doc.svelte` also renders the print paper and the ledger statement.
+- `src/Sheet.svelte`: hidden `#sheet` print host.
+- `src/print.css`: global print sheet.
+- `src/Settings.svelte`, `src/Ask.svelte`, `src/Toast.svelte`: settings dialog with the remote sync block, confirm dialog, toast.
 - `src/db.js`: SQLite worker, schema, migrations, OPFS, backups.
 - `src/store.js`: database API used by the UI.
 - `src/merge.js`: `other` entity linking and adoption.
 - `src/ledger.js`: balances, debt effect, statements.
 - `src/search.js`: fuzzy, Persian-aware search and filters.
-- `src/i18n.js`: en and fa strings, digits, money, dates.
-- `src/cal.js`: Persian calendar custom element.
-- `src/brand.js`: letterhead and logo.
+- `src/i18n.svelte.js`: reactive en and fa strings, digits, money, dates.
 - `src/remote.js`, `src/sync.js`, `src/push.js`: GitHub remote sync.
-- `src/spin.js`: busy indicator.
-- `src/style.css`, `src/doc.css`, `src/print.css`: vanilla styles.
-- `vite.config.js`: base `/tx-ledger/`, `@` alias to `src`, generated `sw.js`.
+- `vite.config.js`: base `/tx-ledger/`, `@` alias to `src`, Svelte plugin, generated `sw.js`.
 
-Keep `db.js`, `store.js`, `merge.js`, `ledger.js`, `search.js`, `remote.js`, `sync.js`, `push.js`, and `i18n.js` as the behavioral core. Replace `main.js`, `view.js`, `cmd.js`, `form.js`, and the shell markup.
+Vanilla reference in `archive/`. Live code must not import from it. Lint and format ignore it.
+
+- `archive/index.html`: vanilla app shell, settings dialog, filters.
+- `archive/src/main.js`: boot, hash routing, global events, state Proxy.
+- `archive/src/view.js`: HTML string views for history, record, editor, entities.
+- `archive/src/cmd.js`: actions such as save, cancel, remove, print, import, export, wipe.
+- `archive/src/form.js`: form reading, numeric masks, validation, phone handling.
+- `archive/src/fields.js`: field and grid definitions, party linking.
+- `archive/src/cal.js`: Persian calendar custom element.
+- `archive/src/brand.js`: letterhead and logo.
+- `archive/src/spin.js`: busy indicator.
+- `archive/src/style.css`, `archive/src/doc.css`, `archive/src/print.css`: vanilla styles.
+
+Keep `db.js`, `store.js`, `merge.js`, `ledger.js`, `search.js`, `remote.js`, `sync.js`, `push.js`, and `i18n.svelte.js` as the behavioral core. The vanilla UI modules are archived and are replaced by Svelte components.
 
 Ignore files under `.dev`.
 

@@ -7,7 +7,6 @@
   "rules": {
     "eslint/no-unused-vars": "error",
     "curly": "off",
-    "max-lines": ["error", { "max": 450 }],
     "max-depth": ["error", { "max": 120 }],
     "max-params": ["error", { "max": 8 }],
     "sort-imports": "error",
@@ -15,6 +14,22 @@
     "sort-vars": "error"
   },
   "env": {
+    "browser": true,
     "builtin": true
-  }
+  },
+  "ignorePatterns": ["archive/**", ".dev/**"],
+  "overrides": [
+    {
+      "files": ["**/*.svelte", "**/*.svelte.js"],
+      "globals": {
+        "$bindable": "readonly",
+        "$derived": "readonly",
+        "$effect": "readonly",
+        "$host": "readonly",
+        "$inspect": "readonly",
+        "$props": "readonly",
+        "$state": "readonly"
+      }
+    }
+  ]
 }

@@ -4,5 +4,6 @@
   "trailingComma": "all",
   "semi": false,
   "singleQuote": true,
-  "quoteProps": "as-needed"
+  "quoteProps": "as-needed",
+  "ignorePatterns": ["archive/**", ".dev/**"]
 }

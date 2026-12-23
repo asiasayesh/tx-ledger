@@ -1,4 +1,4 @@
-import { ascii, span, t, text } from '@/i18n.js'
+import { ascii, span, t, text } from '@/i18n.svelte.js'
 import { sideOf } from '@/ledger.js'
 
 const folds = [

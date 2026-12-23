@@ -1,0 +1,305 @@
+@property --hue {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 250;
+}
+
+:root {
+  --hue: 250;
+  --accent-l: 15;
+  --accent-c: 0.006;
+  --ink: light-dark(oklch(14.5% 0.004 250), oklch(96% 0.004 250));
+  --muted: light-dark(oklch(48% 0.008 250), oklch(70% 0.008 250));
+  --bg: light-dark(oklch(98.2% 0.002 250), oklch(0% 0 0));
+  --surface: light-dark(oklch(0.9 0 0), oklch(12.5% 0.004 250));
+  --edge: light-dark(oklch(91.5% 0.004 250), oklch(27% 0.005 250));
+  --accent: light-dark(oklch(15% 0.006 250), oklch(98% 0.004 250));
+  --accent-soft: light-dark(oklch(91% 0.004 250), oklch(22% 0.006 250));
+  --on-accent: light-dark(oklch(99% 0 0), oklch(9% 0 0));
+  --seg: light-dark(color-mix(in oklab, var(--ink) 6%, var(--bg)), color-mix(in oklab, var(--ink) 8%, black));
+  --seg-line: light-dark(color-mix(in oklab, var(--ink) 40%, var(--edge)), color-mix(in oklab, var(--ink) 40%, black));
+  --seg-idle: light-dark(var(--surface), color-mix(in oklab, var(--ink) 16%, black));
+  --danger: 25;
+  --magenta: 328;
+  --debit: 55;
+  --cost: 205;
+  --edit: 85;
+  --credit: 155;
+  --out: 250;
+  --shadow: 0 1px 2px light-dark(oklch(0% 0 0 / 5%), oklch(0% 0 0 / 40%));
+  --r: 8px;
+  --r-sm: 6px;
+  --h: 44px;
+  --gap: 14px;
+  --w: 340px;
+  color-scheme: light dark;
+  accent-color: var(--accent);
+  font:
+    16px / 1.55 Vazirmatn,
+    Vazir,
+    system-ui,
+    sans-serif;
+  color: var(--ink);
+  background: var(--bg);
+  transition: --hue 0.35s;
+
+  &[data-theme='light'] {
+    color-scheme: light;
+  }
+
+  &[data-theme='dark'] {
+    color-scheme: dark;
+  }
+}
+
+:is(:root, [data-swatch]) {
+  &:is([data-palette='slate'], [data-palette='sand'], [data-palette='blue'], [data-palette='sea'], [data-palette='green'], [data-palette='plum'], [data-palette='rose']) {
+    --accent: oklch(calc(var(--accent-l) * 1%) var(--accent-c) var(--hue));
+    --accent-soft: light-dark(oklch(96% 0.014 var(--hue)), oklch(22% 0.02 var(--hue)));
+    --on-accent: oklch(99% 0.004 var(--hue));
+  }
+
+  &[data-palette='ink'] {
+    --hue: 250;
+    --accent-l: 15;
+    --accent-c: 0.006;
+    --accent: light-dark(oklch(15% 0.006 250), oklch(98% 0.004 250));
+    --accent-soft: light-dark(oklch(91% 0.004 250), oklch(22% 0.006 250));
+    --on-accent: light-dark(oklch(99% 0 0), oklch(9% 0 0));
+  }
+
+  &[data-palette='slate'] {
+    --hue: 252;
+    --accent-l: 42;
+    --accent-c: 0.055;
+  }
+
+  &[data-palette='sand'] {
+    --hue: 78;
+    --accent-l: 46;
+    --accent-c: 0.04;
+  }
+
+  &[data-palette='blue'] {
+    --hue: 255;
+    --accent-l: 48;
+    --accent-c: 0.12;
+  }
+
+  &[data-palette='sea'] {
+    --hue: 200;
+    --accent-l: 46;
+    --accent-c: 0.07;
+  }
+
+  &[data-palette='green'] {
+    --hue: 158;
+    --accent-l: 44;
+    --accent-c: 0.09;
+  }
+
+  &[data-palette='plum'] {
+    --hue: 305;
+    --accent-l: 48;
+    --accent-c: 0.09;
+  }
+
+  &[data-palette='rose'] {
+    --hue: 348;
+    --accent-l: 48;
+    --accent-c: 0.13;
+  }
+}
+
+[data-tone] {
+  --tone-soft: light-dark(oklch(96% 0.022 var(--tone)), oklch(24% 0.03 var(--tone)));
+  --tone-ink: light-dark(oklch(40% 0.07 var(--tone)), oklch(84% 0.05 var(--tone)));
+  --tone-solid: oklch(48% 0.1 var(--tone));
+
+  &:is([data-tone='del'], [data-tone='cancel']) {
+    --tone: var(--danger);
+  }
+
+  &:is([data-tone='debit'], [data-tone='restore']) {
+    --tone: var(--debit);
+  }
+
+  &[data-tone='cost'] {
+    --tone: var(--cost);
+  }
+
+  &[data-tone='edit'] {
+    --tone: var(--edit);
+  }
+
+  &[data-tone='credit'] {
+    --tone: var(--credit);
+  }
+
+  &[data-tone='out'] {
+    --tone: var(--out);
+  }
+}
+
+[data-sign='plus'] {
+  color: light-dark(oklch(44% 0.14 155), oklch(78% 0.14 155));
+}
+
+[data-sign='minus'] {
+  color: light-dark(oklch(50% 0.19 25), oklch(76% 0.15 25));
+}
+
+[data-sign='zero'] {
+  color: var(--muted);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+body {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: var(--gap);
+  height: 100dvh;
+  padding: var(--gap);
+
+  @media screen {
+    font-size: 18px;
+    font-weight: 600;
+  }
+
+  @media (max-width: 680px) {
+    height: auto;
+    min-height: 100dvh;
+  }
+}
+
+#app {
+  display: contents;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+:is(input, select, button, .btn) {
+  font: inherit;
+  color: inherit;
+  border: 1px solid var(--edge);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  padding: 2px 0;
+  align-items: center;
+}
+
+:is(input, select):not([type='radio'], [type='hidden'], [type='file']) {
+  height: var(--h);
+  padding-inline: 10px;
+  min-width: 0;
+  background: var(--bg);
+
+  &:focus-visible {
+    border-color: var(--accent);
+    outline-offset: 1px;
+  }
+}
+
+:is(button, .btn) {
+  display: inline-grid;
+  place-items: center;
+  height: var(--h);
+  padding-inline: 14px;
+  border-width: 2px;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background 0.15s,
+    border-color 0.15s,
+    color 0.15s,
+    scale 0.15s;
+
+  &:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+  }
+
+  &:active:not(:disabled) {
+    scale: 0.97;
+  }
+
+  @media (hover: hover) {
+    &:hover:not(:disabled) {
+      background: var(--bg);
+    }
+  }
+
+  &.primary {
+    background: var(--accent);
+    color: var(--on-accent);
+    border-color: var(--accent);
+    font-weight: 700;
+  }
+
+  &[data-tone] {
+    background: var(--tone-soft);
+    color: var(--tone-ink);
+    border-color: color-mix(in oklch, var(--tone-solid) 45%, transparent);
+
+    @media (hover: hover) {
+      &:hover:not(:disabled) {
+        border-color: var(--tone-solid);
+      }
+    }
+  }
+
+  &.icon {
+    width: var(--h);
+    padding: 0;
+    border-radius: 50%;
+
+    & svg {
+      width: 20px;
+      height: 20px;
+    }
+  }
+}
+
+dialog {
+  color: inherit;
+  background: var(--surface);
+  border: 2px solid var(--edge);
+  border-radius: var(--r);
+  box-shadow: var(--shadow);
+  opacity: 0;
+  scale: 0.98;
+  transition:
+    opacity 0.15s,
+    scale 0.15s,
+    display 0.15s allow-discrete,
+    overlay 0.15s allow-discrete;
+
+  &:modal {
+    overscroll-behavior: contain;
+  }
+
+  &[open] {
+    opacity: 1;
+    scale: 1;
+
+    @starting-style {
+      opacity: 0;
+      scale: 0.98;
+    }
+  }
+
+  &::backdrop {
+    overflow: hidden;
+    overscroll-behavior: contain;
+    background: light-dark(oklch(0% 0 0 / 40%), oklch(0% 0 0 / 64%));
+  }
+}

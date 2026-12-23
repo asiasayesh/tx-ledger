@@ -1,3 +1,5 @@
+import { SvelteDate } from 'svelte/reactivity'
+
 const dict = {
   en: {
     addEntity: 'Add entity',
@@ -75,6 +77,8 @@ const dict = {
     lang: 'فا',
     language: 'Language',
     last: 'Last',
+    leave: 'Leave',
+    leaveAsk: 'Leave this page and lose unsaved changes?',
     ledger: 'Print ledger',
     letterSaved: 'Letterhead saved',
     letterhead: 'Letterhead',
@@ -94,6 +98,7 @@ const dict = {
     new: 'New record',
     newEntity: 'New entity',
     next: 'fa',
+    nextMonth: 'Next month',
     none: 'Nothing found',
     note: 'Note',
     offline: 'Offline',
@@ -110,6 +115,7 @@ const dict = {
     phone: 'Tel',
     pick: 'Select an entity',
     plum: 'Violet',
+    prevMonth: 'Previous month',
     print: 'Print',
     prior: 'Previous balance',
     pull: 'Download GitHub copy',
@@ -154,6 +160,7 @@ const dict = {
     tagline: 'Tagline',
     theme: 'Theme',
     theyOwe: 'owe us',
+    tied: 'Has records',
     title: 'Tx Ledger',
     to: 'To',
     token: 'Token',
@@ -244,6 +251,8 @@ const dict = {
     lang: 'EN',
     language: 'زبان',
     last: 'آخرین',
+    leave: 'خروج',
+    leaveAsk: 'از این صفحه خارج شوید و تغییرات ذخیره‌نشده از بین برود؟',
     ledger: 'چاپ دفتر',
     letterSaved: 'سربرگ ذخیره شد',
     letterhead: 'سربرگ',
@@ -263,6 +272,7 @@ const dict = {
     new: 'سند جدید',
     newEntity: 'طرف حساب جدید',
     next: 'en',
+    nextMonth: 'ماه بعد',
     none: 'موردی یافت نشد',
     note: 'توضیح',
     offline: 'آفلاین',
@@ -279,6 +289,7 @@ const dict = {
     phone: 'تلفن',
     pick: 'انتخاب طرف حساب',
     plum: 'بنفش',
+    prevMonth: 'ماه قبل',
     print: 'چاپ',
     prior: 'مانده قبلی',
     pull: 'دانلود نسخه گیت‌هاب',
@@ -323,6 +334,7 @@ const dict = {
     tagline: 'شعار',
     theme: 'حالت',
     theyOwe: 'طلب ما',
+    tied: 'سند دارد',
     title: 'دفتر اسناد',
     to: 'تا',
     token: 'توکن',
@@ -339,7 +351,9 @@ const dict = {
   },
 }
 
-export const lang = () => document.documentElement.lang
+const cur = $state({ lang: dict[localStorage.lang] ? localStorage.lang : dict[document.documentElement.lang] ? document.documentElement.lang : 'en' })
+
+export const lang = () => cur.lang
 export const text = (k, l) => dict[l]?.[k] ?? ''
 export const t = new Proxy({}, { get: (_, k) => dict[lang()]?.[k] ?? k })
 export const tr = (v) => v?.[lang()] ?? v
@@ -384,7 +398,7 @@ export const grouped = (
   return shown ? `${num(shown)}${frac == null ? '' : dec() + digits(frac)}` : ''
 }
 export const date = (ms) => new Intl.DateTimeFormat(t.locale, { dateStyle: 'medium' }).format(ms)
-export const day = (ms) => new Date(ms).toLocaleDateString('sv')
+export const day = (ms) => new SvelteDate(ms).toLocaleDateString('sv')
 export const span = (ms, from, to) => (!from || day(ms) >= from) && (!to || day(ms) <= to)
 
 const ones = ['', 'یک', 'دو', 'سه', 'چهار', 'پنج', 'شش', 'هفت', 'هشت', 'نه', 'ده', 'یازده', 'دوازده', 'سیزده', 'چهارده', 'پانزده', 'شانزده', 'هفده', 'هجده', 'نوزده']
@@ -401,21 +415,14 @@ export const words = (n) =>
     .reverse()
     .join(' و ') || 'صفر'
 
-const rules = {
-  hint: (el, v) => (el.placeholder = v),
-  label: (el, v) => ((el.ariaLabel = v), el.id === 'link' ? el.removeAttribute('title') : (el.title = v)),
-  t: (el, v) => (el.textContent = v),
-}
-
-const translate = () => Object.entries(rules).flatMap(([k, f]) => [...document.querySelectorAll(`[data-${k}]`)].map((el) => f(el, t[el.dataset[k]])))
-
 export const setLang = (l) => {
-  const code = dict[l] ? l : 'en'
+  cur.lang = dict[l] ? l : 'en'
   Object.assign(document.documentElement, {
-    dir: dict[code].dir,
-    lang: code,
+    dir: dict[cur.lang].dir,
+    lang: cur.lang,
   })
   document.title = t.title
-  localStorage.lang = code
-  translate()
+  localStorage.lang = cur.lang
 }
+
+setLang(cur.lang)

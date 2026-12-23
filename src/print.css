@@ -8,7 +8,7 @@
 }
 
 @media print {
-  html:root {
+  :root:root {
     color-scheme: light;
     background: #fff;
     color: #111;
@@ -16,16 +16,21 @@
     font-weight: 500;
     print-color-adjust: exact;
   }
+
   body {
     display: block;
     height: auto;
+    min-height: 0;
     padding: 0;
     background: #fff;
     color: #111;
   }
-  body > :not(#sheet) {
+
+  body > :not(#app),
+  #app > :not(#sheet) {
     display: none;
   }
+
   #sheet {
     --ink: #111;
     --muted: #444;
@@ -33,157 +38,183 @@
     --bg: #eee;
     --surface: #fff;
     --accent: #111;
+    --accent-soft: #eee;
     --tone-ink: #111;
     --tone-soft: #eee;
     --tone-solid: #c8c8c8;
-    color: var(--ink);
-    color-scheme: light;
+    --shadow: none;
     display: block;
     padding: 12mm;
+    color: var(--ink);
+    color-scheme: light;
     background: #fff;
     print-color-adjust: exact;
-    & [data-sign] {
-      color: var(--ink);
-    }
-    & :is(table, .add)[data-tone] {
+
+    & [data-sign],
+    & [data-tone] {
       --tone-ink: var(--ink);
       --tone-soft: var(--bg);
       --tone-solid: var(--edge);
+      color: var(--ink);
     }
-    & .cut {
-      display: none;
-    }
-    & .doc + .doc {
-      break-before: page;
-    }
-  }
 
-  #sheet .doc {
-    gap: 7mm;
-    max-width: none;
-    padding: 0;
-    border: 0;
-    border-radius: 0;
-    box-shadow: none;
-    background: none;
-    & > header {
-      gap: 2mm 8mm;
-      padding-block-end: 4mm;
-      border-block-end: 1mm solid var(--ink);
-    }
-    & hgroup {
-      & h1 {
-        font-size: 22pt;
-        font-weight: 900;
-      }
-      & p {
-        font-size: 10.5pt;
-      }
-    }
-    & header img {
-      width: 20mm;
-      height: 20mm;
-      object-fit: contain;
-      object-position: center;
-      justify-self: center;
-      align-self: center;
-      filter: grayscale(1) contrast(1.4);
-    }
-    & dl {
-      grid-template-columns: auto 32mm;
-      & dd {
-        font-weight: 800;
-      }
-    }
-    & .party {
-      padding: 3mm 4mm;
-      font-size: 13pt;
-      background: var(--bg);
-      border-inline-start: 1.5mm solid var(--ink);
-      & b {
-        font-weight: 900;
-      }
-    }
-    & table {
-      border-collapse: collapse;
+    & .doc {
+      gap: 7mm;
+      max-width: none;
+      padding: 0;
       border: 0;
       border-radius: 0;
-      overflow: visible;
-    }
-    & :is(th, td) {
-      padding: 2.5mm 3mm;
-      border: 0.4mm solid var(--edge);
-    }
-    & th {
-      font-size: 11pt;
-      font-weight: 800;
-      color: var(--ink);
-      background: var(--bg);
-      border-block-end-width: 0.8mm;
-    }
-    & td {
-      font-weight: 600;
-    }
-    &.ledger :is(th, td):nth-child(n + 4) {
-      white-space: nowrap;
-    }
-    &.ledger b[data-label] {
-      margin-inline-start: 2mm;
-      padding: 0.2mm 1.6mm 0;
-      border: 0.4mm solid var(--ink);
-      border-radius: 1mm;
-      background: #fff;
-      color: var(--ink);
-      font-size: 0.85em;
-      font-weight: 800;
-      line-height: 1.4;
-    }
-    & tbody tr {
-      break-inside: avoid;
-      &:nth-child(even) td {
-        background: #f6f6f6;
+      box-shadow: none;
+      background: none;
+
+      & + .doc {
+        break-before: page;
       }
-    }
-    & footer {
-      justify-items: end;
-      gap: 2.5mm;
-      break-inside: avoid;
-      & p {
-        width: min(100%, 100mm);
-      }
-      & p:first-child {
-        padding: 3mm 4mm;
-        font-size: 14pt;
-        font-weight: 900;
-        border: 0.8mm solid var(--ink);
-      }
-      & p.words {
-        width: 100%;
-        justify-content: end;
-        font-size: 11pt;
-        & span + span {
+
+      & > header {
+        gap: 2mm 8mm;
+        padding-block-end: 4mm;
+        border-block-end: 1mm solid var(--ink);
+
+        & hgroup {
+          & h1 {
+            font-size: 22pt;
+            font-weight: 900;
+          }
+
+          & p {
+            font-size: 10.5pt;
+          }
+        }
+
+        & img {
+          width: 20mm;
+          height: 20mm;
+          object-fit: contain;
+          object-position: center;
+          justify-self: center;
+          align-self: center;
+          filter: grayscale(1) contrast(1.4);
+        }
+
+        & dd {
           font-weight: 800;
         }
       }
-      & p.owed {
-        padding: 2mm 4mm;
-        font-size: 12pt;
-        font-weight: 800;
+
+      & .party {
+        padding: 3mm 4mm;
+        font-size: 13pt;
+        background: var(--bg);
+        border-inline-start: 1.5mm solid var(--ink);
+
+        & b {
+          font-weight: 900;
+        }
+      }
+
+      & table {
+        border-collapse: collapse;
+        border: 0;
+        border-radius: 0;
+        overflow: visible;
+      }
+
+      & thead {
+        display: table-header-group;
+      }
+
+      & :is(th, td) {
+        padding: 2.5mm 3mm;
         border: 0.4mm solid var(--edge);
       }
-    }
-    &.ledger footer {
-      & p:first-child {
-        padding: 0;
-        font-size: inherit;
-        font-weight: inherit;
-        border: 0;
+
+      & th {
+        font-size: 11pt;
+        font-weight: 800;
+        color: var(--ink);
+        background: var(--bg);
+        border-block-end-width: 0.8mm;
       }
-      & p:last-child {
-        padding: 3mm 4mm;
-        font-size: 14pt;
-        font-weight: 900;
-        border: 0.8mm solid var(--ink);
+
+      & td {
+        font-weight: 600;
+      }
+
+      & tbody tr {
+        break-inside: avoid;
+
+        &:nth-child(even) td {
+          background: #f6f6f6;
+        }
+      }
+
+      & footer {
+        justify-items: end;
+        gap: 2.5mm;
+        break-inside: avoid;
+
+        & p {
+          width: min(100%, 100mm);
+        }
+
+        & p:first-child {
+          padding: 3mm 4mm;
+          font-size: 14pt;
+          font-weight: 900;
+          border: 0.8mm solid var(--ink);
+        }
+
+        & p.words {
+          width: 100%;
+          justify-content: end;
+          font-size: 11pt;
+
+          & span + span {
+            font-weight: 800;
+          }
+        }
+
+        & p.owed {
+          padding: 2mm 4mm;
+          font-size: 12pt;
+          font-weight: 800;
+          border: 0.4mm solid var(--edge);
+        }
+      }
+
+      &.ledger {
+        & :is(th, td):nth-child(n + 4) {
+          white-space: nowrap;
+        }
+
+        & b[data-label] {
+          margin-inline-start: 2mm;
+          padding: 0.2mm 1.6mm 0;
+          border: 0.4mm solid var(--ink);
+          border-radius: 1mm;
+          background: #fff;
+          color: var(--ink);
+          font-size: 0.85em;
+          font-weight: 800;
+          line-height: 1.4;
+        }
+
+        & footer {
+          & p:first-child {
+            padding: 0;
+            font-size: inherit;
+            font-weight: inherit;
+            border: 0;
+          }
+
+          & p:last-child {
+            padding: 3mm 4mm;
+            font-size: 14pt;
+            font-weight: 900;
+            border: 0.8mm solid var(--ink);
+          }
+        }
       }
     }
   }

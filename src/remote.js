@@ -1,4 +1,4 @@
-import { t } from '@/i18n.js'
+import { t } from '@/i18n.svelte.js'
 
 const file = 'db.sqlite'
 const folder = 'backups'

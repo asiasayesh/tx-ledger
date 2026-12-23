@@ -1,4 +1,4 @@
-import { day, span } from '@/i18n.js'
+import { day, span } from '@/i18n.svelte.js'
 
 export const tally = (xs = [], k = 'total') => xs.reduce((s, x) => s + (x[k] || 0), 0)
 export const sideOf = (r) => r?.side || 'sale'
@@ -67,6 +67,15 @@ const run = (opening, events) =>
     })
     return lines
   }, [])
+
+export const open = (bal) => ({
+  bal,
+  credit: Math.max(bal, 0),
+  debit: Math.max(-bal, 0),
+  key: 'open',
+  kind: 'prior',
+  n: 0,
+})
 
 export const account = (debt, docs = [], from, to) => {
   const events = docs.filter(Boolean).flatMap(moves).toSorted(order)
