@@ -1,0 +1,220 @@
+# AGENTS.md
+
+Handbook for agents working on TX Ledger. Read this file and [MILESTONE.md](MILESTONE.md) before any work.
+
+## Product
+
+TX Ledger is an offline-first sale and purchase ledger. It tracks documents (records), parties (entities), line items, payments, and each entity's running debt. It is bilingual (Persian RTL and English LTR), uses the Persian calendar in Persian mode, prints invoices and statements, and installs as a PWA.
+
+It is a client-only app. There is no server. SQLite runs in the browser through WASM and is stored in OPFS. Optional sync copies the database file to a private GitHub repository. It is deployed to GitHub Pages under `/tx-ledger/`.
+
+## Rewrite status
+
+The app is being rewritten from vanilla JS into Svelte 5 on the `dev` branch. The rewrite is split into milestones in [MILESTONE.md](MILESTONE.md). The vanilla code is still the reference for behavior until the milestone that replaces it is complete.
+
+This is a rewrite. Keep behavior and the SQLite files. Do not keep the vanilla UI architecture.
+
+## Stack
+
+| Concern         | Choice                                                       |
+| --------------- | ------------------------------------------------------------ |
+| UI framework    | Svelte 5, runes only                                         |
+| Build           | Vite + `@sveltejs/vite-plugin-svelte`                        |
+| Language        | JavaScript. JSDoc only when a library forces types           |
+| UI library      | Bits UI (`bits-ui`), headless                                |
+| Styling         | Scoped `<style>` in components, one small global token sheet |
+| Routing         | Small in-app hash router                                     |
+| Database        | `@sqlite.org/sqlite-wasm` in a worker, OPFS SAH pool         |
+| Package manager | pnpm                                                         |
+| Lint and format | oxlint, oxfmt                                                |
+
+### No SvelteKit
+
+The app has no server, no API, and no SEO need. SvelteKit would add adapters, file-based routing, and a `404.html` SPA fallback without giving this app anything it uses. Vite + Svelte keeps the current `index.html`, `dist` output, custom service worker, and GitHub Pages workflow.
+
+Do not add SvelteKit.
+
+### Why Bits UI
+
+- Headless and unstyled, so scoped Svelte CSS owns the look.
+- Built for Svelte 5, with no state-machine layer.
+- shadcn-svelte is built on Bits UI. Using Bits UI directly skips Tailwind and copied styled files.
+
+Native HTML comes first: `<dialog>`, `popover`, `<table>`, and native inputs. Use Bits UI only where native HTML is weak, such as combobox or menu.
+
+Do not adopt shadcn-svelte (Tailwind, styled defaults, TypeScript-first copied files) or Ark UI (multi-framework Zag.js layer). None of the three ships a data table.
+
+Other single-purpose libraries are allowed later when a milestone needs one. Add only that library.
+
+## SQLite compatibility (hard rule)
+
+Old SQLite files must open, import, and export unchanged. Nothing about the data structure or schema may change.
+
+- Keep the schema in `src/db.js` exactly: tables `entities`, `records`, `items`, `payments`, `brand`, and indexes `items_record`, `payments_record`.
+- Keep the existing migration list and its behavior, including the aged-schema wipe when `entities.role` exists, `linkOthers`, `adoptOthers`, and `PRAGMA user_version = 1`.
+- Do not add, drop, or rename columns, tables, or indexes. Do not add new migrations.
+- Keep value semantics: `records.at` and `payments.at` are epoch milliseconds, `records.side` is `sale` or `buy`, `records.cancelled` is a truthy flag, `entities.kind` is `person`, `company`, or `other`, `entities.debt` is the opening balance, `items.qty` is TEXT, `items.n` and `payments.n` are row order, and `brand` is a single row with `id = 1` holding the logo as a BLOB plus `mime`.
+- Keep the OPFS SAH pool name `registry` and the file `/registry.sqlite3`, so an existing browser keeps its data.
+- Keep the OPFS `backups` directory, one backup per day, 7 kept.
+- Keep import accepting `.sqlite`, `.sqlite3`, `.db`, and export as raw SQLite bytes named `tx-ledger-<date>.sqlite3`.
+- Keep the remote layout: `db.sqlite` at the repo root and dated `backups/<date>.sqlite` files, 7 kept.
+- Keep the save rules in `src/store.js`: an `other` party is matched by trimmed name, deleting an entity detaches its records and keeps `party`, and saving a record replaces its items and payments in one transaction.
+
+Data modules may be reshaped into a cleaner API for Svelte consumers. The bytes on disk and the meaning of every column stay the same.
+
+Before finishing any milestone that touches storage, verify that a database exported by the vanilla app imports cleanly and that an export from the new app opens in the vanilla app.
+
+### Browser storage keys
+
+Keep these `localStorage` keys and their values so existing users keep their settings:
+
+- `theme`, `palette`, `lang`, `aside`, `w`
+- `remote`, `repo`, `pat`, `sha`, `auto`, `out`
+
+## Routing and layout
+
+Keep hash routes so GitHub Pages needs no rewrite and old bookmarks keep working:
+
+| Route            | Screen                 | Layout                      |
+| ---------------- | ---------------------- | --------------------------- |
+| `#/`             | Records home           | Split: history aside + main |
+| `#/:id`          | View record            | Split: history aside + main |
+| `#/span`         | Recent records stack   | Split                       |
+| `#/new`          | New record             | Full page                   |
+| `#/:id/edit`     | Edit record            | Full page                   |
+| `#/entities`     | Entity roster and edit | Full page                   |
+| `#/entities/new` | New entity             | Full page                   |
+
+Record and entity CRUD are full pages. They replace the whole main area, including the history aside. The vanilla `#screen` modal is gone.
+
+Dialogs remain only for:
+
+- Confirm and ask prompts: delete, wipe, import, remote clash.
+- Settings.
+
+The split layout for `#/` and `#/:id` can stay close to the current one. Change layout where that is a clear improvement.
+
+Use a small hash router in app state. Do not add a router library unless a milestone proves it is needed.
+
+## UI rules
+
+### Tables
+
+Tables are native `<table>` elements. Bits UI is not the table layer.
+
+- Entity roster: every `th` is sortable.
+- Records home list: name and sum are sortable.
+- Item, payment, and ledger tables keep plain headers.
+- Sortable headers set `aria-sort="ascending|descending|none"` and work with click, Enter, and Space.
+- Compare numbers numerically and strings with locale-aware `localeCompare`.
+- Build one shared sortable table component or snippet. Do not repeat sort logic per table.
+
+TanStack Table is optional later only if a table needs filtering, pagination, or column hiding.
+
+### CSS
+
+- One small global sheet holds tokens only: palettes, hues, type, radii, light and dark, base reset.
+- Component styles live in each component's scoped `<style>`.
+- Use CSS nesting and current CSS features.
+- Pass values from JS to CSS with `style:--name`. Theme child components through CSS custom properties.
+- Use `:global` only for nodes a library renders and the component cannot reach.
+- Print rules stay in one small global print sheet, rewritten for the new components.
+- Do not port `src/style.css` or `src/doc.css`.
+- Keep the visual identity: palettes (ink, slate, sand, blue, sea, green, plum, rose), Vazirmatn, debit and credit tones, thick round borders, RTL support.
+- Keep DOM nesting shallow.
+
+### Calendar
+
+Keep the custom Persian calendar behavior from `src/cal.js`: Temporal Persian calendar, week starts on Saturday, native date input in English. Rebuild it as a Svelte component.
+
+## Svelte practices
+
+Follow the `svelte-core-bestpractices` skill whenever writing `.svelte` or `.svelte.js`.
+
+- Build the UI from components. Shared UI is a component or a snippet, never copied markup.
+- Be declarative and functional. Templates describe UI. Pure helpers compute sort, filter, money, and ledger values. Event handlers call those helpers.
+- Use `$state` only for reactive values. Use `$state.raw` for large lists that are replaced, such as records loaded from SQLite.
+- Use `$derived` and `$derived.by` for filtered rows, sorted rows, totals, and balances.
+- Use `$effect` only as an escape hatch. Do not update state inside effects.
+- Use `$props`, `onclick`, `{#snippet}` and `{@render}`, `{@attach}`, and clsx-style `class`. Do not use `on:`, `<slot>`, `use:`, `export let`, or `$:` .
+- Share app state through a class with `$state` fields in a `.svelte.js` module.
+- Use keyed `{#each}` with stable ids.
+- Use `<svelte:window>` and `<svelte:document>` for global listeners.
+- Drop the vanilla UI patterns: `innerHTML` painters, the Proxy `paint()` loop, `data-act` delegation, and DOM reads as state.
+- File length and line length are not constraints in this rewrite.
+
+### Svelte MCP
+
+1. `list-sections`: call first to discover documentation sections and their use cases.
+2. `get-documentation`: fetch every relevant section after reading the use cases.
+3. `svelte-autofixer`: run on every `.svelte` or `.svelte.js` change and keep fixing until it reports nothing.
+4. `playground-link`: only when the user asks, and never for code written into this project.
+
+## Current source map
+
+Vanilla reference on `dev`:
+
+- `index.html`: app shell, settings dialog, filters.
+- `src/main.js`: boot, hash routing, global events, state Proxy.
+- `src/view.js`: HTML string views for history, record, editor, entities.
+- `src/cmd.js`: actions such as save, cancel, remove, print, import, export, wipe.
+- `src/form.js`: form reading, numeric masks, validation, phone handling.
+- `src/fields.js`: field and grid definitions, party linking.
+- `src/db.js`: SQLite worker, schema, migrations, OPFS, backups.
+- `src/store.js`: database API used by the UI.
+- `src/merge.js`: `other` entity linking and adoption.
+- `src/ledger.js`: balances, debt effect, statements.
+- `src/search.js`: fuzzy, Persian-aware search and filters.
+- `src/i18n.js`: en and fa strings, digits, money, dates.
+- `src/cal.js`: Persian calendar custom element.
+- `src/brand.js`: letterhead and logo.
+- `src/remote.js`, `src/sync.js`, `src/push.js`: GitHub remote sync.
+- `src/spin.js`: busy indicator.
+- `src/style.css`, `src/doc.css`, `src/print.css`: vanilla styles.
+- `vite.config.js`: base `/tx-ledger/`, `@` alias to `src`, generated `sw.js`.
+
+Keep `db.js`, `store.js`, `merge.js`, `ledger.js`, `search.js`, `remote.js`, `sync.js`, `push.js`, and `i18n.js` as the behavioral core. Replace `main.js`, `view.js`, `cmd.js`, `form.js`, and the shell markup.
+
+Ignore files under `.dev`.
+
+## Commands
+
+```sh
+pnpm dev
+pnpm build
+pnpm preview
+```
+
+After code changes run:
+
+```sh
+npx oxlint --fix
+npx oxfmt
+npx oxlint --deny-warnings --format=agent
+```
+
+Formatter settings live in `.oxfmtrc.json`: no semicolons, single quotes, wide lines.
+
+## Code style
+
+- JavaScript over TypeScript.
+- Minimal, declarative, functional. Prefer `map`, `filter`, `reduce`, and data tables over repeated branches.
+- Design APIs for the consumer.
+- No em dash anywhere.
+- Do not add polyfills or legacy browser support.
+- Avoid spreading work across many tiny files.
+
+## Git
+
+- Work on `dev`.
+- `master` deploys to GitHub Pages through `.github/workflows/pages.yml` and bumps the minor version. Do not merge to `master` until M9 is complete.
+- Do not add `Co-authored-by` trailers.
+
+## Milestone workflow
+
+1. Each milestone starts with its own plan session.
+2. Set that milestone's status to `in progress` in [MILESTONE.md](MILESTONE.md).
+3. Implement only that milestone's scope.
+4. Check its done criteria.
+5. Set the status to `complete` and add notes that later sessions need: decisions, traps, leftover work, API shapes.
+6. If a decision changes the stack or rules, update this file too.
