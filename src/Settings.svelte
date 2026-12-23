@@ -1,6 +1,7 @@
 <script>
   import { app, palettes } from '@/app.svelte.js'
   import { t, text, tr } from '@/i18n.svelte.js'
+  import cross from '@/icons/cross.svg?no-inline'
   import { version } from '../package.json'
 
   const spare = { fax: '555-0101', mobile: '555-0199', name: 'ACME', phone: '555-0100', tagline: '' }
@@ -118,9 +119,7 @@
   <h2>
     <span id="settings-title">{t.settings}</span>
     <button type="button" class="icon" commandfor="settings" command="close" aria-label={t.close} title={t.close}>
-      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
-        <path d="M6 6l12 12M18 6 6 18" />
-      </svg>
+      <span class="glyph" style:--src={`url("${cross}")`} aria-hidden="true"></span>
     </button>
   </h2>
   <form onsubmit={save}>
@@ -220,12 +219,10 @@
     margin: 0 -20px 12px;
     padding: 14px 12px 12px 20px;
     background: var(--surface);
-    box-shadow: 0 1px 0 var(--edge);
     font-size: 1.05em;
     font-weight: 700;
 
     & button {
-      border-color: transparent;
       background: transparent;
       color: color-mix(in oklch, var(--ink) 82%, transparent);
     }
@@ -345,11 +342,10 @@
 
   .switch {
     display: flex;
-    gap: 3px;
+    gap: 2px;
     width: max-content;
     margin: 0;
-    padding: 0;
-    border: 1px solid var(--seg-line);
+    padding: 0px;
     border-radius: var(--r);
     background: var(--seg);
 
@@ -358,21 +354,21 @@
       flex: none;
       padding-inline: 14px;
       text-align: center;
-      line-height: var(--h);
-      border-radius: var(--r-sm);
+      line-height: calc(var(--h) - 4px);
+      border-radius: calc(var(--r) - 2px);
       cursor: pointer;
       font-weight: 700;
-      background: var(--seg-idle);
-      border: 1px solid var(--seg-line);
+      background: transparent;
 
       &:has(:checked) {
+        z-index: 1;
         background: var(--accent);
         color: var(--on-accent);
-        border-color: var(--accent);
         font-weight: 800;
       }
 
       &:has(:focus-visible) {
+        z-index: 2;
         outline: 2px solid var(--accent);
         outline-offset: 2px;
       }
@@ -436,7 +432,6 @@
       &[aria-pressed='true'] {
         background: var(--accent);
         color: var(--on-accent);
-        border-color: var(--accent);
         font-weight: 800;
       }
     }

@@ -205,7 +205,7 @@ Tracker for the Svelte rewrite of TX Ledger. Rules and stack live in [AGENTS.md]
 - Roster search.
 - Balance sign control for they owe and we owe.
 - Phone handling for multiple numbers.
-- Save one roster row at a time, revert changes, delete entity with confirm.
+- Save one roster row at a time, delete entity with confirm.
 - `#/entities/new` full-page create form.
 - Entity delete stays disabled for named non-`other` entities that have records.
 
@@ -219,7 +219,7 @@ Tracker for the Svelte rewrite of TX Ledger. Rules and stack live in [AGENTS.md]
 
 - `src/Entities.svelte` serves `#/entities` and `#/entities/new`. `app.roster` is the deep `$state` roster draft. Each row is `{ key, ref, party, phone, kind, sign, debt }`, where `debt` is the grouped absolute standing balance and `sign` is `plus` or `minus`. `app.born` is the create draft with the same fields except `key` and `ref`.
 - `src/form.js` helpers: `crew(entities, list)`, `folk(rows, list)`, `born()`, `putOf(e)`, `crewSnap`, `bornSnap`, `locked`, `tels`. `folk()` writes `debt: signed(sign, debt) - net(list, ref)`, so `entities.debt` stays the opening balance.
-- `app.keep(row)` saves one roster row through `db.patch`, which updates only that entity id. `stale(row, entities, list)` in `src/form.js` is true when that row differs from its saved entity, and the row Save shows only then. Enter in a dirty row saves that row. `app.make()` creates through `db.put`, reloads, then goes to `#/entities`. `app.revert()` rebuilds the roster. `app.drop(row)` asks, then `db.drop`, and keeps other unsaved roster edits. `app.dirty` and `app.leave()` cover roster and create drafts. Saving one row updates only that row in `app.base` and leaves other unsaved rows.
+- `app.keep(row)` saves one roster row through `db.patch`, which updates only that entity id. `stale(row, entities, list)` in `src/form.js` is true when that row differs from its saved entity, and the row Save shows only then. Enter in a dirty row saves that row. `app.make()` creates through `db.put`, reloads, then goes to `#/entities`. `app.drop(row)` asks, then `db.drop`, and keeps other unsaved roster edits. `app.dirty` and `app.leave()` cover roster and create drafts. Saving one row updates only that row in `app.base` and leaves other unsaved rows. The roster has no bottom Cancel: leaving the page still asks when a row is dirty.
 - Balance inputs use `data-num="zero"`. `hint()` treats `data-num` as requiring a value greater than 0 unless `data-num="zero"`, which only requires a non-empty value.
 - Roster search hides rows with `hidden` on the `<tr>`, so hidden rows are still validated and saved. Default roster sort is name ascending.
 - Delete is disabled for a named non-`other` entity that has records, and that disabled button is titled `t.tied`. Phone is optional and does not affect delete. Deleting an entity is immediate in the database after confirm.
@@ -348,7 +348,7 @@ Tracker for the Svelte rewrite of TX Ledger. Rules and stack live in [AGENTS.md]
 **Notes:**
 
 - `src/Cal.svelte` takes `name`, `label`, and `bind:value`. `value` is an ISO `yyyy-mm-dd` string. English renders a native `<input type="date">`. Persian renders a face button and a native `popover` month grid built with Temporal Persian calendar and a Saturday week start. `History.svelte` uses it for `from` and `to`. Record and payment dates stay display-only, as in vanilla.
-- `App.svelte` ignores Escape while a `[popover]` is open, so Escape closes the calendar instead of leaving `#/:id`.
+- `App.svelte` ignores Escape while a `[popover]` is open, so Escape closes the calendar instead of leaving the page. Escape also ignores dialogs and `select`. On other pages it goes one level back: `#/:id`, `#/span`, `#/new`, and `#/entities` to `#/`; `#/:id/edit` to `#/:id`; `#/entities/new` to `#/entities`. `#/` stays put. Dirty drafts still ask through `app.sync()`.
 - The generated service worker stores cached responses without `content-encoding`, `content-length`, `transfer-encoding`, or `vary`. Keeping `vary` made offline module loads fail. The cache name also hashes the worker source, so a worker-only change still replaces the cache.
 - Verified on `pnpm preview`: one `shell-*` cache holds the shell, icons, manifest, and SQLite WASM; an offline reload opens the app; a new worker drops the old cache and reloads the page.
 - SQLite pass: `archive/db.sqlite` imported into the Svelte app, and the Svelte export matched that fixture dump. The same export opened in vanilla `d9f0fd8`. A copy missing `records.side` and `entities.phone` with `user_version = 0` migrated to the current schema. `src/db.js` and `src/store.js` are unchanged from `d9f0fd8`.

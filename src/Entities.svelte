@@ -3,12 +3,14 @@
   import { digits, grouped, pole, signed, t } from '@/i18n.svelte.js'
   import Table from '@/Table.svelte'
   import { app } from '@/app.svelte.js'
+  import minus from '@/icons/minus.svg?no-inline'
+  import plus from '@/icons/plus.svg?no-inline'
   import { seek } from '@/search.js'
 
   const kinds = ['person', 'company', 'other']
   const signs = [
-    { glyph: '+', label: 'theyOwe', sign: 'plus' },
-    { glyph: '−', label: 'weOwe', sign: 'minus' },
+    { icon: plus, label: 'theyOwe', sign: 'plus' },
+    { icon: minus, label: 'weOwe', sign: 'minus' },
   ]
   const sn = (id) => digits(String(id).padStart(3, '0'))
   const fresh = $derived(app.route.name === 'born')
@@ -89,6 +91,7 @@
     e.preventDefault()
     app.leave('#/entities')
   }
+  const open = (e) => app.leave('#/').then(() => location.hash === '#/' && (app.filter.entity = `${e.ref}`))
 </script>
 
 {#snippet signbox(e)}
@@ -97,7 +100,9 @@
       {#each signs as s (s.sign)}
         <label>
           <small>{t[s.label]}</small>
-          <button type="button" value={s.sign} aria-pressed={e.sign === s.sign} aria-label={t[s.label]} title={t[s.label]} onclick={() => (e.sign = s.sign)}>{s.glyph}</button>
+          <button type="button" value={s.sign} aria-pressed={e.sign === s.sign} aria-label={t[s.label]} title={t[s.label]} onclick={() => (e.sign = s.sign)}>
+            <span class="glyph" style:--src={`url("${s.icon}")`} aria-hidden="true"></span>
+          </button>
         </label>
       {/each}
     </span>
@@ -115,7 +120,6 @@
 
 {#if d && fresh}
   <form class="born" novalidate onsubmit={submit} oninput={typed}>
-    <h1>{t.addEntity}</h1>
     <label><span>{t.kind}</span>{@render kind(d)}</label>
     <label><span>{t.name}</span><input name="party" required dir="auto" bind:value={d.party} {@attach watch} {@attach (el) => el.focus()} /></label>
     <label class="wide"><span>{t.phone}</span><input name="phone" type="tel" inputmode="tel" dir="ltr" bind:value={d.phone} {@attach watch} /></label>
@@ -133,12 +137,12 @@
     </header>
     <Table class="entities" {cols} rows={d} bind:sort key={(e) => e.key}>
       {#snippet row(e)}
-        <tr hidden={!seek(q, e.party)} data-key={e.key} onkeydown={(ev) => enter(ev, e)}>
+        <tr hidden={!seek(q, e.party)} data-key={e.key} data-dirty={dirty(e) ? '' : null} onkeydown={(ev) => enter(ev, e)}>
           <td class="idx">{sn(e.ref)}</td>
           <td class="name"><input name="party" required dir="auto" aria-label={t.name} bind:value={e.party} {@attach watch} /></td>
           <td class="phone"><input name="phone" type="tel" inputmode="tel" dir="ltr" aria-label={t.phone} bind:value={e.phone} {@attach watch} /></td>
           <td class="kind">{@render kind(e)}</td>
-          <td class="n">{digits(count(e))}</td>
+          <td class="n"><button type="button" class="tally" aria-label={`${digits(count(e))} ${t.records}`} title={t.records} onclick={() => open(e)}>{digits(count(e))}</button></td>
           <td class="bal">{@render signbox(e)}</td>
           <td class="tools">
             <button type="button" class="icon" data-tone="credit" data-idle={dirty(e) ? null : ''} inert={!dirty(e)} disabled={busy === `${e.key}`} aria-label={t.save} title={t.save} onclick={(ev) => saveRow(e, ev.currentTarget.closest('tr'))}>✓</button>
@@ -150,9 +154,6 @@
     {#if !d.length}
       <p class="hint">{t.none}</p>
     {/if}
-    <nav class="acts">
-      <button type="button" data-tone="cancel" onclick={app.revert}>{t.cancel}</button>
-    </nav>
   </form>
 {/if}
 
@@ -183,13 +184,12 @@
     grid-template-columns: max-content minmax(0, 1fr);
     padding: 32px;
     background: var(--surface);
-    border: 2px solid var(--edge);
     border-radius: var(--r);
     box-shadow: var(--shadow);
 
-    & h1,
     & .wide,
     & .acts {
+      margin-top: 20px;
       grid-column: 1 / -1;
     }
 
@@ -323,6 +323,8 @@
       }
 
       & button {
+        display: grid;
+        place-items: center;
         width: var(--h);
         height: var(--h);
         padding: 0;
@@ -331,6 +333,10 @@
         background: color-mix(in oklab, var(--ink) 8%, transparent);
         color: var(--muted);
         box-shadow: none;
+
+        & .glyph {
+          --glyph: 22px;
+        }
 
         &[value='plus'][aria-pressed='true'] {
           background: light-dark(oklch(48% 0.14 155), oklch(40% 0.1 155));
@@ -369,8 +375,7 @@
 
   .roster :global(.entities) {
     background: var(--surface);
-    border: 2px solid var(--edge);
-    border-radius: 16px;
+    border-radius: 10px;
     box-shadow: var(--shadow);
 
     & :global(thead th) {
@@ -379,24 +384,28 @@
       z-index: 2;
       color: var(--ink);
       background: var(--accent-soft);
-      border-block-end: 2px solid var(--edge);
     }
 
     & :global(thead th:first-child) {
-      border-start-start-radius: 14px;
+      border-start-start-radius: 8px;
     }
 
     & :global(thead th:last-child) {
-      border-start-end-radius: 14px;
+      border-start-end-radius: 10px;
     }
 
     & :global(td) {
       padding: 4px;
-      vertical-align: bottom;
+      align-content: center;
+      height: 6rem;
     }
 
-    & :global(tbody tr:not(:last-child) td) {
-      border-block-end: 1px solid var(--edge);
+    & :global(tbody tr[data-dirty] td) {
+      background: color-mix(in oklab, oklch(70% 0.12 var(--credit)) 12%, var(--surface));
+    }
+
+    & :global(tbody tr[data-dirty] input) {
+      background: color-mix(in oklab, oklch(70% 0.12 var(--credit)) 10%, var(--bg));
     }
 
     & :global(input) {
@@ -408,6 +417,7 @@
     & :global(.idx) {
       width: 3.4em;
       color: var(--muted);
+      text-align: center;
       font-variant-numeric: tabular-nums;
     }
 
@@ -425,10 +435,44 @@
       text-align: end;
       font-variant-numeric: tabular-nums;
       white-space: nowrap;
+      text-align: center;
+
+      & :global(.tally) {
+        min-width: 2.2rem;
+        height: auto;
+        min-height: 2rem;
+        padding: 2px 8px;
+        border-radius: var(--r-sm);
+        background: transparent;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+
+        @media (hover: hover) {
+          &:hover {
+            background: var(--accent-soft);
+          }
+        }
+      }
     }
 
     & :global(.bal) {
       white-space: nowrap;
+    }
+
+    & :global(.signbox) {
+      align-items: center;
+
+      & :global(label) {
+        position: relative;
+      }
+
+      & :global(small) {
+        justify-self: center;
+        color: var(--seg-line);
+        position: absolute;
+        inset-inline: 0;
+        inset-block-end: calc(100% + 4px);
+      }
     }
 
     & :global(.tools) {
@@ -442,6 +486,32 @@
 
       & :global([data-idle]) {
         visibility: hidden;
+      }
+
+      & :global(.icon) {
+        width: auto;
+        height: auto;
+        min-width: var(--h);
+        min-height: var(--h);
+        padding: 0;
+        border: none;
+        border-radius: 0;
+        background: transparent;
+        color: var(--tone-ink);
+        font-size: 1.45em;
+        line-height: 1;
+        box-shadow: none;
+
+        &:disabled {
+          background: transparent;
+        }
+
+        @media (hover: hover) {
+          &:hover:not(:disabled) {
+            background: transparent;
+            color: var(--tone-solid);
+          }
+        }
       }
     }
 
@@ -462,8 +532,8 @@
   }
 
   :is(.roster, .born) :global(:is(input, select)[aria-invalid='true']) {
-    border-color: oklch(55% 0.2 var(--danger));
-    background: color-mix(in oklab, oklch(70% 0.15 var(--danger)) 12%, var(--bg));
+    outline: 2px solid oklch(55% 0.2 var(--danger));
+    background: color-mix(in oklab, oklch(70% 0.15 var(--danger)) 12%, var(--field));
   }
 
   .hint {
@@ -471,21 +541,19 @@
     padding: 28px;
     text-align: center;
     color: var(--muted);
-    border: 1px dashed var(--edge);
     border-radius: var(--r);
   }
 
   #tel {
     display: grid;
     padding: 6px 12px;
-    border: 2px solid var(--edge);
     border-radius: 12px;
     background: var(--surface);
     color: var(--ink);
     font-weight: 800;
     line-height: 1.35;
     text-align: start;
-    box-shadow: var(--shadow);
+    box-shadow: var(--float);
     pointer-events: none;
     position-anchor: --tel;
     inset: auto;

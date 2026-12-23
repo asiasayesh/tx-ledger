@@ -12,7 +12,9 @@
   import Toast from '@/Toast.svelte'
   import View from '@/View.svelte'
   import { app } from '@/app.svelte.js'
+  import entity from '@/icons/entity.svg?no-inline'
   import { flushSync } from 'svelte'
+  import record from '@/icons/record.svg?no-inline'
   app.boot()
   app.load().finally(() => document.querySelector('#splash')?.remove())
 
@@ -25,6 +27,8 @@
   const screens = { born: Entities, edit: Edit, entities: Entities, home: Home, new: Edit, span: Span, view: View }
   const Screen = $derived(screens[app.route.name])
   const label = $derived(labels[app.route.name]?.())
+  const kinds = { born: { icon: entity, kind: 'entity', title: 'newEntity' }, new: { icon: record, kind: 'record', title: 'new' } }
+  const kind = $derived(kinds[app.route.name])
   const status = $derived(app.error || `${num(app.list.length)} ${t.records} · ${num(app.entities.length)} ${t.entities}`)
   const steps = { ArrowLeft: -16, ArrowRight: 16 }
   const rtl = () => document.documentElement.dir === 'rtl'
@@ -34,7 +38,12 @@
   }
   const slide = (e) => e.currentTarget.hasPointerCapture(e.pointerId) && app.setWidth(rtl() ? innerWidth - e.clientX : e.clientX)
   const nudge = (e) => steps[e.key] && app.setWidth(app.width + steps[e.key] * (rtl() ? -1 : 1))
-  const leave = (e) => e.key === 'Escape' && !e.target.closest?.('dialog') && !document.querySelector(':popover-open') && app.route.name === 'view' && app.go('#/')
+  const back = { born: '#/entities', entities: '#/', new: '#/', span: '#/', view: '#/' }
+  const leave = (e) => {
+    const to = app.route.name === 'edit' ? `#/${app.route.id}` : back[app.route.name]
+    if (e.key !== 'Escape' || !to || e.target.closest?.('dialog, select') || document.querySelector(':popover-open')) return
+    app.go(to)
+  }
   const unload = (e) => app.dirty && e.preventDefault()
   const beforeprint = () => flushSync(app.fillSheet)
 </script>
@@ -44,7 +53,7 @@
 <Bar />
 
 <svelte:boundary onerror={app.fail}>
-  <main class={{ split: app.route.split && app.aside, full: !app.route.split }}>
+  <main class={{ split: app.route.split && app.aside, full: !app.route.split }} data-kind={kind?.kind}>
     {#if app.route.split && app.aside}
       <aside>
         <History />
@@ -53,6 +62,12 @@
       <hr aria-orientation="vertical" tabindex="0" aria-valuemin="0" aria-valuemax="10000" aria-valuenow={app.width} aria-label={t.resize} title={t.resize} onpointerdown={drag} onpointermove={slide} onkeydown={nudge} />
     {/if}
     <section>
+      {#if kind}
+        <h1 class="title" data-tone={kind.kind}>
+          <span class="glyph" style:--src={`url("${kind.icon}")`} aria-hidden="true"></span>
+          {t[kind.title]}
+        </h1>
+      {/if}
       {#if Screen}
         {#key `${app.route.name}:${app.route.id}`}
           <Screen />
@@ -90,13 +105,48 @@
     }
   }
 
+  @media screen {
+    :global(body:has(main[data-kind])) {
+      background: light-dark(oklch(96.2% 0.022 var(--kind)), oklch(9% 0.025 var(--kind)));
+
+      &:has(main[data-kind='record']) {
+        --kind: var(--record);
+      }
+
+      &:has(main[data-kind='entity']) {
+        --kind: var(--entity);
+      }
+    }
+  }
+
+  .title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    max-width: 60rem;
+    margin-inline: auto;
+    padding-inline: 4px;
+    color: var(--tone-ink);
+    font-size: 1.75em;
+    font-weight: 800;
+    line-height: 1.2;
+
+    & .glyph {
+      --glyph: 1.1em;
+    }
+
+    main[data-kind='entity'] & {
+      max-width: 36rem;
+    }
+  }
+
   aside {
     display: grid;
     grid-template-rows: auto 1fr;
     min-height: 0;
     overflow: hidden;
     background: var(--surface);
-    border: 2px solid var(--edge);
     border-radius: var(--r);
     box-shadow: var(--shadow);
   }
@@ -119,6 +169,7 @@
     }
 
     &:is(:hover, :focus-visible, :active)::after {
+      outline: none;
       inset-block: 0;
       background: var(--accent);
     }
@@ -134,7 +185,6 @@
     gap: 16px;
     min-height: 0;
     overflow: auto;
-    padding: 12px;
     container-type: inline-size;
     scrollbar-color: var(--edge) transparent;
   }

@@ -5,6 +5,7 @@
   import Doc from '@/Doc.svelte'
   import Table from '@/Table.svelte'
   import { app } from '@/app.svelte.js'
+  import plus from '@/icons/plus.svg?no-inline'
   import { tick } from 'svelte'
 
   const kinds = ['person', 'company', 'other']
@@ -135,7 +136,7 @@
           {/snippet}
         </Table>
         <button type="button" class="add" data-tone={side === 'buy' ? 'cost' : 'debit'} aria-label={ts(side, 'addRow')} title={ts(side, 'addRow')} onclick={() => add('items', item)}>
-          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14" /></svg>
+          <span class="glyph" style:--src={`url("${plus}")`} aria-hidden="true"></span>
         </button>
         <Table class="pays grid" data-tone="credit" caption={ts(side, 'payments')} cols={payCols} rows={d.payments} key={(p) => p.key}>
           {#snippet row(p, i)}
@@ -149,7 +150,7 @@
           {/snippet}
         </Table>
         <button type="button" class="add" data-tone="credit" aria-label={ts(side, 'addPay')} title={ts(side, 'addPay')} onclick={() => add('payments', pay)}>
-          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14" /></svg>
+          <span class="glyph" style:--src={`url("${plus}")`} aria-hidden="true"></span>
         </button>
       {/snippet}
       {#snippet acts()}
@@ -172,29 +173,34 @@
 
   .switch {
     display: flex;
-    gap: 3px;
+    gap: 2px;
     margin: 0;
-    padding: 0;
-    border: 1px solid var(--seg-line);
+    padding: 2px;
+    border: none;
     border-radius: var(--r);
     background: var(--seg);
 
     & label {
+      position: relative;
       flex: 1;
       padding-inline: 14px;
       text-align: center;
       line-height: calc(var(--h) - 8px);
-      border-radius: var(--r-sm);
+      border-radius: calc(var(--r) - 2px);
       cursor: pointer;
       font-weight: 700;
-      background: var(--seg-idle);
-      border: 1px solid var(--seg-line);
+      background: transparent;
 
       &:has(:checked) {
+        z-index: 1;
         background: var(--accent);
         color: var(--on-accent);
-        border-color: var(--accent);
         font-weight: 800;
+      }
+
+      &:has(:focus-visible) {
+        z-index: 2;
+        outline: 2px solid var(--accent);
       }
     }
 
@@ -241,11 +247,9 @@
 
   .add {
     width: 100%;
-    border-style: dashed;
 
-    & svg {
-      width: 22px;
-      height: 22px;
+    & .glyph {
+      --glyph: 22px;
     }
   }
 
@@ -292,13 +296,13 @@
     }
 
     & :global(:is(input, select)[aria-invalid='true']) {
-      border-color: oklch(55% 0.2 var(--danger));
-      background: color-mix(in oklab, oklch(70% 0.15 var(--danger)) 12%, var(--bg));
+      outline: 2px solid oklch(55% 0.2 var(--danger));
+      background: color-mix(in oklab, oklch(70% 0.15 var(--danger)) 12%, var(--field));
     }
   }
 
   .edit :global(.party :is(input, select)[aria-invalid='true']) {
-    border-color: oklch(55% 0.2 var(--danger));
+    outline: 2px solid oklch(55% 0.2 var(--danger));
   }
 
   .hint {
@@ -306,7 +310,6 @@
     padding: 28px;
     text-align: center;
     color: var(--muted);
-    border: 1px dashed var(--edge);
     border-radius: var(--r);
   }
 </style>

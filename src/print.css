@@ -77,7 +77,7 @@
         border-block-end: 1mm solid var(--ink);
 
         & hgroup {
-          & h1 {
+          & .brand {
             font-size: 22pt;
             font-weight: 900;
           }

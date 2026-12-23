@@ -51,12 +51,10 @@
     & [value='ok'] {
       background: var(--tone-solid);
       color: var(--on-accent);
-      border-color: var(--tone-solid);
 
       @media (hover: hover) {
         &:hover:not(:disabled) {
           background: color-mix(in oklab, var(--tone-solid), black 12%);
-          border-color: color-mix(in oklab, var(--tone-solid), black 12%);
         }
       }
     }

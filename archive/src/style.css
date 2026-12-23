@@ -154,6 +154,10 @@ b[data-label] {
 * {
   box-sizing: border-box;
   margin: 0;
+
+  &:focus-visible {
+    outline: none;
+  }
 }
 
 body {
@@ -180,7 +184,7 @@ button,
 .btn {
   font: inherit;
   color: inherit;
-  border: 1px solid var(--edge);
+  border: 1px solid red;
   border-radius: var(--r-sm);
   background: var(--surface);
   padding: 2px 0px;
@@ -1096,6 +1100,7 @@ dialog {
     grid-template-columns: max-content minmax(0, 1fr);
     & > .acts {
       grid-column: 1 / -1;
+      margin-top: 20px;
     }
     & :is(label, .field) {
       display: grid;

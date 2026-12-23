@@ -120,7 +120,7 @@ TanStack Table is optional later only if a table needs filtering, pagination, or
 - Use `:global` only for nodes a library renders and the component cannot reach.
 - Print rules stay in one small global print sheet, rewritten for the new components.
 - Do not port `archive/src/style.css` or `archive/src/doc.css`.
-- Keep the visual identity: palettes (ink, slate, sand, blue, sea, green, plum, rose), Vazirmatn, debit and credit tones, thick round borders, RTL support.
+- Keep the visual identity: palettes (ink, slate, sand, blue, sea, green, plum, rose), Vazirmatn, debit and credit tones, round corners, RTL support.
 - Keep DOM nesting shallow.
 
 ### Calendar

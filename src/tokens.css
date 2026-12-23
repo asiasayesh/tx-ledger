@@ -12,6 +12,7 @@
   --muted: light-dark(oklch(48% 0.008 250), oklch(70% 0.008 250));
   --bg: light-dark(oklch(98.2% 0.002 250), oklch(0% 0 0));
   --surface: light-dark(oklch(0.9 0 0), oklch(12.5% 0.004 250));
+  --field: light-dark(oklch(95.4% 0.003 250), oklch(19% 0.005 250));
   --edge: light-dark(oklch(91.5% 0.004 250), oklch(27% 0.005 250));
   --accent: light-dark(oklch(15% 0.006 250), oklch(98% 0.004 250));
   --accent-soft: light-dark(oklch(91% 0.004 250), oklch(22% 0.006 250));
@@ -26,7 +27,10 @@
   --edit: 85;
   --credit: 155;
   --out: 250;
+  --record: 40;
+  --entity: 230;
   --shadow: 0 1px 2px light-dark(oklch(0% 0 0 / 5%), oklch(0% 0 0 / 40%));
+  --float: 0 16px 40px light-dark(oklch(0% 0 0 / 16%), oklch(0% 0 0 / 64%));
   --r: 8px;
   --r-sm: 6px;
   --h: 44px;
@@ -139,6 +143,14 @@
   &[data-tone='out'] {
     --tone: var(--out);
   }
+
+  &[data-tone='record'] {
+    --tone: var(--record);
+  }
+
+  &[data-tone='entity'] {
+    --tone: var(--entity);
+  }
 }
 
 [data-sign='plus'] {
@@ -185,12 +197,16 @@ body {
   outline-offset: 2px;
 }
 
+a:focus-visible {
+  outline: none;
+}
+
 :is(input, select, button, .btn) {
   font: inherit;
   color: inherit;
-  border: 1px solid var(--edge);
+  border: 0;
   border-radius: var(--r-sm);
-  background: var(--surface);
+  background: var(--field);
   padding: 2px 0;
   align-items: center;
 }
@@ -199,10 +215,9 @@ body {
   height: var(--h);
   padding-inline: 10px;
   min-width: 0;
-  background: var(--bg);
+  background: var(--field);
 
   &:focus-visible {
-    border-color: var(--accent);
     outline-offset: 1px;
   }
 }
@@ -212,14 +227,12 @@ body {
   place-items: center;
   height: var(--h);
   padding-inline: 14px;
-  border-width: 2px;
   font-weight: 600;
   cursor: pointer;
   text-decoration: none;
   white-space: nowrap;
   transition:
     background 0.15s,
-    border-color 0.15s,
     color 0.15s,
     scale 0.15s;
 
@@ -234,25 +247,23 @@ body {
 
   @media (hover: hover) {
     &:hover:not(:disabled) {
-      background: var(--bg);
+      background: color-mix(in oklab, var(--ink) 10%, var(--field));
     }
   }
 
   &.primary {
     background: var(--accent);
     color: var(--on-accent);
-    border-color: var(--accent);
     font-weight: 700;
   }
 
   &[data-tone] {
     background: var(--tone-soft);
     color: var(--tone-ink);
-    border-color: color-mix(in oklch, var(--tone-solid) 45%, transparent);
 
     @media (hover: hover) {
       &:hover:not(:disabled) {
-        border-color: var(--tone-solid);
+        background: color-mix(in oklab, var(--tone-solid) 18%, var(--tone-soft));
       }
     }
   }
@@ -261,20 +272,24 @@ body {
     width: var(--h);
     padding: 0;
     border-radius: 50%;
-
-    & svg {
-      width: 20px;
-      height: 20px;
-    }
   }
+}
+
+.glyph {
+  display: inline-block;
+  flex: none;
+  width: var(--glyph, 20px);
+  height: var(--glyph, 20px);
+  background: currentColor;
+  mask: var(--src) center / contain no-repeat;
 }
 
 dialog {
   color: inherit;
   background: var(--surface);
-  border: 2px solid var(--edge);
+  border: 0;
   border-radius: var(--r);
-  box-shadow: var(--shadow);
+  box-shadow: var(--float);
   opacity: 0;
   scale: 0.98;
   transition:

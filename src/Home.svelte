@@ -29,7 +29,7 @@
       {#snippet row(r)}
         <tr data-off={r.cancelled ? '' : null}>
           <td class="name">
-            <a href={`#/${r.id}`}>
+            <a href={`#/${r.id}/edit`}>
               <b>
                 <span>{r.party}</span>
                 {#if r.cancelled}
@@ -79,8 +79,7 @@
 
   :global(.rows) {
     background: var(--surface);
-    border: 2px solid var(--edge);
-    border-radius: 16px;
+    border-radius: 12px;
     box-shadow: var(--shadow);
 
     & :global(thead th) {
@@ -89,27 +88,25 @@
       z-index: 2;
       color: var(--ink);
       background: var(--accent-soft);
-      border-block-end: 2px solid var(--edge);
     }
 
     & :global(thead th:first-child) {
-      border-start-start-radius: 14px;
+      border-start-start-radius: 10px;
     }
 
     & :global(thead th:last-child) {
-      border-start-end-radius: 14px;
+      border-start-end-radius: 10px;
     }
   }
 
   tr {
+    position: relative;
+    cursor: pointer;
+
     @media (hover: hover) {
       &:hover {
         background: var(--bg);
       }
-    }
-
-    &:not(:last-child) td {
-      border-block-end: 1px solid var(--edge);
     }
 
     &[data-off] :is(b:not([data-tone]):not([data-label]), small) {
@@ -119,11 +116,18 @@
 
   td {
     padding: 8px 10px;
+    align-content: center;
   }
 
   a:not(.btn) {
     color: inherit;
     text-decoration: none;
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+    }
   }
 
   .name b:first-child {
@@ -152,6 +156,8 @@
   }
 
   .act {
+    position: relative;
+    z-index: 1;
     width: 1%;
     white-space: nowrap;
     text-align: end;
@@ -174,7 +180,6 @@
     padding: 28px;
     text-align: center;
     color: var(--muted);
-    border: 1px dashed var(--edge);
     border-radius: var(--r);
   }
 

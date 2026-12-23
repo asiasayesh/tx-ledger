@@ -5,6 +5,7 @@ import { blank, born, bornSnap, crew, crewSnap, draft, folkOf, paper, payload, p
 import { check, peek, pull } from '@/remote.js'
 import { day, lang, setLang, t } from '@/i18n.svelte.js'
 import { SvelteDate } from 'svelte/reactivity'
+import { flushSync } from 'svelte'
 
 const root = document.documentElement
 const scheme = matchMedia('(prefers-color-scheme: dark)')
@@ -59,7 +60,7 @@ class App {
   edit = $state(null)
   entities = $state.raw([])
   error = $state('')
-  filter = $state({ days: 7, entity: '', from: '', mode: 'date', q: '', side: '', to: '' })
+  filter = $state({ days: '', entity: '', from: '', mode: 'date', q: '', side: '', to: '' })
   list = $state.raw([])
   logo = $state(icon)
   look = $state('')
@@ -228,7 +229,7 @@ class App {
     this.logo = logoOf(brand)
   }
 
-  recent = (n = +this.filter.days) => Promise.all(this.list.filter((r) => n > 0 && r.at >= since(n)).map((r) => db.get(r.id))).then((rows) => rows.filter(Boolean))
+  recent = (n = +this.filter.days) => Promise.all(this.list.filter((r) => !(n > 0) || r.at >= since(n)).map((r) => db.get(r.id))).then((rows) => rows.filter(Boolean))
 
   open = () => {
     const turn = ++this.#turn
@@ -283,11 +284,6 @@ class App {
       this.born = null
       this.go(hash)
     })
-
-  revert = () => {
-    this.roster = crew(this.entities, this.list)
-    this.base = crewSnap(this.roster, this.list)
-  }
 
   keep = (row) => {
     const e = folkOf(row, this.list)
@@ -421,6 +417,7 @@ class App {
   press = (sheet) => {
     if (!sheet) return
     this.sheet = sheet
+    flushSync()
     window.print()
   }
 

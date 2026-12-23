@@ -53,9 +53,8 @@
     {/each}
   </select>
   <span class="days">
-    <a href="#/span" aria-current={app.route.name === 'span' ? 'page' : null}>{t.last}</a>
-    <input type="number" name="days" min="1" aria-label={`${t.last} ${t.days}`} bind:value={app.filter.days} oninput={days} />
-    <span>{t.days}</span>
+    <input type="number" name="days" min="1" placeholder="∞" aria-label={`${t.last} ${t.days}`} bind:value={app.filter.days} oninput={days} />
+    <a href="#/span" aria-current={app.route.name === 'span' ? 'page' : null}>{t.days}</a>
   </span>
   {#each dates as k (k)}
     <label><span>{t[k]}</span><Cal name={k} label={t[k]} bind:value={app.filter[k]} /></label>
@@ -114,6 +113,8 @@
     padding: 12px;
 
     & :is([type='search'], fieldset, .days, select, button) {
+      border: none;
+      height: max-content;
       grid-column: 1 / -1;
     }
 
@@ -138,6 +139,11 @@
 
     & input {
       width: 8.5rem;
+
+      &::placeholder {
+        color: var(--muted);
+        opacity: 1;
+      }
     }
 
     &:has([aria-current]) {
@@ -152,31 +158,31 @@
 
   .switch {
     display: flex;
-    gap: 3px;
+    gap: 2px;
     margin: 0;
-    padding: 0;
-    border: 1px solid var(--seg-line);
+    padding: 0px;
     border-radius: var(--r);
     background: var(--seg);
 
     & label {
+      position: relative;
       flex: 1;
       text-align: center;
-      line-height: var(--h);
-      border-radius: var(--r-sm);
+      line-height: calc(var(--h) - 4px);
+      border-radius: calc(var(--r) - 2px);
       cursor: pointer;
       font-weight: 700;
-      background: var(--seg-idle);
-      border: 1px solid var(--seg-line);
+      background: transparent;
 
       &:has(:checked) {
+        z-index: 1;
         background: var(--accent);
         color: var(--on-accent);
-        border-color: var(--accent);
         font-weight: 800;
       }
 
       &:has(:focus-visible) {
+        z-index: 2;
         outline: 2px solid var(--accent);
       }
 
@@ -199,12 +205,12 @@
 
     &::picker(select) {
       appearance: base-select;
-      border: 1px solid var(--edge);
       border-radius: var(--r-sm);
       background: var(--surface);
       color: var(--ink);
       padding: 4px;
-      box-shadow: var(--shadow);
+      border: none;
+      box-shadow: var(--float);
     }
 
     & option {
@@ -237,7 +243,6 @@
     font-weight: 700;
     color: var(--muted);
     background: color-mix(in oklab, var(--surface) 82%, transparent);
-    border-bottom: dashed 2px var(--seg-line);
     backdrop-filter: blur(6px);
     border-radius: 10px 10px 0 0;
   }
@@ -356,7 +361,6 @@
     padding: 28px;
     text-align: center;
     color: var(--muted);
-    border: 1px dashed var(--edge);
     border-radius: var(--r);
   }
 </style>

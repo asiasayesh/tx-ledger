@@ -3,11 +3,13 @@
   import { figures, open, sideOf, tally } from '@/ledger.js'
   import Table from '@/Table.svelte'
   import { app } from '@/app.svelte.js'
+  import cross from '@/icons/cross.svg?no-inline'
 
   let { rec, close = false, dues = false, paper = false, ledger = null, acts, extra, who, lines: body } = $props()
 
   const spare = { fax: '555-0101', mobile: '555-0199', name: 'ACME', phone: '555-0100', tagline: '' }
   const brand = $derived(Object.fromEntries(Object.entries(spare).map(([k, v]) => [k, app.brand?.[k] ?? v])))
+  const Brand = $derived(!paper && app.route.name === 'new' ? 'h2' : 'h1')
   const side = $derived(sideOf(rec))
   const fig = $derived(figures(rec, app.list, app.entities))
   const serial = $derived(digits(String(rec.id).padStart(3, '0')))
@@ -53,13 +55,13 @@
 <article class={{ close: close && !paper, doc: true, ledger: !!ledger }}>
   {#if close && !paper}
     <a class="shut" href="#/" aria-label={t.close} title={t.close}>
-      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg>
+      <span class="glyph" style:--src={`url("${cross}")`} aria-hidden="true"></span>
     </a>
   {/if}
   <header>
     <hgroup>
       {#if tr(brand.name)}
-        <h1>{tr(brand.name)}</h1>
+        <svelte:element this={Brand} class="brand">{tr(brand.name)}</svelte:element>
       {/if}
       {#each lines as line (line)}
           <p>{line}</p>
@@ -180,7 +182,6 @@
     margin-inline: auto;
     padding: 32px;
     background: var(--surface);
-    border: 2px solid var(--edge);
     border-radius: var(--r);
     box-shadow: var(--shadow);
 
@@ -199,19 +200,12 @@
     place-items: center;
     width: var(--h);
     height: var(--h);
-    border: 1px solid transparent;
     border-radius: 50%;
     color: color-mix(in oklch, var(--ink) 82%, transparent);
     text-decoration: none;
 
-    & svg {
-      width: 20px;
-      height: 20px;
-    }
-
     @media (hover: hover) {
       &:hover {
-        border-color: var(--edge);
         background: var(--bg);
         color: var(--ink);
       }
@@ -239,7 +233,7 @@
   hgroup {
     grid-area: brand;
 
-    & h1 {
+    & .brand {
       font-size: 1.7em;
       font-weight: 700;
       line-height: 1.3;

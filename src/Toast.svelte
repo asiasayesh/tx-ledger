@@ -30,6 +30,5 @@
     --tone-solid: light-dark(oklch(72% 0.038 var(--tone)), oklch(46% 0.032 var(--tone)));
     background: var(--tone-soft);
     color: var(--tone-ink);
-    border: 2px solid color-mix(in oklch, var(--tone-solid) 70%, transparent);
   }
 </style>

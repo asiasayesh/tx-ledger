@@ -164,6 +164,7 @@
   }
   & td {
     padding: 6px 8px;
+    align-content: center;
   }
   & tr {
     border-radius: 26px;
@@ -289,6 +290,7 @@
     & tbody td {
       padding: 8px 12px;
       vertical-align: bottom;
+      align-content: center;
       border-block-end: 1px solid var(--edge);
     }
     & tbody tr:not([hidden]):not(:has(~ tr:not([hidden]))) td {
@@ -616,6 +618,7 @@
     }
     & small {
       font-size: 1em;
+      justify-self: center;
       text-wrap: balance;
     }
     & button {

@@ -16,7 +16,6 @@
     padding: 28px;
     text-align: center;
     color: var(--muted);
-    border: 1px dashed var(--edge);
     border-radius: var(--r);
   }
 </style>

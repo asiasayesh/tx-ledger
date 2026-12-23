@@ -78,8 +78,7 @@
   .face {
     width: 100%;
     padding-inline: 10px;
-    border-width: 1px;
-    background: var(--bg);
+    background: var(--field);
     color: var(--ink);
     font-weight: inherit;
     font-variant-numeric: tabular-nums;
@@ -91,7 +90,6 @@
     }
 
     &:focus-visible {
-      border-color: var(--accent);
       outline-offset: 1px;
     }
   }
@@ -103,13 +101,12 @@
   [popover] {
     inset: auto;
     margin: 0;
-    border: 1px solid var(--edge);
     border-radius: var(--r);
     background: var(--surface);
     color: var(--ink);
     font-weight: 400;
     padding: 8px;
-    box-shadow: var(--shadow);
+    box-shadow: var(--float);
     position-area: block-end span-inline-end;
     position-try-fallbacks: flip-inline, flip-block;
 
