@@ -1,18 +1,17 @@
 <script>
-  import { date, digits, lang, mark, money, num, pole, sense, t, toNum, tr, ts, words } from '@/i18n.svelte.js'
+  import { date, digits, lang, mark, money, num, pole, sense, serial, t, toNum, tr, ts, words } from '@/i18n.svelte.js'
   import { figures, open, sideOf, tally } from '@/ledger.js'
   import Table from '@/Table.svelte'
   import { app } from '@/app.svelte.js'
   import cross from '@/icons/cross.svg?no-inline'
+  import { spare } from '@/form.js'
 
-  let { rec, close = false, dues = false, paper = false, ledger = null, acts, extra, who, lines: body } = $props()
+  let { rec = null, close = false, dues = false, paper = false, ledger = null, acts, extra, who, lines: body } = $props()
 
-  const spare = { fax: '555-0101', mobile: '555-0199', name: 'ACME', phone: '555-0100', tagline: '' }
   const brand = $derived(Object.fromEntries(Object.entries(spare).map(([k, v]) => [k, app.brand?.[k] ?? v])))
   const Brand = $derived(!paper && app.route.name === 'new' ? 'h2' : 'h1')
   const side = $derived(sideOf(rec))
-  const fig = $derived(figures(rec, app.list, app.entities))
-  const serial = $derived(digits(String(rec.id).padStart(3, '0')))
+  const fig = $derived(rec ? figures(rec, app.list, app.entities) : null)
   const motto = $derived(tr(brand.tagline) || t.sample)
   const contact = $derived(
     [
@@ -28,7 +27,7 @@
     { class: 'n', id: 'unit', label: ts(side, 'unit') },
     { class: 'n', id: 'total', label: ts(side, 'total') },
   ])
-  const owes = $derived(rec.entity_id ? ['debt', 'paid', 'prior', 'rest'] : ['paid', 'rest'])
+  const owes = $derived(rec?.entity_id ? ['debt', 'paid', 'prior', 'rest'] : ['paid', 'rest'])
   const shown = {
     paid: (v) => ({ sign: null, text: num(v), tone: 'credit' }),
     signed: (v) => ({ sign: pole(v), text: money(v), tone: null }),
@@ -36,7 +35,6 @@
   const isoDate = (iso) => iso && date(new Date(`${iso}T00:00:00`))
   const cell = (n) => (n ? num(n) : '')
   const hold = (n) => `${mark(n)} ${num(Math.abs(n))} ${t.currency}`
-  const sn = (id) => digits(String(id).padStart(3, '0'))
   const ledgerCols = $derived(['row', 'date', 'detail', 'debit', 'credit', 'mark', 'balance'].map((id) => ({ class: ['debit', 'credit', 'balance'].includes(id) ? 'n' : '', id, label: t[id] })))
   const ledgerRows = $derived(ledger ? [open(ledger.opening), ...ledger.lines.map((row) => ({ ...row, key: `${row.id}:${row.rank}:${row.n}` }))] : [])
   const closing = $derived(ledger ? (ledger.lines.at(-1)?.bal ?? ledger.opening) : 0)
@@ -64,8 +62,8 @@
         <svelte:element this={Brand} class="brand">{tr(brand.name)}</svelte:element>
       {/if}
       {#each lines as line (line)}
-          <p>{line}</p>
-        {/each}
+        <p>{line}</p>
+      {/each}
     </hgroup>
     <img src={app.logo} alt="" />
     <dl>
@@ -83,7 +81,7 @@
         <div>
           <dt>{t.serial}</dt>
           <dd>
-            {serial}
+            {serial(rec.id)}
             {#if rec.cancelled}
               <b data-label data-tone="cancel">{t.cancelled}</b>
             {/if}
@@ -104,7 +102,7 @@
           <td class="idx">{line.n ? digits(line.n) : ''}</td>
           <td>{line.at ? date(line.at) : ''}</td>
           <td>
-            {line.kind === 'prior' ? t.prior : `${t[line.kind]} ${sn(line.id)}`}
+            {line.kind === 'prior' ? t.prior : `${t[line.kind]} ${serial(line.id)}`}
             {#if line.cancelled}
               <b data-label>{t.cancelled}</b>
             {/if}
@@ -144,30 +142,30 @@
   {/if}
   {#if !ledger}
     <footer>
-    <p class="sum"><span>{t.sum}</span><b data-tone={side === 'buy' ? 'cost' : 'debit'}>{num(fig.sum)} {t.currency}</b></p>
-    {#if paper && lang() === 'fa'}
-      <p class="words"><span>{t.words}</span><span>{words(fig.sum)} {t.currency}</span></p>
-    {/if}
-    {#if paper && rec.entity_id}
-      <p class="owed"><span>{t.prior}</span><b>{num(fig.prior)} {t.currency}</b></p>
-    {/if}
-    {#if dues && !paper}
-      {#each owes as k (k)}
-        {@const v = (shown[k] ?? shown.signed)(fig[k])}
-        <p class="due">
-          <span>{ts(side, k)}</span>
-          <output data-sign={v.sign} data-tone={v.tone} title={v.sign ? sense(fig[k]) : null}>
-            {v.text}
-            {#if v.sign}
-              <small>{sense(fig[k])}</small>
-            {/if}
-          </output>
-        </p>
-      {/each}
-    {/if}
-    {#if !paper}
-      {@render acts?.()}
-    {/if}
+      <p class="sum"><span>{t.sum}</span><b data-tone={side === 'buy' ? 'cost' : 'debit'}>{num(fig.sum)} {t.currency}</b></p>
+      {#if paper && lang() === 'fa'}
+        <p class="words"><span>{t.words}</span><span>{words(fig.sum)} {t.currency}</span></p>
+      {/if}
+      {#if paper && rec.entity_id}
+        <p class="owed"><span>{t.prior}</span><b>{num(fig.prior)} {t.currency}</b></p>
+      {/if}
+      {#if dues && !paper}
+        {#each owes as k (k)}
+          {@const v = (shown[k] ?? shown.signed)(fig[k])}
+          <p class="due">
+            <span>{ts(side, k)}</span>
+            <output data-sign={v.sign} data-tone={v.tone} title={v.sign ? sense(fig[k]) : null}>
+              {v.text}
+              {#if v.sign}
+                <small>{sense(fig[k])}</small>
+              {/if}
+            </output>
+          </p>
+        {/each}
+      {/if}
+      {#if !paper}
+        {@render acts?.()}
+      {/if}
     </footer>
   {/if}
 </article>

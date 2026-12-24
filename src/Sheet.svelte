@@ -5,7 +5,7 @@
 
 <div id="sheet">
   {#if app.sheet?.ledger}
-    <Doc rec={{}} paper ledger={app.sheet.ledger} />
+    <Doc paper ledger={app.sheet.ledger} />
   {:else}
     {#each app.sheet?.docs ?? [] as rec (rec.id)}
       <Doc {rec} paper />

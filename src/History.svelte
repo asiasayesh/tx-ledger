@@ -1,18 +1,18 @@
 <script>
-  import { date, digits, lang, money, num, pole, sense, t } from '@/i18n.svelte.js'
-  import { effect, net, sideOf } from '@/ledger.js'
+  import { date, lang, money, num, pole, sense, serial, t } from '@/i18n.svelte.js'
+  import { effect, sideOf } from '@/ledger.js'
   import { hit, match, terms } from '@/search.js'
   import Cal from '@/Cal.svelte'
+  import Switch from '@/Switch.svelte'
   import { app } from '@/app.svelte.js'
+  import { picks } from '@/form.js'
 
-  const sn = (id) => digits(String(id).padStart(3, '0'))
   const bits = (...xs) => xs.filter(Boolean).join(' · ')
-  const byName = (a, b) => `${a.name ?? ''}`.localeCompare(`${b.name ?? ''}`, lang())
   const rows = $derived(app.list.filter(match(app.filter)))
   const groups = $derived.by(() => {
     const ws = terms(app.filter.q)
     const modes = {
-      date: () => Object.entries(Object.groupBy(rows, (r) => date(r.at))).map(([label, rs]) => ({ key: label, label, rows: rs.map((r) => ({ key: r.id, r, sub: bits(`#${sn(r.id)}`, t[sideOf(r)]), title: r.party })) })),
+      date: () => Object.entries(Object.groupBy(rows, (r) => date(r.at))).map(([label, rs]) => ({ key: label, label, rows: rs.map((r) => ({ key: r.id, r, sub: bits(`#${serial(r.id)}`, t[sideOf(r)]), title: r.party })) })),
       desc: () => [
         {
           key: 'desc',
@@ -21,21 +21,16 @@
             .flatMap((r) => (r.descs.length ? r.descs : ['']).map((d, i) => ({ d, key: `${r.id}:${i}`, r })))
             .filter(({ d, r }) => hit(ws, r, d))
             .toSorted((a, b) => a.d.localeCompare(b.d, lang()))
-            .map(({ d, key, r }) => ({ key, r, sub: bits(r.party, `#${sn(r.id)}`, t[sideOf(r)], date(r.at)), title: d })),
+            .map(({ d, key, r }) => ({ key, r, sub: bits(r.party, `#${serial(r.id)}`, t[sideOf(r)], date(r.at)), title: d })),
         },
       ],
     }
     return (modes[app.filter.mode] ?? modes.date)().filter((g) => g.rows.length)
   })
-  const options = $derived(
-    app.entities.toSorted(byName).map((e) => {
-      const n = (e.debt || 0) + net(app.list, e.id)
-      return { id: `${e.id}`, label: `${e.name || t.need} · ${t[e.kind] ?? ''} · ${money(n)}`, sign: pole(n) }
-    }),
-  )
+  const options = $derived(picks(app.entities, app.list))
   const switches = [
-    { name: 'mode', values: [['date', 'byDate'], ['desc', 'byDesc']] },
-    { name: 'side', values: [['', 'all'], ['sale', 'sale'], ['buy', 'buy']] },
+    { name: 'mode', options: [{ label: 'byDate', value: 'date' }, { label: 'byDesc', value: 'desc' }] },
+    { name: 'side', options: [{ label: 'all', value: '' }, { label: 'sale', value: 'sale' }, { label: 'buy', value: 'buy' }] },
   ]
   const dates = ['from', 'to']
   const dated = $derived(app.filter.from || app.filter.to)
@@ -66,11 +61,7 @@
     <button type="button" data-tone="out" onclick={app.ledger}>{t.ledger}</button>
   {/if}
   {#each switches as s (s.name)}
-    <fieldset class="switch">
-      {#each s.values as [value, label] (value)}
-        <label><input type="radio" name={s.name} {value} bind:group={app.filter[s.name]} /><span>{t[label]}</span></label>
-      {/each}
-    </fieldset>
+    <Switch name={s.name} options={s.options} bind:value={app.filter[s.name]} />
   {/each}
 </form>
 <nav>
@@ -112,7 +103,8 @@
     gap: 8px;
     padding: 12px;
 
-    & :is([type='search'], fieldset, .days, select, button) {
+    & :is([type='search'], .days, select, button),
+    & :global(.switch) {
       border: none;
       height: max-content;
       grid-column: 1 / -1;
@@ -153,50 +145,6 @@
       &:dir(rtl) {
         box-shadow: inset -2px 0 var(--accent);
       }
-    }
-  }
-
-  .switch {
-    display: flex;
-    gap: 2px;
-    margin: 0;
-    padding: 0px;
-    border-radius: var(--r);
-    background: var(--seg);
-
-    & label {
-      position: relative;
-      flex: 1;
-      text-align: center;
-      line-height: calc(var(--h) - 4px);
-      border-radius: calc(var(--r) - 2px);
-      cursor: pointer;
-      font-weight: 700;
-      background: transparent;
-
-      &:has(:checked) {
-        z-index: 1;
-        background: var(--accent);
-        color: var(--on-accent);
-        font-weight: 800;
-      }
-
-      &:has(:focus-visible) {
-        z-index: 2;
-        outline: 2px solid var(--accent);
-      }
-
-      @media (hover: hover) {
-        &:hover:not(:has(:checked)) {
-          background: color-mix(in oklab, var(--ink) 12%, var(--seg-idle));
-        }
-      }
-    }
-
-    & input {
-      position: absolute;
-      opacity: 0;
-      pointer-events: none;
     }
   }
 
@@ -356,11 +304,4 @@
     font-weight: 800;
   }
 
-  .hint {
-    margin: 8px;
-    padding: 28px;
-    text-align: center;
-    color: var(--muted);
-    border-radius: var(--r);
-  }
 </style>

@@ -1,10 +1,10 @@
 <script>
   import { app, palettes } from '@/app.svelte.js'
   import { t, text, tr } from '@/i18n.svelte.js'
+  import Switch from '@/Switch.svelte'
   import cross from '@/icons/cross.svg?no-inline'
+  import { spare } from '@/form.js'
   import { version } from '../package.json'
-
-  const spare = { fax: '555-0101', mobile: '555-0199', name: 'ACME', phone: '555-0100', tagline: '' }
   const keys = ['name', 'tagline', 'phone', 'fax', 'mobile']
   const max = 250
   const fields = {
@@ -16,8 +16,8 @@
   }
   const signs = { remoteEmpty: 'zero', remoteOk: 'plus' }
   const modes = [
-    { label: 'offline', on: false },
-    { label: 'online', on: true },
+    { label: 'offline', value: '' },
+    { label: 'online', value: 'on' },
   ]
   const letterOf = (b) => Object.fromEntries(keys.map((k) => [k, `${tr(b?.[k] ?? spare[k]) ?? ''}` || (k === 'tagline' ? t.sample : '')]))
 
@@ -124,77 +124,87 @@
   </h2>
   <form onsubmit={save}>
     {#if app.offer}
-      <p>{t.installHint}</p>
-      <button type="button" onclick={app.install}>{t.install}</button>
-    {/if}
-    <h3>{t.appearance}</h3>
-    <span>{t.language}</span>
-    <button type="button" onclick={flip}>{t.lang}</button>
-    <span>{t.palette}</span>
-    <div class="swatches">
-      {#each palettes as name (name)}
-        <button type="button" data-swatch data-palette={name} aria-pressed={app.palette === name} aria-label={t[name]} title={t[name]} onclick={() => app.setPalette(name)}></button>
-      {/each}
-    </div>
-    <h3>{t.letterhead}</h3>
-    <fieldset class="letter">
-      {@render field('name')}
-      {@render field('tagline')}
-      <div class="pair">
-        {@render field('phone')}
-        {@render field('fax')}
+      <div class="install">
+        <p>{t.installHint}</p>
+        <button type="button" onclick={app.install}>{t.install}</button>
       </div>
-      {@render field('mobile')}
-      <label class="logo" title={t.logo}>
-        <img src={logo} alt="" />
-        <input type="file" accept="image/*" aria-label={t.logo} onchange={pickLogo} />
-      </label>
-      <span class="acts">
-        {#if custom}
-          <button type="button" data-tone="cancel" disabled={busy} onclick={unlogo}>{t.clearLogo}</button>
-        {/if}
-        <button class="primary" disabled={busy || stuck} data-dirty={dirty ? '' : null}>{t.saveLetter}</button>
-      </span>
-    </fieldset>
-    <h3>{t.data}</h3>
-    <p>{t.remoteWhere}</p>
-    <fieldset class="switch">
-      {#each modes as m (m.label)}
-        <label><input type="radio" name="remote" value={m.on ? 'on' : ''} checked={app.remote === m.on} onchange={() => app.setRemote(m.on)} /><span>{t[m.label]}</span></label>
-      {/each}
-    </fieldset>
-    {#if app.remote}
-      <fieldset class="remote">
-        <label>
-          <span>{t.repo}</span>
-          <input bind:value={app.repo} name="repo" dir="ltr" spellcheck="false" autocomplete="off" inputmode="url" placeholder={t.repoHint} oninput={() => app.probe(400)} onkeydown={enter} />
-        </label>
-        <label>
-          <span>{t.token}</span>
-          <input bind:value={app.pat} name="token" dir="ltr" type="password" spellcheck="false" autocomplete="off" placeholder={t.tokenHint} oninput={() => app.probe(400)} onkeydown={enter} />
-        </label>
-        {#if app.seeking || proof}
-          <p class="proof" data-sign={sign} role="status">
-            {#if app.seeking}<i aria-hidden="true"></i>{/if}
-            <span>{proof}</span>
-          </p>
-        {/if}
-        {#if good && app.online}
-          <button type="button" name="auto" aria-pressed={app.auto} onclick={app.flipAuto}>{t.autoSave}</button>
-        {/if}
-      </fieldset>
-      <p>{t.exportRemote}</p>
-      <button type="button" data-tone="out" disabled={busy || sending} onclick={cloud}>{t.exportCloud}</button>
     {/if}
-    <p>{t.exportHint}</p>
-    <button type="button" data-tone="out" disabled={busy} onclick={() => run(app.exportFile)}>{t.exportFile}</button>
-    <p>{t.importHint}</p>
-    <label class={['btn', { busy }]} data-tone="restore">
-      {t.import}
-      <input type="file" accept=".sqlite,.sqlite3,.db" disabled={busy} onchange={pickDb} />
-    </label>
-    <p>{t.wipeHint}</p>
-    <button type="button" data-tone="del" disabled={busy} onclick={() => run(app.wipe)}>{t.wipe}</button>
+    <section class="look">
+      <h3>{t.appearance}</h3>
+      <div class="band">
+        <span>{t.language}</span>
+        <button type="button" onclick={flip}>{t.lang}</button>
+        <span>{t.palette}</span>
+        <div class="swatches">
+          {#each palettes as name (name)}
+            <button type="button" data-swatch data-palette={name} aria-pressed={app.palette === name} aria-label={t[name]} title={t[name]} onclick={() => app.setPalette(name)}></button>
+          {/each}
+        </div>
+      </div>
+    </section>
+    <section class="pane">
+      <h3>{t.letterhead}</h3>
+      <fieldset class="letter">
+        <div class="pair">
+          {@render field('name')}
+          {@render field('tagline')}
+        </div>
+        <div class="pair">
+          {@render field('phone')}
+          {@render field('fax')}
+        </div>
+        {@render field('mobile')}
+        <div class="row">
+          <label class="logo" title={t.logo}>
+            <img src={logo} alt="" />
+            <input type="file" accept="image/*" aria-label={t.logo} onchange={pickLogo} />
+          </label>
+          <span class="acts">
+            {#if custom}
+              <button type="button" data-tone="cancel" disabled={busy} onclick={unlogo}>{t.clearLogo}</button>
+            {/if}
+            <button class="primary" disabled={busy || stuck} data-dirty={dirty ? '' : null}>{t.saveLetter}</button>
+          </span>
+        </div>
+      </fieldset>
+    </section>
+    <section class="pane data">
+      <h3>{t.data}</h3>
+      <p>{t.remoteWhere}</p>
+      <Switch name="remote" options={modes} value={app.remote ? 'on' : ''} hug pick={(v) => app.setRemote(v === 'on')} />
+      {#if app.remote}
+        <fieldset class="remote">
+          <label>
+            <span>{t.repo}</span>
+            <input bind:value={app.repo} name="repo" dir="ltr" spellcheck="false" autocomplete="off" inputmode="url" placeholder={t.repoHint} oninput={() => app.probe(400)} onkeydown={enter} />
+          </label>
+          <label>
+            <span>{t.token}</span>
+            <input bind:value={app.pat} name="token" dir="ltr" type="password" spellcheck="false" autocomplete="off" placeholder={t.tokenHint} oninput={() => app.probe(400)} onkeydown={enter} />
+          </label>
+          {#if app.seeking || proof}
+            <p class="proof" data-sign={sign} role="status">
+              {#if app.seeking}<i aria-hidden="true"></i>{/if}
+              <span>{proof}</span>
+            </p>
+          {/if}
+          {#if good && app.online}
+            <button type="button" name="auto" aria-pressed={app.auto} onclick={app.flipAuto}>{t.autoSave}</button>
+          {/if}
+        </fieldset>
+        <p>{t.exportRemote}</p>
+        <button type="button" data-tone="out" disabled={busy || sending} onclick={cloud}>{t.exportCloud}</button>
+      {/if}
+      <p>{t.exportHint}</p>
+      <button type="button" data-tone="out" disabled={busy} onclick={() => run(app.exportFile)}>{t.exportFile}</button>
+      <p>{t.importHint}</p>
+      <label class={['btn', { busy }]} data-tone="restore">
+        {t.import}
+        <input type="file" accept=".sqlite,.sqlite3,.db" disabled={busy} onchange={pickDb} />
+      </label>
+      <p>{t.wipeHint}</p>
+      <button type="button" data-tone="del" disabled={busy} onclick={() => run(app.wipe)}>{t.wipe}</button>
+    </section>
     <p class="ver" dir="ltr">v{version}</p>
   </form>
   <button type="button" class="close" commandfor="settings" command="close">{t.close}</button>
@@ -202,7 +212,8 @@
 
 <style>
   dialog {
-    width: min(28rem, 100% - 32px);
+    container-type: inline-size;
+    width: min(52rem, 100dvw - 32px);
     max-height: calc(100dvh - 32px);
     margin: auto;
     padding: 0 20px 20px;
@@ -230,25 +241,44 @@
 
   form {
     display: grid;
+    gap: 12px 24px;
+    align-items: start;
+  }
+
+  h3 {
+    font-size: 1em;
+    font-weight: 700;
+    color: var(--muted);
+  }
+
+  .install,
+  .look,
+  .pane {
+    display: grid;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .install {
     grid-template-columns: minmax(0, 1fr) max-content;
     align-items: center;
-    gap: 12px 16px;
+  }
 
-    & h3 {
-      grid-column: 1 / -1;
-      margin-block-start: 6px;
-      font-size: 1em;
-      font-weight: 700;
-      color: var(--muted);
-    }
+  .look .band {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 16px;
+  }
 
-    & > :is(span, p) {
-      color: var(--muted);
-    }
+  .look span,
+  .pane > p,
+  .install p {
+    color: var(--muted);
+  }
 
-    & > span {
-      font-weight: 700;
-    }
+  .look span {
+    font-weight: 700;
   }
 
   input[type='file'] {
@@ -260,7 +290,7 @@
 
   .swatches {
     display: grid;
-    grid-template-columns: repeat(4, 26px);
+    grid-template-columns: repeat(8, 26px);
     gap: 6px;
     width: max-content;
 
@@ -280,7 +310,6 @@
   }
 
   .letter {
-    grid-column: 1 / -1;
     display: grid;
     gap: 8px;
     min-width: 0;
@@ -305,6 +334,13 @@
     & .pair {
       display: grid;
       grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    & .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
       gap: 8px;
     }
 
@@ -333,6 +369,7 @@
       display: flex;
       justify-content: end;
       gap: 8px;
+      margin-inline-start: auto;
     }
 
     & .primary[data-dirty] {
@@ -340,57 +377,21 @@
     }
   }
 
-  .switch {
-    display: flex;
-    gap: 2px;
-    width: max-content;
-    margin: 0;
-    padding: 0px;
-    border-radius: var(--r);
-    background: var(--seg);
+  .data {
+    grid-template-columns: minmax(0, 1fr) max-content;
+    align-items: center;
+    column-gap: 12px;
 
-    & label {
-      position: relative;
-      flex: none;
-      padding-inline: 14px;
-      text-align: center;
-      line-height: calc(var(--h) - 4px);
-      border-radius: calc(var(--r) - 2px);
-      cursor: pointer;
-      font-weight: 700;
-      background: transparent;
-
-      &:has(:checked) {
-        z-index: 1;
-        background: var(--accent);
-        color: var(--on-accent);
-        font-weight: 800;
-      }
-
-      &:has(:focus-visible) {
-        z-index: 2;
-        outline: 2px solid var(--accent);
-        outline-offset: 2px;
-      }
-
-      @media (hover: hover) {
-        &:hover:not(:has(:checked)) {
-          background: color-mix(in oklab, var(--ink) 12%, var(--seg-idle));
-        }
-      }
-    }
-
-    & input {
-      position: absolute;
-      opacity: 0;
-      pointer-events: none;
+    & h3,
+    & .remote {
+      grid-column: 1 / -1;
     }
   }
 
   .remote {
-    grid-column: 1 / -1;
     display: grid;
     gap: 8px;
+    width: 100%;
     min-width: 0;
     margin: 0;
     padding: 0;
@@ -458,15 +459,33 @@
   }
 
   .ver {
-    grid-column: 1 / -1;
     justify-self: end;
     font-weight: 700;
+    color: var(--muted);
   }
 
   .close {
     display: grid;
     width: max-content;
     margin-inline-start: auto;
-    margin-block-start: 16px;
+    margin-block-start: 12px;
+  }
+
+  @container (width >= 42rem) {
+    form {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+
+    .install,
+    .look,
+    .ver {
+      grid-column: 1 / -1;
+    }
+  }
+
+  @container (width < 42rem) {
+    .swatches {
+      grid-template-columns: repeat(4, 26px);
+    }
   }
 </style>

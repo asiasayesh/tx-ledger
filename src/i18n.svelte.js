@@ -239,7 +239,7 @@ const dict = {
     from: 'از',
     green: 'سبز',
     hideList: 'پنهان کردن فهرست',
-    import: 'وروورودی گرفتن',
+    import: 'وارد کردن',
     importAsk: 'پایگاه این مرورگر با این فایل عوض شود؟',
     importHint: 'پایگاه این مرورگر با فایل عوض می‌شود.',
     imported: 'وارد شد',
@@ -367,6 +367,7 @@ export const toNum = (s) =>
       .replace('٫', '.'),
   ) || 0
 export const digits = (s) => String(s ?? '').replace(/\d/g, (d) => t.digits[d])
+export const serial = (id) => digits(String(id).padStart(3, '0'))
 export const num = (n) => new Intl.NumberFormat(t.locale).format(n || 0)
 export const money = (n) =>
   new Intl.NumberFormat(t.locale, {

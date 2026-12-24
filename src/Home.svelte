@@ -1,11 +1,10 @@
 <script>
-  import { date, digits, num, t } from '@/i18n.svelte.js'
+  import { date, num, serial, t } from '@/i18n.svelte.js'
   import { match, seek } from '@/search.js'
   import Table from '@/Table.svelte'
   import { app } from '@/app.svelte.js'
   import { sideOf } from '@/ledger.js'
 
-  const sn = (id) => digits(String(id).padStart(3, '0'))
   const rows = $derived(app.list.filter(match(app.filter)))
   const shown = $derived(rows.filter((r) => seek(app.look, r.party ?? '')))
   const cols = $derived([
@@ -25,21 +24,21 @@
     <input type="search" placeholder={t.find} aria-label={t.find} autocomplete="off" bind:value={app.look} />
   </header>
   {#if shown.length}
-    <Table class="rows" {cols} rows={shown} bind:sort={app.rank} key={(r) => r.id}>
+    <Table class="rows" {cols} rows={shown} bind:sort={app.rank} key={(r) => r.id} --table-bg="var(--surface)" --table-radius="12px" --table-shadow="var(--shadow)" --th-bg="var(--accent-soft)" --th-ink="var(--ink)" --th-pos="sticky" --th-radius="10px">
       {#snippet row(r)}
         <tr data-off={r.cancelled ? '' : null}>
           <td class="name">
-            <a href={`#/${r.id}/edit`}>
+            <a href={`#/${r.id}`}>
               <b>
                 <span>{r.party}</span>
                 {#if r.cancelled}
                   <b data-label data-tone="cancel">{t.cancelled}</b>
                 {/if}
               </b>
-              <small>{[`#${sn(r.id)}`, t[sideOf(r)], date(r.at)].join(' · ')}</small>
+              <small>{[`#${serial(r.id)}`, t[sideOf(r)], date(r.at)].join(' · ')}</small>
             </a>
           </td>
-          <td class="meta">#{sn(r.id)}</td>
+          <td class="meta">#{serial(r.id)}</td>
           <td class="meta">{t[sideOf(r)]}</td>
           <td class="meta">{date(r.at)}</td>
           <td class="n"><b data-tone={sideOf(r) === 'buy' ? 'cost' : 'debit'}>{num(r.sum)}</b></td>
@@ -74,28 +73,6 @@
       margin-inline-start: auto;
       border-radius: 12px;
       font-weight: 600;
-    }
-  }
-
-  :global(.rows) {
-    background: var(--surface);
-    border-radius: 12px;
-    box-shadow: var(--shadow);
-
-    & :global(thead th) {
-      position: sticky;
-      top: 0;
-      z-index: 2;
-      color: var(--ink);
-      background: var(--accent-soft);
-    }
-
-    & :global(thead th:first-child) {
-      border-start-start-radius: 10px;
-    }
-
-    & :global(thead th:last-child) {
-      border-start-end-radius: 10px;
     }
   }
 
@@ -173,14 +150,6 @@
     color: var(--tone-ink);
     font-size: 0.75em;
     font-weight: 800;
-  }
-
-  .hint {
-    margin: 8px;
-    padding: 28px;
-    text-align: center;
-    color: var(--muted);
-    border-radius: var(--r);
   }
 
   @container (max-width: 42rem) {

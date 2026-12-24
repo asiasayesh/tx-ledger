@@ -59,10 +59,7 @@ const upload = async (again) => {
     return upload(true)
   }
   if (sent.status === 409) return Promise.reject(held)
-  if (!sent.ok) {
-    if (!sent.status) return Promise.reject(new Error('offline'))
-    return Promise.reject(denied)
-  }
+  if (!sent.ok) return Promise.reject(sent.status ? denied : new Error('offline'))
   localStorage.sha = sent.sha ?? (await peek())
   const day = await sendPath(snap())
   if (day.status === 409) await sendPath(snap())
@@ -114,8 +111,8 @@ export const arm = (ok) => {
 
 export const mode = (on = localStorage.remote === 'on') => {
   if (!on) return ''
-  if (navigator.onLine && q.ok) return 'live'
   if (!navigator.onLine) return 'wait'
+  if (q.ok) return 'live'
   return 'bad'
 }
 

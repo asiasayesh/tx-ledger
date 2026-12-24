@@ -46,11 +46,4 @@
     }
   }
 
-  .hint {
-    margin: 8px;
-    padding: 28px;
-    text-align: center;
-    color: var(--muted);
-    border-radius: var(--r);
-  }
 </style>

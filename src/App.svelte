@@ -1,5 +1,4 @@
 <script>
-  import { digits, num, t } from '@/i18n.svelte.js'
   import Ask from '@/Ask.svelte'
   import Bar from '@/Bar.svelte'
   import Edit from '@/Edit.svelte'
@@ -15,21 +14,14 @@
   import entity from '@/icons/entity.svg?no-inline'
   import { flushSync } from 'svelte'
   import record from '@/icons/record.svg?no-inline'
+  import { t } from '@/i18n.svelte.js'
   app.boot()
   app.load().finally(() => document.querySelector('#splash')?.remove())
 
-  const labels = {
-    born: () => t.addEntity,
-    edit: () => t.edit,
-    entities: () => t.entities,
-    new: () => t.new,
-  }
   const screens = { born: Entities, edit: Edit, entities: Entities, home: Home, new: Edit, span: Span, view: View }
   const Screen = $derived(screens[app.route.name])
-  const label = $derived(labels[app.route.name]?.())
   const kinds = { born: { icon: entity, kind: 'entity', title: 'newEntity' }, new: { icon: record, kind: 'record', title: 'new' } }
   const kind = $derived(kinds[app.route.name])
-  const status = $derived(app.error || `${num(app.list.length)} ${t.records} · ${num(app.entities.length)} ${t.entities}`)
   const steps = { ArrowLeft: -16, ArrowRight: 16 }
   const rtl = () => document.documentElement.dir === 'rtl'
   const drag = (e) => {
@@ -72,9 +64,6 @@
         {#key `${app.route.name}:${app.route.id}`}
           <Screen />
         {/key}
-      {:else}
-        <h1>{[label, app.route.id && digits(app.route.id)].filter(Boolean).join(' ')}</h1>
-        <p role="status">{status}</p>
       {/if}
     </section>
   </main>

@@ -16,17 +16,17 @@ This is a rewrite. Keep behavior and the SQLite files. Do not keep the vanilla U
 
 ## Stack
 
-| Concern         | Choice                                                       |
-| --------------- | ------------------------------------------------------------ |
-| UI framework    | Svelte 5, runes only                                         |
-| Build           | Vite + `@sveltejs/vite-plugin-svelte`                        |
-| Language        | JavaScript. JSDoc only when a library forces types           |
-| UI library      | Bits UI (`bits-ui`), headless                                |
-| Styling         | Scoped `<style>` in components, one small global token sheet |
-| Routing         | Small in-app hash router                                     |
-| Database        | `@sqlite.org/sqlite-wasm` in a worker, OPFS SAH pool         |
-| Package manager | pnpm                                                         |
-| Lint and format | oxlint, oxfmt                                                |
+| Concern         | Choice                                                               |
+| --------------- | -------------------------------------------------------------------- |
+| UI framework    | Svelte 5, runes only                                                 |
+| Build           | Vite + `@sveltejs/vite-plugin-svelte`                                |
+| Language        | JavaScript. JSDoc only when a library forces types                   |
+| UI library      | Native HTML. Add a headless library only if a later control needs it |
+| Styling         | Scoped `<style>` in components, one small global token sheet         |
+| Routing         | Small in-app hash router                                             |
+| Database        | `@sqlite.org/sqlite-wasm` in a worker, OPFS SAH pool                 |
+| Package manager | pnpm                                                                 |
+| Lint and format | oxlint, oxfmt                                                        |
 
 ### No SvelteKit
 
@@ -34,15 +34,11 @@ The app has no server, no API, and no SEO need. SvelteKit would add adapters, fi
 
 Do not add SvelteKit.
 
-### Why Bits UI
+### Native HTML first
 
-- Headless and unstyled, so scoped Svelte CSS owns the look.
-- Built for Svelte 5, with no state-machine layer.
-- shadcn-svelte is built on Bits UI. Using Bits UI directly skips Tailwind and copied styled files.
+Native HTML comes first: `<dialog>`, `popover`, `<table>`, and native inputs.
 
-Native HTML comes first: `<dialog>`, `popover`, `<table>`, and native inputs. Use Bits UI only where native HTML is weak, such as combobox or menu.
-
-Do not adopt shadcn-svelte (Tailwind, styled defaults, TypeScript-first copied files) or Ark UI (multi-framework Zag.js layer). None of the three ships a data table.
+A later combobox or menu may add one headless library then. Do not adopt shadcn-svelte (Tailwind, styled defaults, TypeScript-first copied files) or Ark UI (multi-framework Zag.js layer). None of those ships a data table.
 
 Other single-purpose libraries are allowed later when a milestone needs one. Add only that library.
 
@@ -100,7 +96,7 @@ Use a small hash router in app state. Do not add a router library unless a miles
 
 ### Tables
 
-Tables are native `<table>` elements. Bits UI is not the table layer.
+Tables are native `<table>` elements.
 
 - Entity roster: every `th` is sortable.
 - Records home list: name and sum are sortable.
@@ -113,7 +109,7 @@ TanStack Table is optional later only if a table needs filtering, pagination, or
 
 ### CSS
 
-- One small global sheet holds tokens only: palettes, hues, type, radii, light and dark, base reset.
+- One small global sheet holds tokens, the shared empty-state hint, and the base reset: palettes, hues, type, radii, light and dark.
 - Component styles live in each component's scoped `<style>`.
 - Use CSS nesting and current CSS features.
 - Pass values from JS to CSS with `style:--name`. Theme child components through CSS custom properties.
@@ -165,7 +161,7 @@ Live Svelte app on `dev`:
 - `src/Edit.svelte`: full-page new and edit record form.
 - `src/Entities.svelte`: full-page entity roster and new entity form.
 - `src/form.js`: record and entity drafts, party linking, save payloads, numeric mask, phone split, and form validation helpers.
-- `src/Table.svelte`, `src/Doc.svelte`: shared sortable table and invoice document. `Doc.svelte` also renders the print paper and the ledger statement.
+- `src/Table.svelte`, `src/Doc.svelte`, `src/Switch.svelte`: shared sortable table, invoice document, and radio switch. `Doc.svelte` also renders the print paper and the ledger statement.
 - `src/Sheet.svelte`: hidden `#sheet` print host.
 - `src/print.css`: global print sheet.
 - `src/Settings.svelte`, `src/Ask.svelte`, `src/Toast.svelte`: settings dialog with the remote sync block, confirm dialog, toast.

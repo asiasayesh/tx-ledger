@@ -130,8 +130,8 @@ class App {
       const settle = (key, ok) => {
         if (mine !== this.#probe.n) return
         this.proof = key
-        if (ok) this.commit(next)
-        if (!ok) this.arm(false)
+        if (ok) return this.commit(next)
+        this.arm(false)
       }
       check(next.repo, next.pat)
         .then(
@@ -203,7 +203,10 @@ class App {
   synced = () => (this.ok = false)
 
   get dirty() {
-    return (!!this.edit && snap(this.edit, this.entities) !== this.base) || (!!this.roster && crewSnap(this.roster, this.list) !== this.base) || (!!this.born && bornSnap(this.born) !== this.base)
+    if (this.edit) return snap(this.edit, this.entities) !== this.base
+    if (this.roster) return crewSnap(this.roster, this.list) !== this.base
+    if (this.born) return bornSnap(this.born) !== this.base
+    return false
   }
 
   load = () =>
@@ -238,7 +241,10 @@ class App {
     if ((this.edit || this.roster || this.born) && this.#key === key) return Promise.resolve()
     this.#key = key
     const rest = { born: null, cur: null, edit: null, missed: '', roster: null, span: [] }
-    const hold = (edit) => ((this.base = edit ? snap(edit, this.entities) : ''), { ...rest, edit, missed: edit || name === 'new' ? '' : id })
+    const hold = (edit) => {
+      this.base = edit ? snap(edit, this.entities) : ''
+      return { ...rest, edit, missed: edit || name === 'new' ? '' : id }
+    }
     const jobs = {
       born: () => {
         const next = born()
@@ -285,15 +291,25 @@ class App {
       this.go(hash)
     })
 
+  rebase = (e) => {
+    const prev = JSON.parse(this.base)
+    this.base = JSON.stringify(this.roster.map((r) => (r.ref === e.ref ? e : prev.find((b) => b.ref === r.ref))).filter(Boolean))
+  }
+
+  refresh = (row, sent) => {
+    const saved = this.entities.find((x) => x.id === row.ref)
+    if (!saved) return
+    if (JSON.stringify(folkOf(row, this.list)) !== sent) return
+    Object.assign(row, crew([saved], this.list)[0])
+  }
+
   keep = (row) => {
     const e = folkOf(row, this.list)
     const sent = JSON.stringify(e)
     return db.patch(e).then(() => {
-      const prev = JSON.parse(this.base)
-      this.base = JSON.stringify(this.roster.map((r) => (r.ref === e.ref ? e : prev.find((b) => b.ref === r.ref))).filter(Boolean))
+      this.rebase(e)
       return this.load().then(() => {
-        const saved = this.entities.find((x) => x.id === row.ref)
-        if (saved && JSON.stringify(folkOf(row, this.list)) === sent) Object.assign(row, crew([saved], this.list)[0])
+        this.refresh(row, sent)
         this.toast('credit', t.saved)
       }, this.fail)
     }, this.fail)

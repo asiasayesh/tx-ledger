@@ -4,6 +4,7 @@
   import entity from '@/icons/entity.svg?no-inline'
   import gear from '@/icons/gear.svg?no-inline'
   import moon from '@/icons/moon.svg?no-inline'
+  import plus from '@/icons/plus.svg?no-inline'
   import record from '@/icons/record.svg?no-inline'
   import { t } from '@/i18n.svelte.js'
 
@@ -39,8 +40,9 @@
   </nav>
   <menu>
     {#each make as item (item.key)}
-        <a class="btn make" href={item.href} data-tone={item.tone}>
-          <span class="glyph" style:--src={`url("${item.icon}")`} aria-hidden="true"></span>
+      <a class="btn make" href={item.href} data-tone={item.tone}>
+        <span class="glyph" style:--src={`url("${plus}")`} aria-hidden="true"></span>
+        <span class="glyph" style:--src={`url("${item.icon}")`} aria-hidden="true"></span>
         {t[item.key]}
       </a>
     {/each}
@@ -131,6 +133,10 @@
 
       &:focus-visible {
         z-index: 2;
+      }
+
+      & .glyph {
+        --glyph: 28px;
       }
     }
   }

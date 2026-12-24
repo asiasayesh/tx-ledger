@@ -36,6 +36,7 @@
   --h: 44px;
   --gap: 14px;
   --w: 340px;
+  --glyph: 20px;
   color-scheme: light dark;
   accent-color: var(--accent);
   font:
@@ -278,10 +279,18 @@ a:focus-visible {
 .glyph {
   display: inline-block;
   flex: none;
-  width: var(--glyph, 20px);
-  height: var(--glyph, 20px);
+  width: var(--glyph);
+  height: var(--glyph);
   background: currentColor;
   mask: var(--src) center / contain no-repeat;
+}
+
+.hint {
+  margin: 8px;
+  padding: 28px;
+  text-align: center;
+  color: var(--muted);
+  border-radius: var(--r);
 }
 
 dialog {

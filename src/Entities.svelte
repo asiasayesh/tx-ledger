@@ -1,6 +1,6 @@
 <script>
   import { beforeDigits, gate, hint, locked, mask, stale, tels } from '@/form.js'
-  import { digits, grouped, pole, signed, t } from '@/i18n.svelte.js'
+  import { digits, grouped, pole, serial, signed, t } from '@/i18n.svelte.js'
   import Table from '@/Table.svelte'
   import { app } from '@/app.svelte.js'
   import minus from '@/icons/minus.svg?no-inline'
@@ -12,15 +12,15 @@
     { icon: plus, label: 'theyOwe', sign: 'plus' },
     { icon: minus, label: 'weOwe', sign: 'minus' },
   ]
-  const sn = (id) => digits(String(id).padStart(3, '0'))
   const fresh = $derived(app.route.name === 'born')
   const d = $derived(fresh ? app.born : app.roster)
+  const tallies = $derived(app.list.reduce((m, r) => (r.entity_id ? m.set(r.entity_id, (m.get(r.entity_id) ?? 0) + 1) : m), new Map()))
   const cols = $derived([
     { by: (e) => e.ref || 0, class: 'idx', id: 'row', label: t.row },
     { by: (e) => `${e.party ?? ''}`, class: 'name', id: 'name', label: t.name },
     { by: (e) => `${e.phone ?? ''}`, class: 'phone', id: 'phone', label: t.phone },
     { by: (e) => `${t[e.kind] ?? ''}`, class: 'kind', id: 'kind', label: t.kind },
-    { by: (e) => app.list.filter((r) => r.entity_id === e.ref).length, class: 'n', id: 'records', label: t.records },
+    { by: (e) => tallies.get(e.ref) ?? 0, class: 'n', id: 'records', label: t.records },
     { by: (e) => signed(e.sign, e.debt), class: 'bal', id: 'balance', label: t.balance },
     { id: 'tools' },
   ])
@@ -32,7 +32,7 @@
   let tip
   let host = null
 
-  const count = (e) => app.list.filter((r) => r.entity_id === e.ref).length
+  const count = (e) => tallies.get(e.ref) ?? 0
   const dirty = (e) => stale(e, app.entities, app.list)
   const typed = (e) => tried && tried === (fresh ? 'born' : e.target.closest?.('tr')?.dataset.key) && e.target.matches?.('input, select') && hint(e.target)
   const hide = () => {
@@ -52,22 +52,11 @@
     peek = { dir: input.name === 'phone' ? 'ltr' : 'auto', rows }
     if (!tip.matches(':popover-open')) tip.showPopover()
   }
-  const watch = (input) => {
-    const on = () => show(input)
-    const off = () => (host === input && document.activeElement !== input ? hide() : null)
-    input.addEventListener('focus', on)
-    input.addEventListener('pointerenter', on)
-    input.addEventListener('input', on)
-    input.addEventListener('blur', off)
-    input.addEventListener('pointerleave', off)
-    return () => {
-      input.removeEventListener('focus', on)
-      input.removeEventListener('pointerenter', on)
-      input.removeEventListener('input', on)
-      input.removeEventListener('blur', off)
-      input.removeEventListener('pointerleave', off)
-      if (host === input) hide()
-    }
+  const peekOn = (e) => show(e.currentTarget)
+  const peekOff = (e) => {
+    if (host !== e.currentTarget) return
+    if (document.activeElement === e.currentTarget) return
+    hide()
   }
   const saveRow = (row, tr) => {
     tried = `${row.key}`
@@ -121,8 +110,8 @@
 {#if d && fresh}
   <form class="born" novalidate onsubmit={submit} oninput={typed}>
     <label><span>{t.kind}</span>{@render kind(d)}</label>
-    <label><span>{t.name}</span><input name="party" required dir="auto" bind:value={d.party} {@attach watch} {@attach (el) => el.focus()} /></label>
-    <label class="wide"><span>{t.phone}</span><input name="phone" type="tel" inputmode="tel" dir="ltr" bind:value={d.phone} {@attach watch} /></label>
+    <label><span>{t.name}</span><input name="party" required dir="auto" bind:value={d.party} onfocus={peekOn} onpointerenter={peekOn} oninput={peekOn} onblur={peekOff} onpointerleave={peekOff} {@attach (el) => el.focus()} /></label>
+    <label class="wide"><span>{t.phone}</span><input name="phone" type="tel" inputmode="tel" dir="ltr" bind:value={d.phone} onfocus={peekOn} onpointerenter={peekOn} oninput={peekOn} onblur={peekOff} onpointerleave={peekOff} /></label>
     <div class="wide"><span>{t.balance}</span>{@render signbox(d)}</div>
     <nav class="acts">
       <a class="btn" data-tone="cancel" href="#/entities" onclick={leave}>{t.cancel}</a>
@@ -135,12 +124,12 @@
       <h1>{t.entities}</h1>
       <input type="search" placeholder={t.find} aria-label={t.find} autocomplete="off" bind:value={q} />
     </header>
-    <Table class="entities" {cols} rows={d} bind:sort key={(e) => e.key}>
+    <Table class="entities" {cols} rows={d} bind:sort key={(e) => e.key} --table-bg="var(--surface)" --table-radius="10px" --table-shadow="var(--shadow)" --th-bg="var(--accent-soft)" --th-ink="var(--ink)" --th-pos="sticky" --th-radius="8px">
       {#snippet row(e)}
         <tr hidden={!seek(q, e.party)} data-key={e.key} data-dirty={dirty(e) ? '' : null} onkeydown={(ev) => enter(ev, e)}>
-          <td class="idx">{sn(e.ref)}</td>
-          <td class="name"><input name="party" required dir="auto" aria-label={t.name} bind:value={e.party} {@attach watch} /></td>
-          <td class="phone"><input name="phone" type="tel" inputmode="tel" dir="ltr" aria-label={t.phone} bind:value={e.phone} {@attach watch} /></td>
+          <td class="idx">{serial(e.ref)}</td>
+          <td class="name"><input name="party" required dir="auto" aria-label={t.name} bind:value={e.party} onfocus={peekOn} onpointerenter={peekOn} oninput={peekOn} onblur={peekOff} onpointerleave={peekOff} /></td>
+          <td class="phone"><input name="phone" type="tel" inputmode="tel" dir="ltr" aria-label={t.phone} bind:value={e.phone} onfocus={peekOn} onpointerenter={peekOn} oninput={peekOn} onblur={peekOff} onpointerleave={peekOff} /></td>
           <td class="kind">{@render kind(e)}</td>
           <td class="n"><button type="button" class="tally" aria-label={`${digits(count(e))} ${t.records}`} title={t.records} onclick={() => open(e)}>{digits(count(e))}</button></td>
           <td class="bal">{@render signbox(e)}</td>
@@ -374,26 +363,6 @@
   }
 
   .roster :global(.entities) {
-    background: var(--surface);
-    border-radius: 10px;
-    box-shadow: var(--shadow);
-
-    & :global(thead th) {
-      position: sticky;
-      top: 0;
-      z-index: 2;
-      color: var(--ink);
-      background: var(--accent-soft);
-    }
-
-    & :global(thead th:first-child) {
-      border-start-start-radius: 8px;
-    }
-
-    & :global(thead th:last-child) {
-      border-start-end-radius: 10px;
-    }
-
     & :global(td) {
       padding: 4px;
       align-content: center;
@@ -534,14 +503,6 @@
   :is(.roster, .born) :global(:is(input, select)[aria-invalid='true']) {
     outline: 2px solid oklch(55% 0.2 var(--danger));
     background: color-mix(in oklab, oklch(70% 0.15 var(--danger)) 12%, var(--field));
-  }
-
-  .hint {
-    margin: 8px;
-    padding: 28px;
-    text-align: center;
-    color: var(--muted);
-    border-radius: var(--r);
   }
 
   #tel {

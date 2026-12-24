@@ -1,31 +1,26 @@
 <script>
-  import { beforeDigits, gate, hint, item, link, live, mask, pay } from '@/form.js'
-  import { date, digits, grouped, lang, money, num, pole, t, toNum, ts } from '@/i18n.svelte.js'
-  import { net, sideOf } from '@/ledger.js'
+  import { beforeDigits, gate, hint, item, link, live, mask, pay, picks } from '@/form.js'
+  import { date, digits, grouped, num, t, toNum, ts } from '@/i18n.svelte.js'
   import Doc from '@/Doc.svelte'
+  import Switch from '@/Switch.svelte'
   import Table from '@/Table.svelte'
   import { app } from '@/app.svelte.js'
   import plus from '@/icons/plus.svg?no-inline'
+  import { sideOf } from '@/ledger.js'
   import { tick } from 'svelte'
 
   const kinds = ['person', 'company', 'other']
-  const sides = ['sale', 'buy']
-  const byName = (a, b) => `${a.name ?? ''}`.localeCompare(`${b.name ?? ''}`, lang())
+  const sides = [
+    { label: 'sale', value: 'sale' },
+    { label: 'buy', value: 'buy' },
+  ]
   const d = $derived(app.edit)
   const rec = $derived(d && live(d, app.entities))
   const side = $derived(sideOf(rec))
   const missing = $derived(app.ready && !d && !!app.missed && app.missed === app.route.id)
   const free = $derived(d?.kind === 'other')
   const back = $derived(d?.fresh ? '#/' : `#/${d?.id}`)
-  const options = $derived(
-    app.entities
-      .filter((e) => e.kind === d?.kind)
-      .toSorted(byName)
-      .map((e) => {
-        const n = (e.debt || 0) + net(app.list, e.id)
-        return { id: `${e.id}`, label: `${e.name || t.need} · ${t[e.kind] ?? ''} · ${money(n)}`, sign: pole(n) }
-      }),
-  )
+  const options = $derived(picks(app.entities, app.list, d?.kind))
   const itemCols = $derived([
     { id: 'row', label: ts(side, 'row') },
     { id: 'description', label: ts(side, 'description') },
@@ -92,11 +87,7 @@
           <div>
             <dt>{t.side}</dt>
             <dd>
-              <fieldset class="switch">
-                {#each sides as s (s)}
-                  <label><input type="radio" name="side" value={s} bind:group={d.side} /><span>{t[s]}</span></label>
-                {/each}
-              </fieldset>
+              <Switch name="side" options={sides} bind:value={d.side} pad />
             </dd>
           </div>
         {/if}
@@ -169,46 +160,6 @@
 <style>
   .edit {
     display: contents;
-  }
-
-  .switch {
-    display: flex;
-    gap: 2px;
-    margin: 0;
-    padding: 2px;
-    border: none;
-    border-radius: var(--r);
-    background: var(--seg);
-
-    & label {
-      position: relative;
-      flex: 1;
-      padding-inline: 14px;
-      text-align: center;
-      line-height: calc(var(--h) - 8px);
-      border-radius: calc(var(--r) - 2px);
-      cursor: pointer;
-      font-weight: 700;
-      background: transparent;
-
-      &:has(:checked) {
-        z-index: 1;
-        background: var(--accent);
-        color: var(--on-accent);
-        font-weight: 800;
-      }
-
-      &:has(:focus-visible) {
-        z-index: 2;
-        outline: 2px solid var(--accent);
-      }
-    }
-
-    & input {
-      position: absolute;
-      opacity: 0;
-      pointer-events: none;
-    }
   }
 
   .party {
@@ -305,12 +256,5 @@
     outline: 2px solid oklch(55% 0.2 var(--danger));
   }
 
-  .hint {
-    margin: 8px;
-    padding: 28px;
-    text-align: center;
-    color: var(--muted);
-    border-radius: var(--r);
-  }
 </style>
 

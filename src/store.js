@@ -28,7 +28,9 @@ up.onmessage = ({ data: { id, ok, sha, status } }) => {
 }
 
 worker.onmessage = ({ data: { id, value, error } }) => {
-  pending.get(id)[error ? 1 : 0](error ? new Error(error) : value)
+  const wait = pending.get(id)
+  if (!wait) return
+  wait[error ? 1 : 0](error ? new Error(error) : value)
   pending.delete(id)
 }
 
@@ -124,20 +126,6 @@ export const remove = (id) =>
 const tel = (v) => `${v ?? ''}`.trim()
 export const entities = () =>
   exec(`SELECT id, name, kind, ifnull(debt, 0) debt, ifnull(nullif(phone, '0'), '') phone FROM entities`).then((rows) => rows.map((e) => ({ ...e, debt: num(e.debt), id: num(e.id) })))
-export const sync = (rows) => {
-  const keep = JSON.stringify(rows.map((e) => e.ref).filter(Boolean))
-  const gone = 'id NOT IN (SELECT value FROM json_each(?))'
-  return wrote(
-    call('tx', [
-      [detach(`entity_id IN (SELECT id FROM entities WHERE ${gone})`), [keep]],
-      [`DELETE FROM entities WHERE ${gone}`, [keep]],
-      ...rows.map((e) => [
-        'INSERT INTO entities (id, name, kind, debt, phone) VALUES (?, ?, ?, ?, ?) ON CONFLICT (id) DO UPDATE SET name = excluded.name, kind = excluded.kind, debt = excluded.debt, phone = excluded.phone',
-        [e.ref || null, e.party, e.kind, e.debt, tel(e.phone)],
-      ]),
-    ]),
-  )
-}
 export const patch = (e) => wrote(exec('UPDATE entities SET name = ?, kind = ?, debt = ?, phone = ? WHERE id = ?', e.party, e.kind, e.debt, tel(e.phone), e.ref))
 export const put = (e) => wrote(exec('INSERT INTO entities (name, kind, debt, phone) VALUES (?, ?, ?, ?)', e.name, e.kind, e.debt ?? 0, tel(e.phone)))
 export const wipe = () =>

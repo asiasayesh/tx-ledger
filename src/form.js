@@ -1,5 +1,7 @@
-import { ascii, grouped, signed, t, toNum } from '@/i18n.svelte.js'
+import { ascii, grouped, lang, money, pole, signed, t, toNum } from '@/i18n.svelte.js'
 import { net, sideOf } from '@/ledger.js'
+
+export const spare = { fax: '555-0101', mobile: '555-0199', name: 'ACME', phone: '555-0100', tagline: '' }
 
 const trim = (s) => `${s ?? ''}`.trim()
 const show = (v) => (toNum(v) ? grouped(v) : '')
@@ -65,7 +67,17 @@ export const paper = (d, entities, r = payload(d, entities)) => ({
   items: r.items.map((it, n) => ({ ...it, n })),
 })
 
-export const standing = (e, list) => (e.debt || 0) + net(list, e.id)
+const standing = (e, list) => (e.debt || 0) + net(list, e.id)
+const byName = (a, b) => `${a.name ?? ''}`.localeCompare(`${b.name ?? ''}`, lang())
+
+export const picks = (entities, list, kind) =>
+  entities
+    .filter((e) => kind == null || e.kind === kind)
+    .toSorted(byName)
+    .map((e) => {
+      const n = standing(e, list)
+      return { id: `${e.id}`, label: `${e.name || t.need} · ${t[e.kind] ?? ''} · ${money(n)}`, sign: pole(n) }
+    })
 
 const member = (e, list) => {
   const due = standing(e, list)
@@ -76,7 +88,7 @@ export const crew = (entities, list) => entities.map((e) => member(e, list))
 
 export const folkOf = (e, list) => ({ debt: signed(e.sign, e.debt) - net(list, e.ref), kind: e.kind, party: trim(e.party), phone: trim(e.phone), ref: e.ref })
 
-export const folk = (rows, list) => rows.filter((e) => trim(e.party)).map((e) => folkOf(e, list))
+const folk = (rows, list) => rows.filter((e) => trim(e.party)).map((e) => folkOf(e, list))
 
 export const born = () => ({ debt: grouped(0), kind: 'person', party: '', phone: '', sign: 'plus' })
 
@@ -114,13 +126,17 @@ export const mask = (el, next = grouped(el.value)) => {
   const keep = ascii(el.value.slice(0, el.selectionStart ?? 0)).replace(/\D/g, '').length
   const seen = { n: 0 }
   const at = [...next].findIndex((c) => /\d/.test(ascii(c)) && ++seen.n === keep)
-  const caret = keep ? (at < 0 ? next.length : at + 1) : 0
+  const caret = !keep ? 0 : at < 0 ? next.length : at + 1
   el.value = next
   el.setSelectionRange(caret, caret)
   return next
 }
 
-const bad = (i) => (i.matches('[data-num]') ? (i.dataset.num === 'zero' ? !i.value.trim() : !(toNum(i.value) > 0)) : !i.value.trim())
+const bad = (i) => {
+  if (!i.matches('[data-num]')) return !i.value.trim()
+  if (i.dataset.num === 'zero') return !i.value.trim()
+  return !(toNum(i.value) > 0)
+}
 export const hint = (i) => {
   const off = i.required && !i.disabled && bad(i)
   i.setCustomValidity(off ? t.need : '')
