@@ -258,6 +258,10 @@
     position: relative;
     border-radius: var(--r-sm);
 
+    & + & {
+      border-block-start: 1px solid color-mix(in oklab, var(--ink) 8%, transparent);
+    }
+
     @media (hover: hover) {
       &:hover {
         background: var(--bg);

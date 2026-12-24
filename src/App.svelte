@@ -20,7 +20,7 @@
 
   const screens = { born: Entities, edit: Edit, entities: Entities, home: Home, new: Edit, span: Span, view: View }
   const Screen = $derived(screens[app.route.name])
-  const kinds = { born: { icon: entity, kind: 'entity', title: 'newEntity' }, new: { icon: record, kind: 'record', title: 'new' } }
+  const kinds = { born: { icon: entity, kind: 'entity', title: 'newEntity', tone: 'entity' }, new: { icon: record, kind: 'record', title: 'new', tone: 'credit' } }
   const kind = $derived(kinds[app.route.name])
   const steps = { ArrowLeft: -16, ArrowRight: 16 }
   const rtl = () => document.documentElement.dir === 'rtl'
@@ -55,7 +55,7 @@
     {/if}
     <section>
       {#if kind}
-        <h1 class="title" data-tone={kind.kind}>
+        <h1 class="title" data-tone={kind.tone}>
           <span class="glyph" style:--src={`url("${kind.icon}")`} aria-hidden="true"></span>
           {t[kind.title]}
         </h1>
@@ -99,7 +99,7 @@
       background: light-dark(oklch(96.2% 0.022 var(--kind)), oklch(9% 0.025 var(--kind)));
 
       &:has(main[data-kind='record']) {
-        --kind: var(--record);
+        --kind: var(--credit);
       }
 
       &:has(main[data-kind='entity']) {

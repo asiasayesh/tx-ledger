@@ -91,7 +91,7 @@
       flex: none;
       width: min(20rem, 40%);
       margin-inline-start: auto;
-      border-radius: 12px;
+      border-radius: var(--r-sm);
       font-weight: 600;
     }
   }
@@ -114,6 +114,10 @@
   td {
     padding: 8px 10px;
     align-content: center;
+  }
+
+  .scroll :global(tr + tr td) {
+    border-block-start: 1px solid color-mix(in oklab, var(--ink) 8%, transparent);
   }
 
   a:not(.btn) {

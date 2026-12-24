@@ -15,7 +15,7 @@
     { href: '#/entities', icon: entity, key: 'entities', on: (r) => ['entities', 'born'].includes(r.name) },
   ]
   const make = [
-    { href: '#/new', icon: record, key: 'new', tone: 'record' },
+    { href: '#/new', icon: record, key: 'new', tone: 'credit' },
     { href: '#/entities/new', icon: entity, key: 'newEntity', tone: 'entity' },
   ]
   const list = $derived(t[app.aside ? 'hideList' : 'showList'])
