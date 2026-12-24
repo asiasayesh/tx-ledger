@@ -413,10 +413,9 @@
     }
 
     & :global(.n) {
-      text-align: end;
+      text-align: center;
       font-variant-numeric: tabular-nums;
       white-space: nowrap;
-      text-align: center;
 
       & :global(.tally) {
         min-width: 2.2rem;

@@ -24,6 +24,7 @@ Tracker for the Svelte rewrite of TX Ledger. Rules and stack live in [AGENTS.md]
 | M7  | Settings and files | complete |
 | M8  | Remote sync        | complete |
 | M9  | PWA and cutover    | complete |
+| M10 | Remote reliability | complete |
 
 ## M0 Docs
 
@@ -34,7 +35,7 @@ Tracker for the Svelte rewrite of TX Ledger. Rules and stack live in [AGENTS.md]
 **Scope:**
 
 - Decide Vite + Svelte 5, no SvelteKit.
-- Decide Bits UI as the headless UI library.
+- Decide native HTML first. A headless library is added only if a later control needs it.
 - Decide scoped Svelte CSS instead of the large global sheets.
 - Decide CRUD screens become full pages.
 - Write `AGENTS.md` and `MILESTONE.md`.
@@ -48,7 +49,7 @@ Tracker for the Svelte rewrite of TX Ledger. Rules and stack live in [AGENTS.md]
 - The vanilla app at v1.18.0 is the behavior reference.
 - SQLite schema, migrations, OPFS pool `registry`, file `/registry.sqlite3`, and remote `db.sqlite` must not change.
 - CRUD routes `#/new`, `#/:id/edit`, `#/entities`, `#/entities/new` become full pages that replace the history aside. Confirm prompts and Settings stay dialogs.
-- Tables stay native HTML with sortable `th`. Bits UI is not used for tables.
+- Tables stay native HTML with sortable `th`.
 - `.oxlintrc.json` has `max-lines` at 450. The rewrite does not treat file length as a constraint, so M1 should relax or remove that rule if it blocks components.
 
 ## M1 Scaffold
@@ -60,7 +61,6 @@ Tracker for the Svelte rewrite of TX Ledger. Rules and stack live in [AGENTS.md]
 **Scope:**
 
 - Add `svelte` and `@sveltejs/vite-plugin-svelte`.
-- Add `bits-ui`.
 - Mount a root `App.svelte` from `src/main.js`.
 - Keep `base: '/tx-ledger/'`, the `@` alias, the generated `sw.js`, and the SQLite worker.
 - Introduce the app state module as a `.svelte.js` class with `$state` fields.
@@ -82,7 +82,7 @@ Tracker for the Svelte rewrite of TX Ledger. Rules and stack live in [AGENTS.md]
 - `app` in `src/app.svelte.js` is a class instance. `list`, `entities`, and `brand` are `$state.raw`. `error` and `ready` are `$state`. `app.load()` reads `db.list()`, `db.entities()`, and `db.brand()`.
 - `src/main.js` only mounts `App.svelte`, calls `navigator.storage.persist()`, and registers `sw.js` in production. `App.svelte` calls `app.load()` and removes `#splash` when it settles.
 - `vite.config.js` uses `svelte({ compilerOptions: { runes: true } })`. No `svelte.config.js` is needed.
-- `bits-ui` is installed and unused until a milestone needs a combobox or menu.
+- Native HTML covers the rewrite controls. No headless UI library is installed.
 - `.oxlintrc.json` no longer has `max-lines`. Rune globals are declared for `*.svelte` and `*.svelte.js`.
 - `src/App.svelte` is a temporary shell that shows record and entity counts. M2 replaces it with the app frame.
 - M9 leftover-file cleanup should keep `archive/` as the vanilla reference unless that milestone decides otherwise.
@@ -148,7 +148,7 @@ Tracker for the Svelte rewrite of TX Ledger. Rules and stack live in [AGENTS.md]
 
 **Notes:**
 
-- Browse state on `app`: `filter` (`q`, `entity`, `days`, `from`, `to`, `mode`, `side`), `look` (home name search), `rank` (`col`, `dir`), `cur`, `span`, `logo`. `app.sync()` and `app.load()` call `app.open()`, which touches and loads `#/:id` and loads the last-N stack for `#/span`.
+- Browse state on `app`: `filter` (`q`, `entity`, `days`, `from`, `to`, `mode`, `side`), `look` (home name search), `rank` (`col`, `dir`), `cur`, `span`, `logo`. Default `days` is `7`. Last-N filters History, Home, and `#/span`. An empty days value means all dates. `app.sync()` and `app.load()` call `app.open()`, which touches and loads `#/:id` and loads the last-N stack for `#/span`.
 - `app.cancel(id)` toggles `records.cancelled`. `app.remove(id)` asks first, then deletes and returns to `#/`.
 - `src/Table.svelte` is the shared native table. `cols` entries are `{ id, label, by?, class? }`. A `by` accessor makes the header sortable. `bind:sort` holds `{ col, dir }`. The `row` snippet renders one `<tr>`. M5 reuses it for the entity roster.
 - The records home list is a native `<table>`, unlike the vanilla grid. Only name and sum sort. The first click sorts ascending, the next flips.
@@ -253,7 +253,7 @@ Tracker for the Svelte rewrite of TX Ledger. Rules and stack live in [AGENTS.md]
 - `Doc.svelte` takes `paper` and `ledger`. Paper invoices show letterhead, logo, party, items, total, `fa` amount in words, and prior balance when the record has an entity. Dues and actions stay on screen only. `ledger` is `{ name, from, to, opening, lines }` from `account()`.
 - `paper(d, entities)` in `src/form.js` turns the editor draft into a printable record and keeps `cancelled`. `open(bal)` in `src/ledger.js` is the statement opening row.
 - `src/print.css` is imported from `src/main.js` after `tokens.css`. `#app` is `display: contents`, so print hides `body > :not(#app)` and `#app > :not(#sheet)`.
-- Print ledger is shown only when `app.filter.entity` is set. It loads every record of that entity and passes `from` and `to` to `account()`. Search and side filters do not shrink it.
+- Print ledger is shown only when `app.filter.entity` is set. It loads every record of that entity and passes `from` and `to` to `account()`. Search, side, and last-N days do not shrink it.
 - No leftover vanilla UI files remained outside `archive/`.
 
 ## M7 Settings and files
@@ -309,13 +309,13 @@ Tracker for the Svelte rewrite of TX Ledger. Rules and stack live in [AGENTS.md]
 
 **Done criteria:**
 
-- Remote files stay `db.sqlite` and `backups/<date>.sqlite`.
+- Remote files stay `db.sqlite` and dated backups. M10 replaced dated remote backups with `backups/0.sqlite`, `backups/1.sqlite`, and `backups/2.sqlite`.
 - Existing `localStorage` remote settings keep working.
 - Clash prompt offers pull or overwrite.
 
 **Notes:**
 
-- `remote.js`, `sync.js`, `push.js`, and `store.js` are unchanged. `App.svelte` calls `app.boot()`, which binds `ask`, `send`, `ship`, and `take`, resumes a pending `out`, and probes when `localStorage.remote === 'on'`.
+- M8 landed the first remote wiring. M10 later changed `sync.js`, `store.js`, `remote.js`, and `app.svelte.js` for slots, header checks, halt, catchup, and wipe guards.
 - `app.remote` is the selected Offline/Online mode, matching the vanilla form radio. Selecting Online does not write `localStorage.remote` until `check` returns `remoteOk` or `remoteEmpty`. Selecting Offline writes `localStorage.remote = ''` at once and drops an in-flight probe so a late success cannot turn remote back on.
 - `app.link` is `mode(app.remote)`. `app.ok` mirrors the non-reactive sync arm flag, and the window `sync` event sets it false after `remoteDenied`.
 - App API: `setRemote(on)`, `probe(wait)`, `showRemote()`, `flipAuto()`, `cloud()`, `take()`, `wire(e)`, `synced()`. Draft credentials are `app.repo` and `app.pat`. `app.proof` is the last check code. `app.seeking` is true while a check is in flight.
@@ -348,9 +348,41 @@ Tracker for the Svelte rewrite of TX Ledger. Rules and stack live in [AGENTS.md]
 **Notes:**
 
 - `src/Cal.svelte` takes `name`, `label`, and `bind:value`. `value` is an ISO `yyyy-mm-dd` string. English renders a native `<input type="date">`. Persian renders a face button and a native `popover` month grid built with Temporal Persian calendar and a Saturday week start. `History.svelte` uses it for `from` and `to`. Record and payment dates stay display-only, as in vanilla.
-- `App.svelte` ignores Escape while a `[popover]` is open, so Escape closes the calendar instead of leaving the page. Escape also ignores dialogs and `select`. On other pages it goes one level back: `#/:id`, `#/span`, `#/new`, and `#/entities` to `#/`; `#/:id/edit` to `#/:id`; `#/entities/new` to `#/entities`. `#/` stays put. Dirty drafts still ask through `app.sync()`.
+- `App.svelte` ignores Escape while a non-manual `[popover]` is open, so Escape closes the calendar instead of leaving the page. Escape also ignores any open `dialog` and a focused `select`. Manual popovers such as the toast do not swallow Escape. On other pages it goes one level back: `#/:id`, `#/span`, `#/new`, and `#/entities` to `#/`; `#/:id/edit` to `#/:id`; `#/entities/new` to `#/entities`. `#/` stays put. Dirty drafts still ask through `app.sync()`.
 - The generated service worker stores cached responses without `content-encoding`, `content-length`, `transfer-encoding`, or `vary`. Keeping `vary` made offline module loads fail. The cache name also hashes the worker source, so a worker-only change still replaces the cache.
 - Verified on `pnpm preview`: one `shell-*` cache holds the shell, icons, manifest, and SQLite WASM; an offline reload opens the app; a new worker drops the old cache and reloads the page.
-- SQLite pass: `archive/db.sqlite` imported into the Svelte app, and the Svelte export matched that fixture dump. The same export opened in vanilla `d9f0fd8`. A copy missing `records.side` and `entities.phone` with `user_version = 0` migrated to the current schema. `src/db.js` and `src/store.js` are unchanged from `d9f0fd8`.
-- No leftover vanilla UI files remained outside `archive/`. `bits-ui` is still installed and unused. Native HTML covers the date controls.
+- SQLite pass: `archive/db.sqlite` imported into the Svelte app, and the Svelte export matched that fixture dump. The same export opened in vanilla `d9f0fd8`. Opening a database runs only the current `CREATE TABLE IF NOT EXISTS` schema. Files missing current columns are not migrated. `rc2` removed the vanilla `migrate()` path to match the no-migrations rule.
+- No leftover vanilla UI files remained outside `archive/`. Native HTML covers the date controls.
 - The OS install prompt and the installed PWA window were not exercised. The Settings install row still appears for `beforeinstallprompt`.
+
+## M10 Remote reliability
+
+**Status:** complete
+
+**Goal:** Keep the browser SQLite as the live ledger and make GitHub backup survive offline start, disconnect, reconnect, wipe, and clash without blocking startup.
+
+**Scope:**
+
+- Open from OPFS first. Probe and reconcile GitHub after the UI is ready.
+- Catch up a pending `out` when the link is live, even if auto-save is off.
+- Guarded SHA reconcile: upload local-only changes, pull a clean remote, clash if both sides changed.
+- Never auto-push a wiped or empty database over GitHub.
+- SQLite header check on import and pull.
+- 3 predicted backup slots locally and remotely.
+
+**Done criteria:**
+
+- Startup splash does not wait on GitHub.
+- Pending local writes upload after reconnect.
+- Wipe does not overwrite the remote backup.
+- Remote `backups/` uses `0.sqlite`, `1.sqlite`, and `2.sqlite`.
+
+**Notes:**
+
+- Browser OPFS remains the source of truth. GitHub is a backup copy. Git history is the long archive. No monthly backups.
+- `localStorage.out` still means a pending upload. Wipe sets `localStorage.wiped`, clears `out` and `sha`, and blocks upload of a wiped or empty ledger. Letterhead writes do not clear `wiped`. The next ledger write or successful pull clears `wiped`. After wipe, an empty local ledger with a remote `db.sqlite` offers the existing pull confirm.
+- `sync.catchup()` flushes pending `out` without requiring auto-save. `sync.halt()` bumps a generation so a late upload cannot write `sha` or clear `out` after wipe, import, Offline, or credential change.
+- Slot index is the local `sv` day modulo 3. Same-day backups overwrite that slot. Leftover `YYYY-MM-DD` backup files are deleted after a slot write.
+- Probe and GitHub calls time out. Rate-limit 403/429 retries. Auth failure still disarms.
+- Reconcile runs only on full probes: startup after load, reconnect, pageshow, and visible resume. Settings credential typing still validates without pulling.
+- Empty local and never synced, with a remote `db.sqlite`, offers the existing pull confirm.

@@ -48,12 +48,13 @@ Old SQLite files must open, import, and export unchanged. Nothing about the data
 
 - Keep the schema in `src/db.js` exactly: tables `entities`, `records`, `items`, `payments`, `brand`, and indexes `items_record`, `payments_record`.
 - There are no migrations. Opening a database only runs the current `CREATE TABLE IF NOT EXISTS` schema.
+- Supported files are the current schema, including vanilla v1.18.0 exports such as `archive/db.sqlite`. A file missing current columns is not upgraded on open.
 - Do not add, drop, or rename columns, tables, or indexes. Do not add migrations.
 - Keep value semantics: `records.at` and `payments.at` are epoch milliseconds, `records.side` is `sale` or `buy`, `records.cancelled` is a truthy flag, `entities.kind` is `person`, `company`, or `other`, `entities.debt` is the opening balance, `items.qty` is TEXT, `items.n` and `payments.n` are row order, and `brand` is a single row with `id = 1` holding the logo as a BLOB plus `mime`.
 - Keep the OPFS SAH pool name `registry` and the file `/registry.sqlite3`, so an existing browser keeps its data.
-- Keep the OPFS `backups` directory, one backup per day, 7 kept.
+- Keep the OPFS `backups` directory, one backup per day, 3 slot files named `0.sqlite3`, `1.sqlite3`, and `2.sqlite3`.
 - Keep import accepting `.sqlite`, `.sqlite3`, `.db`, and export as raw SQLite bytes named `tx-ledger-<date>.sqlite3`.
-- Keep the remote layout: `db.sqlite` at the repo root and dated `backups/<date>.sqlite` files, 7 kept.
+- Keep the remote layout: `db.sqlite` at the repo root and 3 slot files `backups/0.sqlite`, `backups/1.sqlite`, and `backups/2.sqlite`.
 - Keep the save rules in `src/store.js`: an `other` party is matched by trimmed name, deleting an entity detaches its records and keeps `party`, and saving a record replaces its items and payments in one transaction.
 
 Data modules may be reshaped into a cleaner API for Svelte consumers. The bytes on disk and the meaning of every column stay the same.
@@ -65,7 +66,7 @@ Before finishing any milestone that touches storage, verify that a database expo
 Keep these `localStorage` keys and their values so existing users keep their settings:
 
 - `theme`, `palette`, `lang`, `aside`, `w`
-- `remote`, `repo`, `pat`, `sha`, `auto`, `out`
+- `remote`, `repo`, `pat`, `sha`, `auto`, `out`, `wiped`
 
 ## Routing and layout
 
@@ -151,7 +152,7 @@ Follow the `svelte-core-bestpractices` skill whenever writing `.svelte` or `.sve
 Live Svelte app on `dev`:
 
 - `index.html`: head, boot script for `theme`, `palette`, `lang`, `aside`, and `w`, splash, and the `#app` mount point.
-- `src/main.js`: imports `src/tokens.css`, mounts `App.svelte`, and registers the service worker in production.
+- `src/main.js`: imports `src/tokens.css` and `src/print.css`, mounts `App.svelte`, and registers the service worker in production.
 - `src/App.svelte`: root component with the hash router, split layout, and full-page layout.
 - `src/app.svelte.js`: shared app state class with `$state` fields.
 - `src/tokens.css`: global tokens and base reset.
@@ -220,7 +221,7 @@ Formatter settings live in `.oxfmtrc.json`: no semicolons, single quotes, wide l
 ## Git
 
 - Work on `dev`.
-- `master` deploys to GitHub Pages through `.github/workflows/pages.yml` and bumps the minor version. Do not merge to `master` until M9 is complete.
+- `master` deploys to GitHub Pages through `.github/workflows/pages.yml` and bumps the minor version. Work on `dev`. Merge to `master` only when the rewrite is ready to ship.
 - Do not add `Co-authored-by` trailers.
 
 ## Milestone workflow

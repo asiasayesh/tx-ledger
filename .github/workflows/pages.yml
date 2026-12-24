@@ -17,6 +17,7 @@ concurrency:
 
 jobs:
   build:
+    if: github.event_name == 'workflow_dispatch' || github.actor != 'github-actions[bot]'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -41,10 +42,10 @@ jobs:
       - name: commit
         run: |
           git fetch origin master
-          [ "$(git rev-parse HEAD)" = "$(git rev-parse FETCH_HEAD)" ] || exit 0
+          [ "$(git rev-parse HEAD)" = "$(git rev-parse FETCH_HEAD)" ] || exit 1
           ver=$(jq -r .version package.json)
           git add package.json
-          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "v${ver}"
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "v${ver} [skip ci]"
           git push origin HEAD:master
       - uses: actions/upload-pages-artifact@v5
         with:

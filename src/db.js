@@ -1,7 +1,11 @@
 import init from '@sqlite.org/sqlite-wasm'
 
 const file = '/registry.sqlite3'
-const keep = 7
+const slots = new Set(['0.sqlite3', '1.sqlite3', '2.sqlite3'])
+const slot = () => {
+  const [y, m, d] = new Date().toLocaleDateString('sv').split('-').map(Number)
+  return `${Math.floor(Date.UTC(y, m - 1, d) / 864e5) % 3}.sqlite3`
+}
 const schema = `
   CREATE TABLE IF NOT EXISTS entities (id INTEGER PRIMARY KEY, name TEXT, kind TEXT, debt REAL DEFAULT 0, phone TEXT DEFAULT '');
   CREATE TABLE IF NOT EXISTS records (id INTEGER PRIMARY KEY, entity_id INTEGER, party TEXT, at INTEGER, opened INTEGER, cancelled INTEGER, side TEXT DEFAULT 'sale');
@@ -25,16 +29,11 @@ const rows = (db, sql, bind) =>
 const backup = async (pool) => {
   const dir = await (await navigator.storage.getDirectory()).getDirectoryHandle('backups', { create: true })
   const names = await Array.fromAsync(dir.keys())
-  const name = `${new Date().toLocaleDateString('sv')}.sqlite3`
+  const name = slot()
   const out = await (await dir.getFileHandle(name, { create: true })).createWritable()
   await out.write(pool.exportFile(file))
   await out.close()
-  await Promise.all(
-    [...new Set([...names, name])]
-      .toSorted()
-      .slice(0, -keep)
-      .map((n) => dir.removeEntry(n)),
-  )
+  await Promise.all(names.filter((n) => !slots.has(n)).map((n) => dir.removeEntry(n)))
 }
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms))

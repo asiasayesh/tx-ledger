@@ -1,4 +1,4 @@
-import { mark } from '@/sync.js'
+import { halt, mark } from '@/sync.js'
 import { sideOf } from '@/ledger.js'
 
 const worker = new Worker(new URL('./db.js', import.meta.url), {
@@ -22,8 +22,8 @@ life.map(([ev, fn]) => addEventListener(ev, fn))
 seen()
 const pending = new Map()
 const ups = new Map()
-up.onmessage = ({ data: { id, ok, sha, status } }) => {
-  ups.get(id)?.({ ok, sha, status })
+up.onmessage = ({ data: { id, limit, ok, sha, status } }) => {
+  ups.get(id)?.({ limit, ok, sha, status })
   ups.delete(id)
 }
 
@@ -48,9 +48,11 @@ const snap = () => {
   clearTimeout(snap.id)
   snap.id = setTimeout(copy, 2000)
 }
-const wrote = (job, keep) =>
+const magic = [0x53, 0x51, 0x4c, 0x69, 0x74, 0x65, 0x20, 0x66, 0x6f, 0x72, 0x6d, 0x61, 0x74, 0x20, 0x33, 0]
+export const sound = (bytes) => bytes?.length > 16 && magic.every((b, i) => bytes[i] === b)
+const wrote = (job, keep, ledger = true) =>
   job.then((value) => {
-    mark()
+    mark(undefined, ledger)
     if (!keep) snap()
     return value
   })
@@ -126,6 +128,7 @@ export const remove = (id) =>
 const tel = (v) => `${v ?? ''}`.trim()
 export const entities = () =>
   exec(`SELECT id, name, kind, ifnull(debt, 0) debt, ifnull(nullif(phone, '0'), '') phone FROM entities`).then((rows) => rows.map((e) => ({ ...e, debt: num(e.debt), id: num(e.id) })))
+export const vacant = () => exec('SELECT (SELECT count(*) FROM records) + (SELECT count(*) FROM entities) n').then(([r]) => !num(r.n))
 export const patch = (e) => wrote(exec('UPDATE entities SET name = ?, kind = ?, debt = ?, phone = ? WHERE id = ?', e.party, e.kind, e.debt, tel(e.phone), e.ref))
 export const put = (e) => wrote(exec('INSERT INTO entities (name, kind, debt, phone) VALUES (?, ?, ?, ?)', e.name, e.kind, e.debt ?? 0, tel(e.phone)))
 export const wipe = () =>
@@ -133,7 +136,13 @@ export const wipe = () =>
     call(
       'tx',
       ['payments', 'items', 'records', 'entities'].map((k) => [`DELETE FROM ${k}`]),
-    ).then((value) => (delete localStorage.out, value)),
+    ).then((value) => {
+      halt()
+      localStorage.wiped = '1'
+      delete localStorage.out
+      delete localStorage.sha
+      return value
+    }),
   )
 export const drop = (id) =>
   wrote(
@@ -152,12 +161,12 @@ export const send = (body) => {
   up.postMessage({ ...body, id })
   return promise
 }
-export const load = (bytes) => copy().then(() => wrote(call('load', bytes), true))
+export const load = (bytes) => (sound(bytes) ? (halt(), copy().then(() => wrote(call('load', bytes), true))) : Promise.reject(Object.assign(new Error('badDb'), { code: 'badDb' })))
 
 const brandSql = `INSERT INTO brand (id, name, tagline, phone, fax, mobile, logo, mime) VALUES (1, ?, ?, ?, ?, ?, ?, ?)
   ON CONFLICT (id) DO UPDATE SET name = excluded.name, tagline = excluded.tagline, phone = excluded.phone, fax = excluded.fax, mobile = excluded.mobile,
   logo = coalesce(excluded.logo, brand.logo), mime = coalesce(excluded.mime, brand.mime)`
 
 export const brand = () => exec('SELECT name, tagline, phone, fax, mobile, logo, mime FROM brand WHERE id = 1').then(([row]) => row)
-export const saveBrand = (row) => wrote(exec(brandSql, row.name, row.tagline, row.phone, row.fax, row.mobile, row.logo, row.mime))
-export const clearLogo = () => wrote(exec('UPDATE brand SET logo = NULL, mime = NULL WHERE id = 1'))
+export const saveBrand = (row) => wrote(exec(brandSql, row.name, row.tagline, row.phone, row.fax, row.mobile, row.logo, row.mime), false, false)
+export const clearLogo = () => wrote(exec('UPDATE brand SET logo = NULL, mime = NULL WHERE id = 1'), false, false)

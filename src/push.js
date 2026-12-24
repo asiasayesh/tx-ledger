@@ -20,12 +20,14 @@ const put = () => {
     }),
     headers: job.headers,
     method: 'PUT',
+    signal: AbortSignal.timeout(30_000),
   })
     .then((res) => Promise.resolve(res.ok ? res.json() : null).then((body) => ({ body, res })))
     .then(({ body, res }) => {
       box.on = false
       if (res.ok) box.file = null
-      postMessage({ id: job.id, ok: res.ok, sha: body?.content?.sha, status: res.status })
+      const limit = res.status === 429 || (res.status === 403 && (res.headers.get('retry-after') || res.headers.get('x-ratelimit-remaining') === '0'))
+      postMessage({ id: job.id, limit, ok: res.ok, sha: body?.content?.sha, status: res.status })
       if (box.job !== job) put()
     })
     .catch(() => {

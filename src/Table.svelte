@@ -64,7 +64,7 @@
     white-space: nowrap;
     font-weight: 700;
     color: var(--th-ink, var(--muted));
-    background: var(--semi);
+    background: var(--th-bg, var(--semi));
 
     &:first-child {
       border-start-start-radius: var(--th-radius, 0);
@@ -77,7 +77,7 @@
     &[aria-sort] {
       cursor: pointer;
       user-select: none;
-      background: var(--semi);
+      background: var(--th-bg, var(--semi));
       backdrop-filter: blur(12px);
 
       &[aria-sort='ascending']::after {

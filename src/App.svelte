@@ -16,11 +16,11 @@
   import record from '@/icons/record.svg?no-inline'
   import { t } from '@/i18n.svelte.js'
   app.boot()
-  app.load().finally(() => document.querySelector('#splash')?.remove())
+  app.load().finally(() => (document.querySelector('#splash')?.remove(), app.hello()))
 
   const screens = { born: Entities, edit: Edit, entities: Entities, home: Home, new: Edit, span: Span, view: View }
   const Screen = $derived(screens[app.route.name])
-  const kinds = { born: { icon: entity, kind: 'entity', title: 'newEntity', tone: 'entity' }, new: { icon: record, kind: 'record', title: 'new', tone: 'credit' } }
+  const kinds = { born: { icon: entity, kind: 'entity', title: 'newEntity', tone: 'entity' }, edit: { icon: record, kind: 'record', title: 'edit', tone: 'edit' }, new: { icon: record, kind: 'record', title: 'new', tone: 'credit' } }
   const kind = $derived(kinds[app.route.name])
   const steps = { ArrowLeft: -16, ArrowRight: 16 }
   const rtl = () => document.documentElement.dir === 'rtl'
@@ -33,14 +33,15 @@
   const back = { born: '#/entities', entities: '#/', new: '#/', span: '#/', view: '#/' }
   const leave = (e) => {
     const to = app.route.name === 'edit' ? `#/${app.route.id}` : back[app.route.name]
-    if (e.key !== 'Escape' || !to || e.target.closest?.('dialog, select') || document.querySelector(':popover-open')) return
+    if (e.key !== 'Escape' || !to || document.querySelector('dialog[open], select:focus, [popover]:popover-open:not([popover="manual"])')) return
     app.go(to)
   }
   const unload = (e) => app.dirty && e.preventDefault()
   const beforeprint = () => flushSync(app.fillSheet)
 </script>
 
-<svelte:window onhashchange={app.sync} onbeforeunload={unload} onbeforeprint={beforeprint} onafterprint={app.clearSheet} onkeydown={leave} ononline={app.wire} onoffline={app.wire} onsync={app.synced} onbeforeinstallprompt={app.offerInstall} onappinstalled={app.clearInstall} onerror={(e) => app.fail(e.error ?? e.message)} onunhandledrejection={(e) => (e.preventDefault(), app.fail(e.reason))} />
+<svelte:window onhashchange={app.sync} onbeforeunload={unload} onbeforeprint={beforeprint} onafterprint={app.clearSheet} onkeydown={leave} ononline={app.wire} onoffline={app.wire} onpageshow={app.wake} onsync={app.synced} onbeforeinstallprompt={app.offerInstall} onappinstalled={app.clearInstall} onerror={(e) => app.fail(e.error ?? e.message)} onunhandledrejection={(e) => (e.preventDefault(), app.fail(e.reason))} />
+<svelte:document onvisibilitychange={() => document.visibilityState === 'visible' && app.wake()} />
 
 <Bar />
 

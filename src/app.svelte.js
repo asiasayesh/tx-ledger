@@ -1,6 +1,6 @@
 import * as db from '@/store.js'
 import * as ledger from '@/ledger.js'
-import { arm, bind, flush, mark, mode } from '@/sync.js'
+import { arm, bind, catchup, flush, halt, mode } from '@/sync.js'
 import { blank, born, bornSnap, crew, crewSnap, draft, folkOf, paper, payload, putOf, snap } from '@/form.js'
 import { check, peek, pull } from '@/remote.js'
 import { day, lang, setLang, since, t } from '@/i18n.svelte.js'
@@ -43,7 +43,7 @@ class App {
   #held = location.hash
   #key = ''
   #pass = false
-  #probe = { due: false, id: 0, n: 0, ran: false }
+  #probe = { due: false, id: 0, n: 0, ran: false, wait: 0 }
   aside = $state(localStorage.aside !== 'off')
   auto = $state(localStorage.auto === 'on')
   base = $state('')
@@ -58,7 +58,7 @@ class App {
   edit = $state(null)
   entities = $state.raw([])
   error = $state('')
-  filter = $state({ days: '', entity: '', from: '', mode: 'date', q: '', side: '', to: '' })
+  filter = $state({ days: '7', entity: '', from: '', mode: 'date', q: '', side: '', to: '' })
   list = $state.raw([])
   logo = $state(icon)
   look = $state('')
@@ -100,21 +100,27 @@ class App {
   }
 
   commit = (row) => {
-    const first = localStorage.remote !== 'on'
     if (row.repo !== (localStorage.repo ?? '').trim()) delete localStorage.sha
     localStorage.repo = row.repo
     localStorage.pat = row.pat
     localStorage.remote = 'on'
     this.arm(true)
-    if (first && localStorage.auto === 'on') mark(0)
   }
 
-  probe = (wait = 0) => {
+  retry = (full) => {
+    this.#probe.wait = this.#probe.wait ? Math.min(this.#probe.wait * 2, 60_000) : 5_000
+    this.#probe.id = setTimeout(() => this.probe(0, full), this.#probe.wait)
+  }
+
+  probe = (wait = 0, full = false) => {
     clearTimeout(this.#probe.id)
     const mine = ++this.#probe.n
     const row = this.creds()
     this.seeking = false
-    if (row.pat !== (localStorage.pat ?? '') || row.repo !== (localStorage.repo ?? '').trim()) this.arm(null)
+    if (row.pat !== (localStorage.pat ?? '') || row.repo !== (localStorage.repo ?? '').trim()) {
+      halt()
+      this.arm(null)
+    }
     if (!row.on) return (this.proof = '')
     if (!navigator.onLine) return (this.#probe.due = true)
     const run = () => {
@@ -128,13 +134,20 @@ class App {
       const settle = (key, ok) => {
         if (mine !== this.#probe.n) return
         this.proof = key
-        if (ok) return this.commit(next)
-        this.arm(false)
+        if (key === 'remoteBusy') return this.retry(full)
+        if (!ok) return this.arm(false)
+        this.#probe.wait = 0
+        this.commit(next)
+        if (full)
+          return this.reconcile().then(
+            () => catchup(),
+            () => this.retry(full),
+          )
       }
       check(next.repo, next.pat)
         .then(
           (key) => settle(key, good(key)),
-          (e) => settle(e?.message || t.failed, false),
+          () => mine === this.#probe.n && this.retry(full),
         )
         .finally(() => mine === this.#probe.n && (this.seeking = false))
     }
@@ -144,10 +157,11 @@ class App {
 
   setRemote = (on) => {
     this.remote = on
-    if (on) return this.probe()
+    if (on) return this.probe(0, true)
     clearTimeout(this.#probe.id)
     this.#probe.n++
     this.seeking = false
+    halt()
     localStorage.remote = ''
   }
 
@@ -164,21 +178,24 @@ class App {
     this.#probe.n++
     this.seeking = false
     this.proof = ''
-    if (stored.on) this.probe()
+    if (stored.on) this.probe(0, true)
   }
 
   flipAuto = () => {
     this.auto = !this.auto
     localStorage.auto = this.auto ? 'on' : ''
-    if (this.auto) mark(0)
+    if (this.auto) catchup(0)
   }
 
   take = async () => {
+    if (this.dirty && (await this.ask({ body: t.leaveAsk, ok: t.leave, title: t.leave })) !== 'ok') return false
     const bytes = await pull()
+    if (!db.sound(bytes)) return (this.fail({ message: t.badDb }), false)
     if ((await this.ask({ body: t.importAsk, ok: t.import, title: t.import })) !== 'ok') return false
     await db.load(bytes)
     localStorage.sha = await peek()
     delete localStorage.out
+    delete localStorage.wiped
     await this.reset('restore', 'imported', t.repo)
     return true
   }
@@ -186,16 +203,40 @@ class App {
   cloud = () => flush().then((sent) => (sent ? this.toast('out', note('backed', t.repo)) : this.toast('del', t.failed)), this.fail)
 
   boot = () => {
-    bind({ ask: () => this.ask({ body: t.clashAsk, ok: t.overwrite, pull: t.pull, title: t.clash }), send: db.send, ship: db.ship, take: this.take })
-    if (localStorage.out === '1') mark()
-    if (localStorage.remote === 'on') this.probe()
+    bind({ ask: () => this.ask({ body: t.clashAsk, ok: t.overwrite, pull: t.pull, title: t.clash }), send: db.send, ship: db.ship, take: this.take, vacant: db.vacant })
+  }
+
+  hello = () => {
+    if (localStorage.remote === 'on') this.probe(0, true)
+  }
+
+  reconcile = async () => {
+    if (localStorage.remote !== 'on' || !this.ok) return
+    const sha = await peek()
+    const local = localStorage.sha ?? ''
+    const empty = !this.list.length && !this.entities.length
+    const wiped = localStorage.wiped === '1'
+    const pending = localStorage.out === '1'
+    if (!sha) {
+      if (!empty) localStorage.out = '1'
+      return
+    }
+    if (sha === local) return
+    if (empty && wiped) return this.take()
+    if ((empty && !local) || (!pending && local)) return this.take()
+    localStorage.out = '1'
+  }
+
+  wake = () => {
+    this.online = navigator.onLine
+    if (!this.online) return localStorage.remote === 'on' && db.copy()
+    if (localStorage.remote === 'on') this.probe(0, true)
+    navigator.serviceWorker?.getRegistration()?.then((reg) => reg?.update()?.catch(() => {}))
   }
 
   wire = (e) => {
     this.online = e.type === 'online'
-    if (!this.online) return localStorage.remote === 'on' && db.copy()
-    if (localStorage.remote === 'on' && (!this.#probe.ran || this.#probe.due)) this.probe()
-    navigator.serviceWorker?.getRegistration()?.then((reg) => reg?.update()?.catch(() => {}))
+    this.wake()
   }
 
   synced = () => (this.ok = false)
@@ -438,12 +479,11 @@ class App {
   print = (id) => (id == null ? Promise.resolve(this.showing()) : db.get(+id).then((r) => [r].filter(Boolean))).then((docs) => this.press(docs.length ? { docs } : null), this.fail)
 
   ledger = () => {
-    const { days, entity, from, to } = this.filter
+    const { entity, from, to } = this.filter
     const ent = this.entities.find((e) => e.id === +entity)
-    const start = +days > 0 ? [from, day(since(+days))].filter(Boolean).toSorted().at(-1) : from
     if (!ent) return
     return Promise.all(this.list.filter((r) => r.entity_id === ent.id).map((r) => db.get(r.id))).then(
-      (docs) => this.press({ ledger: { name: ent.name, ...ledger.account(ent.debt, docs.filter(Boolean), start, to) } }),
+      (docs) => this.press({ ledger: { name: ent.name, ...ledger.account(ent.debt, docs.filter(Boolean), from, to) } }),
       this.fail,
     )
   }
@@ -491,7 +531,7 @@ class App {
     this.query = null
   }
 
-  fail = (e) => this.toast('del', e?.message || (e ? `${e}` : t.failed))
+  fail = (e) => this.toast('del', t[e?.code] || e?.message || (e ? `${e}` : t.failed))
 }
 
 export const app = new App()
