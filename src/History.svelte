@@ -1,5 +1,5 @@
 <script>
-  import { date, lang, money, num, pole, sense, serial, t } from '@/i18n.svelte.js'
+  import { date, digits, lang, money, num, pole, sense, serial, t } from '@/i18n.svelte.js'
   import { effect, sideOf } from '@/ledger.js'
   import { hit, match, terms } from '@/search.js'
   import Cal from '@/Cal.svelte'
@@ -42,9 +42,13 @@
 <form onsubmit={(e) => e.preventDefault()}>
   <input type="search" name="q" placeholder={t.search} aria-label={t.search} autocomplete="off" bind:value={app.filter.q} />
   <select name="entity" aria-label={t.entities} bind:value={app.filter.entity}>
+    <button><selectedcontent></selectedcontent></button>
     <option value="">{t.pick}</option>
     {#each options as o (o.id)}
-      <option value={o.id} data-sign={o.sign}>{o.label}</option>
+      <option value={o.id} data-sign={o.sign}>
+        <span class="n">{digits(o.n)}</span>
+        <span>{o.label}</span>
+      </option>
     {/each}
   </select>
   <span class="days">
@@ -151,6 +155,61 @@
   select {
     appearance: base-select;
 
+    & > button {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      height: auto;
+      min-height: 0;
+      padding: 0;
+      background: transparent;
+      font-weight: inherit;
+      text-align: start;
+      white-space: nowrap;
+
+      &:active:not(:disabled) {
+        scale: 1;
+      }
+
+      @media (hover: hover) {
+        &:hover:not(:disabled) {
+          background: transparent;
+        }
+      }
+    }
+
+    & :is(selectedcontent, option:has(.n)) {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      width: 100%;
+    }
+
+    & :is(selectedcontent, option) > span:not(.n) {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    & .n {
+      display: inline-grid;
+      place-items: center;
+      flex: none;
+      margin-inline-end: auto;
+      min-width: 1.4em;
+      padding: 1px 6px;
+      border-radius: 12px;
+      background: var(--seg);
+      color: var(--muted);
+      font-size: 0.75em;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.4;
+    }
+
     &::picker(select) {
       appearance: base-select;
       border-radius: var(--r-sm);
@@ -190,7 +249,7 @@
     font-size: 1em;
     font-weight: 700;
     color: var(--muted);
-    background: color-mix(in oklab, var(--surface) 82%, transparent);
+    background: color-mix(in oklab, var(--surface) 20%, transparent);
     backdrop-filter: blur(6px);
     border-radius: 10px 10px 0 0;
   }

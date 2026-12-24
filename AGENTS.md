@@ -47,8 +47,8 @@ Other single-purpose libraries are allowed later when a milestone needs one. Add
 Old SQLite files must open, import, and export unchanged. Nothing about the data structure or schema may change.
 
 - Keep the schema in `src/db.js` exactly: tables `entities`, `records`, `items`, `payments`, `brand`, and indexes `items_record`, `payments_record`.
-- Keep the existing migration list and its behavior, including the aged-schema wipe when `entities.role` exists, `linkOthers`, `adoptOthers`, and `PRAGMA user_version = 1`.
-- Do not add, drop, or rename columns, tables, or indexes. Do not add new migrations.
+- There are no migrations. Opening a database only runs the current `CREATE TABLE IF NOT EXISTS` schema.
+- Do not add, drop, or rename columns, tables, or indexes. Do not add migrations.
 - Keep value semantics: `records.at` and `payments.at` are epoch milliseconds, `records.side` is `sale` or `buy`, `records.cancelled` is a truthy flag, `entities.kind` is `person`, `company`, or `other`, `entities.debt` is the opening balance, `items.qty` is TEXT, `items.n` and `payments.n` are row order, and `brand` is a single row with `id = 1` holding the logo as a BLOB plus `mime`.
 - Keep the OPFS SAH pool name `registry` and the file `/registry.sqlite3`, so an existing browser keeps its data.
 - Keep the OPFS `backups` directory, one backup per day, 7 kept.
@@ -165,9 +165,8 @@ Live Svelte app on `dev`:
 - `src/Sheet.svelte`: hidden `#sheet` print host.
 - `src/print.css`: global print sheet.
 - `src/Settings.svelte`, `src/Ask.svelte`, `src/Toast.svelte`: settings dialog with the remote sync block, confirm dialog, toast.
-- `src/db.js`: SQLite worker, schema, migrations, OPFS, backups.
+- `src/db.js`: SQLite worker, schema, OPFS, backups.
 - `src/store.js`: database API used by the UI.
-- `src/merge.js`: `other` entity linking and adoption.
 - `src/ledger.js`: balances, debt effect, statements.
 - `src/search.js`: fuzzy, Persian-aware search and filters.
 - `src/i18n.svelte.js`: reactive en and fa strings, digits, money, dates.
@@ -187,7 +186,7 @@ Vanilla reference in `archive/`. Live code must not import from it. Lint and for
 - `archive/src/spin.js`: busy indicator.
 - `archive/src/style.css`, `archive/src/doc.css`, `archive/src/print.css`: vanilla styles.
 
-Keep `db.js`, `store.js`, `merge.js`, `ledger.js`, `search.js`, `remote.js`, `sync.js`, `push.js`, and `i18n.svelte.js` as the behavioral core. The vanilla UI modules are archived and are replaced by Svelte components.
+Keep `db.js`, `store.js`, `ledger.js`, `search.js`, `remote.js`, `sync.js`, `push.js`, and `i18n.svelte.js` as the behavioral core. The vanilla UI modules are archived and are replaced by Svelte components.
 
 Ignore files under `.dev`.
 

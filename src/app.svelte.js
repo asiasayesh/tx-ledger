@@ -3,8 +3,7 @@ import * as ledger from '@/ledger.js'
 import { arm, bind, flush, mark, mode } from '@/sync.js'
 import { blank, born, bornSnap, crew, crewSnap, draft, folkOf, paper, payload, putOf, snap } from '@/form.js'
 import { check, peek, pull } from '@/remote.js'
-import { day, lang, setLang, t } from '@/i18n.svelte.js'
-import { SvelteDate } from 'svelte/reactivity'
+import { day, lang, setLang, since, t } from '@/i18n.svelte.js'
 import { flushSync } from 'svelte'
 
 const root = document.documentElement
@@ -31,7 +30,6 @@ export const parse = (hash = location.hash) => {
 
 const good = (key) => key === 'remoteOk' || key === 'remoteEmpty'
 const icon = `${import.meta.env.BASE_URL}icon512.png`
-const since = (n, d = new SvelteDate()) => (d.setHours(0, 0, 0, 0), d.setDate(d.getDate() - n + 1), d.getTime())
 const logoOf = (b) => (b?.logo?.byteLength ? URL.createObjectURL(new Blob([b.logo], { type: b.mime || 'image/png' })) : icon)
 const download = (bytes, name) => {
   const href = URL.createObjectURL(new Blob([bytes]))
@@ -440,11 +438,12 @@ class App {
   print = (id) => (id == null ? Promise.resolve(this.showing()) : db.get(+id).then((r) => [r].filter(Boolean))).then((docs) => this.press(docs.length ? { docs } : null), this.fail)
 
   ledger = () => {
-    const { entity, from, to } = this.filter
+    const { days, entity, from, to } = this.filter
     const ent = this.entities.find((e) => e.id === +entity)
+    const start = +days > 0 ? [from, day(since(+days))].filter(Boolean).toSorted().at(-1) : from
     if (!ent) return
     return Promise.all(this.list.filter((r) => r.entity_id === ent.id).map((r) => db.get(r.id))).then(
-      (docs) => this.press({ ledger: { name: ent.name, ...ledger.account(ent.debt, docs.filter(Boolean), from, to) } }),
+      (docs) => this.press({ ledger: { name: ent.name, ...ledger.account(ent.debt, docs.filter(Boolean), start, to) } }),
       this.fail,
     )
   }

@@ -18,49 +18,69 @@
   ])
 </script>
 
-{#if rows.length}
-  <header>
-    <h2>{t.recent}</h2>
-    <input type="search" placeholder={t.find} aria-label={t.find} autocomplete="off" bind:value={app.look} />
-  </header>
-  {#if shown.length}
-    <Table class="rows" {cols} rows={shown} bind:sort={app.rank} key={(r) => r.id} --table-bg="var(--surface)" --table-radius="12px" --table-shadow="var(--shadow)" --th-bg="var(--accent-soft)" --th-ink="var(--ink)" --th-pos="sticky" --th-radius="10px">
-      {#snippet row(r)}
-        <tr data-off={r.cancelled ? '' : null}>
-          <td class="name">
-            <a href={`#/${r.id}`}>
-              <b>
-                <span>{r.party}</span>
-                {#if r.cancelled}
-                  <b data-label data-tone="cancel">{t.cancelled}</b>
-                {/if}
-              </b>
-              <small>{[`#${serial(r.id)}`, t[sideOf(r)], date(r.at)].join(' · ')}</small>
-            </a>
-          </td>
-          <td class="meta">#{serial(r.id)}</td>
-          <td class="meta">{t[sideOf(r)]}</td>
-          <td class="meta">{date(r.at)}</td>
-          <td class="n"><b data-tone={sideOf(r) === 'buy' ? 'cost' : 'debit'}>{num(r.sum)}</b></td>
-          <td class="act"><button type="button" data-tone="out" onclick={() => app.print(r.id)}>{t.print}</button></td>
-          <td class="act"><a class="btn" data-tone="edit" href={`#/${r.id}/edit`}>{t.edit}</a></td>
-        </tr>
-      {/snippet}
-    </Table>
+<div class="list">
+  {#if rows.length}
+    <header>
+      <h2>{t.recent}</h2>
+      <input type="search" placeholder={t.find} aria-label={t.find} autocomplete="off" bind:value={app.look} />
+    </header>
+    {#if shown.length}
+      <div class="scroll">
+        <Table class="rows" {cols} rows={shown} bind:sort={app.rank} key={(r) => r.id} --table-bg="var(--surface)" --table-radius="12px" --table-shadow="var(--shadow)" --th-bg="var(--accent-soft)" --th-ink="var(--ink)" --th-pos="sticky" --th-radius="10px">
+          {#snippet row(r)}
+            <tr data-off={r.cancelled ? '' : null}>
+              <td class="name">
+                <a href={`#/${r.id}`}>
+                  <b>
+                    <span>{r.party}</span>
+                    {#if r.cancelled}
+                      <b data-label data-tone="cancel">{t.cancelled}</b>
+                    {/if}
+                  </b>
+                  <small>{[`#${serial(r.id)}`, t[sideOf(r)], date(r.at)].join(' · ')}</small>
+                </a>
+              </td>
+              <td class="meta">#{serial(r.id)}</td>
+              <td class="meta">{t[sideOf(r)]}</td>
+              <td class="meta">{date(r.at)}</td>
+              <td class="n"><b data-tone={sideOf(r) === 'buy' ? 'cost' : 'debit'}>{num(r.sum)}</b></td>
+              <td class="act"><button type="button" data-tone="out" onclick={() => app.print(r.id)}>{t.print}</button></td>
+              <td class="act"><a class="btn" data-tone="edit" href={`#/${r.id}/edit`}>{t.edit}</a></td>
+            </tr>
+          {/snippet}
+        </Table>
+      </div>
+    {:else}
+      <p class="hint">{t.none}</p>
+    {/if}
   {:else}
-    <p class="hint">{t.none}</p>
+    <p class="hint">{app.list.length ? t.none : t.empty}</p>
   {/if}
-{:else}
-  <p class="hint">{app.list.length ? t.none : t.empty}</p>
-{/if}
+</div>
 
 <style>
+  .list {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 16px;
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .scroll {
+    min-width: 0;
+    min-height: 0;
+    overflow: auto;
+    scrollbar-color: var(--edge) transparent;
+  }
+
   header {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    padding: 4px 6px 12px;
+    padding: 4px 6px;
 
     & h2 {
       font-size: 1.15em;

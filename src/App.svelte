@@ -176,6 +176,11 @@
     overflow: auto;
     container-type: inline-size;
     scrollbar-color: var(--edge) transparent;
+
+    &:has(> :global(.list, .roster)) {
+      grid-template-rows: minmax(0, 1fr);
+      overflow: hidden;
+    }
   }
 
   .failed {

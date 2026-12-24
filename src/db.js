@@ -1,4 +1,3 @@
-import { adoptOthers, linkOthers, rows } from './merge.js'
 import init from '@sqlite.org/sqlite-wasm'
 
 const file = '/registry.sqlite3'
@@ -15,41 +14,13 @@ const schema = `
     name TEXT, tagline TEXT, phone TEXT, fax TEXT, mobile TEXT,
     logo BLOB, mime TEXT);`
 
-const migrations = [
-  ['records', 'cancelled', 'ALTER TABLE records ADD COLUMN cancelled INTEGER'],
-  [
-    'records',
-    'entity_id',
-    `
-    ALTER TABLE records ADD COLUMN entity_id INTEGER;
-    INSERT INTO entities (name, kind) SELECT DISTINCT party, kind FROM records;
-    UPDATE records SET entity_id = (SELECT id FROM entities WHERE name IS records.party AND kind IS records.kind), party = NULL;
-    ALTER TABLE records DROP COLUMN kind;`,
-  ],
-  ['records', 'party', 'ALTER TABLE records ADD COLUMN party TEXT'],
-  ['entities', 'debt', 'ALTER TABLE entities ADD COLUMN debt REAL DEFAULT 0'],
-  ['entities', 'phone', `ALTER TABLE entities ADD COLUMN phone TEXT DEFAULT ''`],
-  ['records', 'side', `ALTER TABLE records ADD COLUMN side TEXT DEFAULT 'sale'`],
-]
-
-const wipeAged = `
-  DROP TABLE IF EXISTS payments;
-  DROP TABLE IF EXISTS items;
-  DROP TABLE IF EXISTS records;
-  DROP TABLE IF EXISTS entities;`
-
-const migrate = (db) => {
-  const cols = (table) => rows(db, `PRAGMA table_info(${table})`).map((c) => c.name)
-  if (cols('entities').includes('role')) db.exec(wipeAged)
-  db.exec(schema)
-  migrations.filter(([table, col]) => !cols(table).includes(col)).map(([, , sql]) => db.transaction((tx) => tx.exec(sql)))
-  db.transaction((tx) => linkOthers(tx))
-  if (!rows(db, 'PRAGMA user_version')[0].user_version)
-    db.transaction((tx) => {
-      adoptOthers(tx)
-      tx.exec('PRAGMA user_version = 1')
-    })
-}
+const rows = (db, sql, bind) =>
+  db.exec({
+    bind: bind?.length ? bind : undefined,
+    returnValue: 'resultRows',
+    rowMode: 'object',
+    sql,
+  })
 
 const backup = async (pool) => {
   const dir = await (await navigator.storage.getDirectory()).getDirectoryHandle('backups', { create: true })
@@ -93,7 +64,7 @@ const boot = async () => {
   const pool = await install(sqlite3).finally(() => (sqlite3.config.error = error))
   const open = () => {
     const db = new pool.OpfsSAHPoolDb(file)
-    migrate(db)
+    db.exec(schema)
     return db
   }
   const ctx = { db: open(), open, pool }

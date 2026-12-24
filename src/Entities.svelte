@@ -124,22 +124,24 @@
       <h1>{t.entities}</h1>
       <input type="search" placeholder={t.find} aria-label={t.find} autocomplete="off" bind:value={q} />
     </header>
-    <Table class="entities" {cols} rows={d} bind:sort key={(e) => e.key} --table-bg="var(--surface)" --table-radius="10px" --table-shadow="var(--shadow)" --th-bg="var(--accent-soft)" --th-ink="var(--ink)" --th-pos="sticky" --th-radius="8px">
-      {#snippet row(e)}
-        <tr hidden={!seek(q, e.party)} data-key={e.key} data-dirty={dirty(e) ? '' : null} onkeydown={(ev) => enter(ev, e)}>
-          <td class="idx">{serial(e.ref)}</td>
-          <td class="name"><input name="party" required dir="auto" aria-label={t.name} bind:value={e.party} onfocus={peekOn} onpointerenter={peekOn} oninput={peekOn} onblur={peekOff} onpointerleave={peekOff} /></td>
-          <td class="phone"><input name="phone" type="tel" inputmode="tel" dir="ltr" aria-label={t.phone} bind:value={e.phone} onfocus={peekOn} onpointerenter={peekOn} oninput={peekOn} onblur={peekOff} onpointerleave={peekOff} /></td>
-          <td class="kind">{@render kind(e)}</td>
-          <td class="n"><button type="button" class="tally" aria-label={`${digits(count(e))} ${t.records}`} title={t.records} onclick={() => open(e)}>{digits(count(e))}</button></td>
-          <td class="bal">{@render signbox(e)}</td>
-          <td class="tools">
-            <button type="button" class="icon" data-tone="credit" data-idle={dirty(e) ? null : ''} inert={!dirty(e)} disabled={busy === `${e.key}`} aria-label={t.save} title={t.save} onclick={(ev) => saveRow(e, ev.currentTarget.closest('tr'))}>✓</button>
-            <button type="button" class="icon" data-tone="del" disabled={locked(e, app.list)} aria-label={locked(e, app.list) ? t.tied : t.del} title={locked(e, app.list) ? t.tied : t.del} onclick={() => app.drop(e)}>×</button>
-          </td>
-        </tr>
-      {/snippet}
-    </Table>
+    <div class="scroll">
+      <Table class="entities" {cols} rows={d} bind:sort key={(e) => e.key} --table-bg="var(--surface)" --table-radius="10px" --table-shadow="var(--shadow)" --th-bg="var(--accent-soft)" --th-ink="var(--ink)" --th-pos="sticky" --th-radius="8px">
+        {#snippet row(e)}
+          <tr hidden={!seek(q, e.party)} data-key={e.key} data-dirty={dirty(e) ? '' : null} onkeydown={(ev) => enter(ev, e)}>
+            <td class="idx">{serial(e.ref)}</td>
+            <td class="name"><input name="party" required dir="auto" aria-label={t.name} bind:value={e.party} onfocus={peekOn} onpointerenter={peekOn} oninput={peekOn} onblur={peekOff} onpointerleave={peekOff} /></td>
+            <td class="phone"><input name="phone" type="tel" inputmode="tel" dir="ltr" aria-label={t.phone} bind:value={e.phone} onfocus={peekOn} onpointerenter={peekOn} oninput={peekOn} onblur={peekOff} onpointerleave={peekOff} /></td>
+            <td class="kind">{@render kind(e)}</td>
+            <td class="n"><button type="button" class="tally" aria-label={`${digits(count(e))} ${t.records}`} title={t.records} onclick={() => open(e)}>{digits(count(e))}</button></td>
+            <td class="bal">{@render signbox(e)}</td>
+            <td class="tools">
+              <button type="button" class="icon" data-tone="credit" data-idle={dirty(e) ? null : ''} inert={!dirty(e)} disabled={busy === `${e.key}`} aria-label={t.save} title={t.save} onclick={(ev) => saveRow(e, ev.currentTarget.closest('tr'))}>✓</button>
+              <button type="button" class="icon" data-tone="del" disabled={locked(e, app.list)} aria-label={locked(e, app.list) ? t.tied : t.del} title={locked(e, app.list) ? t.tied : t.del} onclick={() => app.drop(e)}>×</button>
+            </td>
+          </tr>
+        {/snippet}
+      </Table>
+    </div>
     {#if !d.length}
       <p class="hint">{t.none}</p>
     {/if}
@@ -162,7 +164,17 @@
   }
 
   .roster {
-    overflow-x: auto;
+    grid-template-rows: auto minmax(0, 1fr);
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .scroll {
+    min-width: 0;
+    min-height: 0;
+    overflow: auto;
+    scrollbar-color: var(--edge) transparent;
   }
 
   .born {
@@ -366,7 +378,7 @@
     & :global(td) {
       padding: 4px;
       align-content: center;
-      height: 6rem;
+      height: 5rem;
     }
 
     & :global(tbody tr[data-dirty] td) {

@@ -70,14 +70,16 @@ export const paper = (d, entities, r = payload(d, entities)) => ({
 const standing = (e, list) => (e.debt || 0) + net(list, e.id)
 const byName = (a, b) => `${a.name ?? ''}`.localeCompare(`${b.name ?? ''}`, lang())
 
-export const picks = (entities, list, kind) =>
-  entities
+export const picks = (entities, list, kind) => {
+  const tally = list.reduce((m, r) => (r.entity_id ? m.set(r.entity_id, (m.get(r.entity_id) ?? 0) + 1) : m), new Map())
+  return entities
     .filter((e) => kind == null || e.kind === kind)
     .toSorted(byName)
     .map((e) => {
-      const n = standing(e, list)
-      return { id: `${e.id}`, label: `${e.name || t.need} · ${t[e.kind] ?? ''} · ${money(n)}`, sign: pole(n) }
+      const due = standing(e, list)
+      return { id: `${e.id}`, label: `${e.name || t.need} · ${t[e.kind] ?? ''} · ${money(due)}`, n: tally.get(e.id) ?? 0, sign: pole(due) }
     })
+}
 
 const member = (e, list) => {
   const due = standing(e, list)

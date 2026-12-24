@@ -400,6 +400,7 @@ export const grouped = (
 }
 export const date = (ms) => new Intl.DateTimeFormat(t.locale, { dateStyle: 'medium' }).format(ms)
 export const day = (ms) => new SvelteDate(ms).toLocaleDateString('sv')
+export const since = (n, d = new SvelteDate()) => (d.setHours(0, 0, 0, 0), d.setDate(d.getDate() - n + 1), d.getTime())
 export const span = (ms, from, to) => (!from || day(ms) >= from) && (!to || day(ms) <= to)
 
 const ones = ['', 'یک', 'دو', 'سه', 'چهار', 'پنج', 'شش', 'هفت', 'هشت', 'نه', 'ده', 'یازده', 'دوازده', 'سیزده', 'چهارده', 'پانزده', 'شانزده', 'هفده', 'هجده', 'نوزده']

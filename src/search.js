@@ -1,4 +1,4 @@
-import { ascii, span, t, text } from '@/i18n.svelte.js'
+import { ascii, since, span, t, text } from '@/i18n.svelte.js'
 import { sideOf } from '@/ledger.js'
 
 const folds = [
@@ -33,6 +33,6 @@ export const terms = (q) => norm(q).split(/\s+/).filter(Boolean)
 export const seek = (q, s) => terms(q).every((w) => near(w, s))
 export const hit = (ws, r, d) => ws.every((w) => bag(r, d).some((p) => near(w, p)))
 export const match =
-  ({ q = '', from, to, side, entity }, ws = terms(q)) =>
+  ({ q = '', from, to, side, entity, days }, ws = terms(q)) =>
   (r) =>
-    (!entity || r.entity_id === +entity) && (!side || sideOf(r) === side) && span(r.at, from, to) && (hit(ws, r) || r.descs.some((d) => hit(ws, r, d)))
+    (!entity || r.entity_id === +entity) && (!side || sideOf(r) === side) && (!(+days > 0) || r.at >= since(+days)) && span(r.at, from, to) && (hit(ws, r) || r.descs.some((d) => hit(ws, r, d)))
