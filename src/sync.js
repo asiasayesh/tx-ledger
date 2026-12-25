@@ -1,4 +1,4 @@
-import { clash, draft, peek, prune, snap } from '@/remote.js'
+import { clash, draft, peek } from '@/remote.js'
 
 const later = 30_000
 const q = { ask: null, busy: false, flight: null, gen: 0, hold: false, more: false, ok: null, send: null, ship: null, take: null, timer: 0, vacant: null }
@@ -38,8 +38,8 @@ const fail = (e, gen) => {
   finish(false, gen)
 }
 
-const sendPath = async (path) => {
-  const body = await draft(path)
+const sendDb = async () => {
+  const body = await draft()
   if (!body) return { ok: false, status: 0 }
   await q.ship()
   return q.send(body)
@@ -65,7 +65,7 @@ const upload = async (again, gen) => {
     if (next === 'pulled') return true
     if (next !== 'go') return Promise.reject(held)
   }
-  const sent = await sendPath('db.sqlite')
+  const sent = await sendDb()
   if (sent.status === 409 && !again) {
     const next = await allow()
     if (next === 'pulled') return true
@@ -74,12 +74,7 @@ const upload = async (again, gen) => {
   }
   if (sent.status === 409) return Promise.reject(held)
   if (!sent.ok) return Promise.reject(bad(sent))
-  if (stale(gen)) return false
-  localStorage.sha = sent.sha ?? (await peek())
-  const day = await sendPath(snap())
-  if (day.limit || day.status === 429) return Promise.reject(rate)
-  if (day.status === 409) await sendPath(snap())
-  await prune()
+  if (localStorage.wiped !== '1') localStorage.sha = sent.sha || (await peek())
   return !stale(gen)
 }
 

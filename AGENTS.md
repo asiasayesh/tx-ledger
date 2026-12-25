@@ -54,7 +54,7 @@ Old SQLite files must open, import, and export unchanged. Nothing about the data
 - Keep the OPFS SAH pool name `registry` and the file `/registry.sqlite3`, so an existing browser keeps its data.
 - Keep the OPFS `backups` directory, one backup per day, 3 slot files named `0.sqlite3`, `1.sqlite3`, and `2.sqlite3`.
 - Keep import accepting `.sqlite`, `.sqlite3`, `.db`, and export as raw SQLite bytes named `tx-ledger-<date>.sqlite3`.
-- Keep the remote layout: `db.sqlite` at the repo root and 3 slot files `backups/0.sqlite`, `backups/1.sqlite`, and `backups/2.sqlite`.
+- Keep the remote layout: `db.sqlite` at the repo root. Git history is the remote archive.
 - Keep the save rules in `src/store.js`: an `other` party is matched by trimmed name, deleting an entity detaches its records and keeps `party`, and saving a record replaces its items and payments in one transaction.
 
 Data modules may be reshaped into a cleaner API for Svelte consumers. The bytes on disk and the meaning of every column stay the same.
@@ -100,7 +100,8 @@ Use a small hash router in app state. Do not add a router library unless a miles
 Tables are native `<table>` elements.
 
 - Entity roster: every `th` is sortable.
-- Records home list: name and sum are sortable.
+- Records home list: every data column is sortable. Print and edit stay plain. Default sort is date descending.
+- Entity roster default sort is name ascending.
 - Item, payment, and ledger tables keep plain headers.
 - Sortable headers set `aria-sort="ascending|descending|none"` and work with click, Enter, and Space.
 - Compare numbers numerically and strings with locale-aware `localeCompare`.

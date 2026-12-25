@@ -20,7 +20,7 @@
   --seg: light-dark(color-mix(in oklab, var(--ink) 6%, var(--bg)), color-mix(in oklab, var(--ink) 8%, black));
   --seg-line: light-dark(color-mix(in oklab, var(--ink) 40%, var(--edge)), color-mix(in oklab, var(--ink) 40%, black));
   --seg-idle: light-dark(var(--surface), color-mix(in oklab, var(--ink) 16%, black));
-  --semi: hsl(0deg 0% 0% / 10%);
+  --semi: hsl(0deg 0% 0% / 25%);
   --danger: 25;
   --magenta: 328;
   --debit: 55;

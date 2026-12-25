@@ -27,7 +27,7 @@
 
 <style>
   dialog {
-    width: min(22rem, 100% - 32px);
+    width: min-content;
     margin: auto;
     padding: 20px;
 

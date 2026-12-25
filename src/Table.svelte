@@ -43,9 +43,14 @@
     border-collapse: separate;
     border-spacing: 0;
     font-variant-numeric: tabular-nums;
-    background: var(--table-bg, transparent);
     border-radius: var(--table-radius, 0);
     box-shadow: var(--table-shadow, none);
+  }
+
+  tbody {
+    background: var(--table-bg, transparent);
+    border-end-start-radius: var(--table-radius, 0);
+    border-end-end-radius: var(--table-radius, 0);
   }
 
   caption {
@@ -64,7 +69,7 @@
     white-space: nowrap;
     font-weight: 700;
     color: var(--th-ink, var(--muted));
-    background: var(--th-bg, var(--semi));
+    background: var(--semi);
 
     &:first-child {
       border-start-start-radius: var(--th-radius, 0);
@@ -77,7 +82,7 @@
     &[aria-sort] {
       cursor: pointer;
       user-select: none;
-      background: var(--th-bg, var(--semi));
+      background: var(--semi);
       backdrop-filter: blur(12px);
 
       &[aria-sort='ascending']::after {

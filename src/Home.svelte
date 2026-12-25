@@ -9,9 +9,9 @@
   const shown = $derived(rows.filter((r) => seek(app.look, r.party ?? '')))
   const cols = $derived([
     { by: (r) => `${r.party ?? ''}`, class: 'name', id: 'name', label: t.name },
-    { class: 'meta', id: 'serial', label: t.serial },
-    { class: 'meta', id: 'side', label: t.side },
-    { class: 'meta', id: 'date', label: t.date },
+    { by: (r) => r.id, class: 'meta', id: 'serial', label: t.serial },
+    { by: (r) => `${t[sideOf(r)] ?? ''}`, class: 'meta', id: 'side', label: t.side },
+    { by: (r) => r.at, class: 'meta', id: 'date', label: t.date },
     { by: (r) => r.sum || 0, class: 'n', id: 'sum', label: t.sum },
     { id: 'print' },
     { id: 'edit' },
@@ -26,7 +26,7 @@
     </header>
     {#if shown.length}
       <div class="scroll">
-        <Table class="rows" {cols} rows={shown} bind:sort={app.rank} key={(r) => r.id} --table-bg="var(--surface)" --table-radius="12px" --table-shadow="var(--shadow)" --th-bg="var(--accent-soft)" --th-ink="var(--ink)" --th-pos="sticky" --th-radius="10px">
+        <Table class="rows" {cols} rows={shown} bind:sort={app.rank} key={(r) => r.id} --table-bg="var(--surface)" --table-radius="12px" --table-shadow="var(--shadow)" --th-bg="var(--accent-soft)" --th-ink="var(--ink)" --th-pos="sticky" --th-radius="12px">
           {#snippet row(r)}
             <tr data-off={r.cancelled ? '' : null}>
               <td class="name">
@@ -72,6 +72,8 @@
     min-width: 0;
     min-height: 0;
     overflow: auto;
+    border-radius: 12px;
+    clip-path: inset(0 round 12px);
     scrollbar-color: var(--edge) transparent;
   }
 

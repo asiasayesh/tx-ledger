@@ -68,7 +68,7 @@ class App {
   online = $state(navigator.onLine)
   palette = $state(palettes.includes(localStorage.palette) ? localStorage.palette : 'ink')
   query = $state.raw(null)
-  rank = $state({ col: '', dir: 1 })
+  rank = $state({ col: 'date', dir: -1 })
   ready = $state(false)
   roster = $state(null)
   sheet = $state.raw(null)

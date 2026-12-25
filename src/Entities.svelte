@@ -125,7 +125,7 @@
       <input type="search" placeholder={t.find} aria-label={t.find} autocomplete="off" bind:value={q} />
     </header>
     <div class="scroll">
-      <Table class="entities" {cols} rows={d} bind:sort key={(e) => e.key} --table-bg="var(--surface)" --table-radius="10px" --table-shadow="var(--shadow)" --th-bg="var(--accent-soft)" --th-ink="var(--ink)" --th-pos="sticky" --th-radius="8px">
+      <Table class="entities" {cols} rows={d} bind:sort key={(e) => e.key} --table-bg="var(--surface)" --table-radius="10px" --table-shadow="var(--shadow)" --th-bg="var(--accent-soft)" --th-ink="var(--ink)" --th-pos="sticky" --th-radius="10px">
         {#snippet row(e)}
           <tr hidden={!seek(q, e.party)} data-key={e.key} data-dirty={dirty(e) ? '' : null} onkeydown={(ev) => enter(ev, e)}>
             <td class="idx">{serial(e.ref)}</td>
@@ -174,6 +174,8 @@
     min-width: 0;
     min-height: 0;
     overflow: auto;
+    border-radius: 10px;
+    clip-path: inset(0 round 10px);
     scrollbar-color: var(--edge) transparent;
   }
 
@@ -404,12 +406,12 @@
 
     & :global(.name) {
       width: 100%;
-      min-width: 8rem;
+      min-width: 14rem;
     }
 
     & :global(.phone) {
       width: 10rem;
-      min-width: 6rem;
+      min-width: 12rem;
     }
 
     & :global(.n) {
@@ -442,6 +444,10 @@
     & :global(.signbox) {
       align-items: center;
 
+      & input[type='text'][inputmode='decimal'] {
+        width: max-content;
+        padding-right: 0px;
+      }
       & :global(label) {
         position: relative;
       }
