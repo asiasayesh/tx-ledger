@@ -91,14 +91,21 @@ export const clash = async () => {
   return !!sha && sha !== (localStorage.sha ?? '')
 }
 
+const unpack = (bytes) => {
+  if (bytes[0] === 0x53 && bytes[1] === 0x51) return bytes
+  const body = JSON.parse(new TextDecoder().decode(bytes))
+  const bin = atob(`${body.content ?? ''}`.replace(/\s/g, ''))
+  return Uint8Array.from(bin, (c) => c.charCodeAt(0))
+}
+
 export const pull = async () => {
   const spec = await open()
   if (!spec) return reject('remoteNeed')
-  const res = await readPath(spec, file, 'application/vnd.github.raw')
+  const res = await readPath(spec, file, 'application/vnd.github.raw+json')
   if (res.status === 404) return reject('remoteEmpty')
   if (limited(res)) return reject('remoteBusy')
   if (!res.ok) return reject('remoteDenied')
-  return new Uint8Array(await res.arrayBuffer())
+  return unpack(new Uint8Array(await res.arrayBuffer()))
 }
 
 const drop = (spec, row) =>

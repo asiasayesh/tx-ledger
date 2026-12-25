@@ -60,6 +60,7 @@
   const sign = $derived(app.proof ? (signs[app.proof] ?? 'minus') : null)
   const proof = $derived(app.proof && t[app.proof])
   const stuck = $derived(app.remote && !['live', 'wait'].includes(app.link))
+  const fromCloud = $derived(app.remote && app.online && app.proof === 'remoteOk')
 
   const hold = (file) => {
     if (peek) URL.revokeObjectURL(peek)
@@ -197,9 +198,13 @@
       {/if}
       <p>{t.exportHint}</p>
       <button type="button" data-tone="out" disabled={busy} onclick={() => run(app.exportFile)}>{t.exportFile}</button>
+      {#if fromCloud}
+        <p>{t.importRemote}</p>
+        <button type="button" data-tone="restore" disabled={busy || sending} onclick={() => run(app.take)}>{t.importCloud}</button>
+      {/if}
       <p>{t.importHint}</p>
       <label class={['btn', { busy }]} data-tone="restore">
-        {t.import}
+        {t.importFile}
         <input type="file" accept=".sqlite,.sqlite3,.db" disabled={busy} onchange={pickDb} />
       </label>
       <p>{t.wipeHint}</p>

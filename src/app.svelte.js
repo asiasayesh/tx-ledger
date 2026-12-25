@@ -190,7 +190,7 @@ class App {
   take = async () => {
     if (this.dirty && (await this.ask({ body: t.leaveAsk, ok: t.leave, title: t.leave })) !== 'ok') return false
     const bytes = await pull()
-    if (!db.sound(bytes)) return (this.fail({ message: t.badDb }), false)
+    if (!db.sound(bytes)) return (this.fail({ code: 'badDb' }), false)
     if ((await this.ask({ body: t.importAsk, ok: t.import, title: t.import })) !== 'ok') return false
     await db.load(bytes)
     localStorage.sha = await peek()
@@ -531,7 +531,7 @@ class App {
     this.query = null
   }
 
-  fail = (e) => this.toast('del', t[e?.code] || e?.message || (e ? `${e}` : t.failed))
+  fail = (e) => this.toast('del', (e?.code && t[e.code]) || e?.message || (typeof e === 'string' ? e : t.failed))
 }
 
 export const app = new App()
