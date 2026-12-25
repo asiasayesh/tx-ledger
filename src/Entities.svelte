@@ -22,7 +22,7 @@
     { by: (e) => `${t[e.kind] ?? ''}`, class: 'kind', id: 'kind', label: t.kind },
     { by: (e) => tallies.get(e.ref) ?? 0, class: 'n', id: 'records', label: t.records },
     { by: (e) => signed(e.sign, e.debt), class: 'bal', id: 'balance', label: t.balance },
-    { id: 'tools' },
+    { class: 'tools', id: 'tools' },
   ])
   let q = $state('')
   let sort = $state({ col: 'name', dir: 1 })
@@ -377,6 +377,10 @@
   }
 
   .roster :global(.entities) {
+    table-layout: fixed;
+    width: 100%;
+    min-width: 58rem;
+
     & :global(td) {
       padding: 4px;
       align-content: center;
@@ -393,6 +397,7 @@
 
     & :global(input) {
       width: 100%;
+      min-width: 0;
       height: 40px;
       text-overflow: ellipsis;
     }
@@ -405,16 +410,26 @@
     }
 
     & :global(.name) {
-      width: 100%;
-      min-width: 14rem;
+      width: auto;
+      min-width: 11rem;
     }
 
     & :global(.phone) {
-      width: 10rem;
-      min-width: 12rem;
+      width: 16%;
+      min-width: 8rem;
+    }
+
+    & :global(.kind) {
+      width: 8rem;
+
+      & :global(select) {
+        width: 100%;
+        min-width: 0;
+      }
     }
 
     & :global(.n) {
+      width: 5.6rem;
       text-align: center;
       font-variant-numeric: tabular-nums;
       white-space: nowrap;
@@ -438,18 +453,26 @@
     }
 
     & :global(.bal) {
+      width: 22%;
+      min-width: 15rem;
       white-space: nowrap;
     }
 
     & :global(.signbox) {
+      width: 100%;
+      min-width: 0;
+      grid-template-columns: max-content minmax(0, 1fr);
       align-items: center;
 
       & input[type='text'][inputmode='decimal'] {
-        width: max-content;
+        width: 100%;
+        min-width: 0;
         padding-right: 0px;
       }
       & :global(label) {
         position: relative;
+        width: auto;
+        min-width: var(--h);
       }
 
       & :global(small) {
@@ -462,12 +485,12 @@
     }
 
     & :global(.tools) {
-      width: 1%;
+      width: 5.2rem;
       white-space: nowrap;
       text-align: end;
 
       & :global(.icon + .icon) {
-        margin-inline-start: 6px;
+        margin-inline-start: 2px;
       }
 
       & :global([data-idle]) {
@@ -475,16 +498,16 @@
       }
 
       & :global(.icon) {
-        width: auto;
-        height: auto;
-        min-width: var(--h);
-        min-height: var(--h);
+        width: 2.15rem;
+        height: 2.15rem;
+        min-width: 2.15rem;
+        min-height: 2.15rem;
         padding: 0;
         border: none;
         border-radius: 0;
         background: transparent;
         color: var(--tone-ink);
-        font-size: 1.45em;
+        font-size: 1.85em;
         line-height: 1;
         box-shadow: none;
 
@@ -506,13 +529,17 @@
     }
 
     @container (max-width: 48rem) {
-      & :global(.signbox) {
-        grid-template-columns: max-content 7rem;
+      & :global(.phone) {
+        width: 8rem;
+      }
 
-        & :global(input) {
-          width: 7rem;
-          min-width: 7rem;
-        }
+      & :global(.bal) {
+        width: 15rem;
+      }
+
+      & :global(.signbox input) {
+        width: 100%;
+        min-width: 0;
       }
     }
   }
