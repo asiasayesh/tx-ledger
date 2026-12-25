@@ -387,6 +387,11 @@
       height: 5rem;
     }
 
+    & :global(tbody tr:first-child td) {
+      padding-block-start: 12px;
+      height: calc(5rem + 8px);
+    }
+
     & :global(tbody tr[data-dirty] td) {
       background: color-mix(in oklab, oklch(70% 0.12 var(--credit)) 12%, var(--surface));
     }
