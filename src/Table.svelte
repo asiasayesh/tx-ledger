@@ -83,7 +83,7 @@
       cursor: pointer;
       user-select: none;
       background: var(--semi);
-      backdrop-filter: blur(12px);
+      backdrop-filter: blur(3px);
 
       &[aria-sort='ascending']::after {
         content: ' ↑';
