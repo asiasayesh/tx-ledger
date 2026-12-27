@@ -1,6 +1,5 @@
 import * as db from '@/store.js'
 import * as ledger from '@/ledger.js'
-import { arm, bind, catchup, flush, halt, mode } from '@/sync.js'
 import { blank, born, bornSnap, crew, crewSnap, draft, folkOf, paper, payload, putOf, snap } from '@/form.js'
 import { check, peek, pull } from '@/remote.js'
 import { day, lang, setLang, since, t } from '@/i18n.svelte.js'
@@ -58,7 +57,7 @@ class App {
   edit = $state(null)
   entities = $state.raw([])
   error = $state('')
-  filter = $state({ days: '7', entity: '', from: '', mode: 'date', q: '', side: '', to: '' })
+  filter = $state({ days: '', entity: '', from: '', mode: 'date', q: '', side: '', to: '' })
   list = $state.raw([])
   logo = $state(icon)
   look = $state('')
@@ -89,13 +88,13 @@ class App {
   get link() {
     void this.ok
     void this.online
-    return mode(this.remote)
+    return db.mode(this.remote)
   }
 
   creds = () => ({ on: this.remote, pat: this.pat, repo: this.repo.trim() })
 
   arm = (ok) => {
-    arm(ok)
+    db.arm(ok)
     this.ok = ok
   }
 
@@ -118,7 +117,7 @@ class App {
     const row = this.creds()
     this.seeking = false
     if (row.pat !== (localStorage.pat ?? '') || row.repo !== (localStorage.repo ?? '').trim()) {
-      halt()
+      db.halt()
       this.arm(null)
     }
     if (!row.on) return (this.proof = '')
@@ -140,7 +139,7 @@ class App {
         this.commit(next)
         if (full)
           return this.reconcile().then(
-            () => catchup(),
+            () => db.catchup(),
             () => this.retry(full),
           )
       }
@@ -161,7 +160,7 @@ class App {
     clearTimeout(this.#probe.id)
     this.#probe.n++
     this.seeking = false
-    halt()
+    db.halt()
     localStorage.remote = ''
   }
 
@@ -184,7 +183,7 @@ class App {
   flipAuto = () => {
     this.auto = !this.auto
     localStorage.auto = this.auto ? 'on' : ''
-    if (this.auto) catchup(0)
+    if (this.auto) db.catchup(0)
   }
 
   take = async () => {
@@ -200,10 +199,10 @@ class App {
     return true
   }
 
-  cloud = () => flush().then((sent) => (sent ? this.toast('out', note('backed', t.repo)) : this.toast('del', t.failed)), this.fail)
+  cloud = () => db.flush().then((sent) => (sent ? this.toast('out', note('backed', t.repo)) : this.toast('del', t.failed)), this.fail)
 
   boot = () => {
-    bind({ ask: () => this.ask({ body: t.clashAsk, ok: t.overwrite, pull: t.pull, title: t.clash }), send: db.send, ship: db.ship, take: this.take, vacant: db.vacant })
+    db.bind({ ask: () => this.ask({ body: t.clashAsk, ok: t.overwrite, pull: t.pull, title: t.clash }), send: db.send, ship: db.ship, take: this.take, vacant: db.vacant })
   }
 
   hello = () => {

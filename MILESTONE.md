@@ -148,7 +148,7 @@ Tracker for the Svelte rewrite of TX Ledger. Rules and stack live in [AGENTS.md]
 
 **Notes:**
 
-- Browse state on `app`: `filter` (`q`, `entity`, `days`, `from`, `to`, `mode`, `side`), `look` (home name search), `rank` (`col`, `dir`), `cur`, `span`, `logo`. Default `days` is `7`. Last-N filters History, Home, and `#/span`. An empty days value means all dates. `app.sync()` and `app.load()` call `app.open()`, which touches and loads `#/:id` and loads the last-N stack for `#/span`.
+- Browse state on `app`: `filter` (`q`, `entity`, `days`, `from`, `to`, `mode`, `side`), `look` (home name search), `rank` (`col`, `dir`), `cur`, `span`, `logo`. Default `days` is empty, which means all dates. Last-N filters History, Home, and `#/span`. `app.sync()` and `app.load()` call `app.open()`, which touches and loads `#/:id` and loads the last-N stack for `#/span`.
 - `app.cancel(id)` toggles `records.cancelled`. `app.remove(id)` asks first, then deletes and returns to `#/`.
 - `src/Table.svelte` is the shared native table. `cols` entries are `{ id, label, by?, class? }`. A `by` accessor makes the header sortable. `bind:sort` holds `{ col, dir }`. The `row` snippet renders one `<tr>`. M5 reuses it for the entity roster.
 - The records home list is a native `<table>`, unlike the vanilla grid. Only name and sum sort. The first click sorts ascending, the next flips.

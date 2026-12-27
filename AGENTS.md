@@ -168,11 +168,11 @@ Live Svelte app on `dev`:
 - `src/print.css`: global print sheet.
 - `src/Settings.svelte`, `src/Ask.svelte`, `src/Toast.svelte`: settings dialog with the remote sync block, confirm dialog, toast.
 - `src/db.js`: SQLite worker, schema, OPFS, backups.
-- `src/store.js`: database API used by the UI.
+- `src/store.js`: database API used by the UI, including pending remote saves and upload scheduling after writes.
 - `src/ledger.js`: balances, debt effect, statements.
 - `src/search.js`: fuzzy, Persian-aware search and filters.
 - `src/i18n.svelte.js`: reactive en and fa strings, digits, money, dates.
-- `src/remote.js`, `src/sync.js`, `src/push.js`: GitHub remote sync.
+- `src/remote.js`, `src/push.js`: GitHub remote HTTP API and upload worker.
 - `vite.config.js`: base `/tx-ledger/`, `@` alias to `src`, Svelte plugin, generated `sw.js`.
 
 Vanilla reference in `archive/`. Live code must not import from it. Lint and format ignore it.
@@ -188,7 +188,7 @@ Vanilla reference in `archive/`. Live code must not import from it. Lint and for
 - `archive/src/spin.js`: busy indicator.
 - `archive/src/style.css`, `archive/src/doc.css`, `archive/src/print.css`: vanilla styles.
 
-Keep `db.js`, `store.js`, `ledger.js`, `search.js`, `remote.js`, `sync.js`, `push.js`, and `i18n.svelte.js` as the behavioral core. The vanilla UI modules are archived and are replaced by Svelte components.
+Keep `db.js`, `store.js`, `ledger.js`, `search.js`, `remote.js`, `push.js`, and `i18n.svelte.js` as the behavioral core. The vanilla UI modules are archived and are replaced by Svelte components.
 
 Ignore files under `.dev`.
 
