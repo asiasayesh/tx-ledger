@@ -84,6 +84,7 @@
       user-select: none;
       background: var(--semi);
       backdrop-filter: blur(3px);
+      text-shadow: 0 0 4px white;
 
       &[aria-sort='ascending']::after {
         content: ' ↑';
