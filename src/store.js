@@ -132,18 +132,18 @@ export const vacant = () => exec('SELECT (SELECT count(*) FROM records) + (SELEC
 export const patch = (e) => wrote(exec('UPDATE entities SET name = ?, kind = ?, debt = ?, phone = ? WHERE id = ?', e.party, e.kind, e.debt, tel(e.phone), e.ref))
 export const put = (e) => wrote(exec('INSERT INTO entities (name, kind, debt, phone) VALUES (?, ?, ?, ?)', e.name, e.kind, e.debt ?? 0, tel(e.phone)))
 export const wipe = () =>
-  copy().then(() =>
-    call(
+  copy().then(() => {
+    halt()
+    return call(
       'tx',
       ['payments', 'items', 'records', 'entities'].map((k) => [`DELETE FROM ${k}`]),
     ).then((value) => {
-      halt()
       localStorage.wiped = '1'
       delete localStorage.out
       delete localStorage.sha
       return value
-    }),
-  )
+    })
+  })
 export const drop = (id) =>
   wrote(
     call('tx', [
@@ -190,7 +190,7 @@ const finish = (sent, gen) => {
   q.busy = false
   const follow = q.more
   q.more = false
-  if (stale(gen)) return
+  if (stale(gen)) return follow && due(0)
   if (sent && !follow) delete localStorage.out
   if (localStorage.remote !== 'on') return
   if (q.hold) return
@@ -209,10 +209,15 @@ const fail = (e, gen) => {
   finish(false, gen)
 }
 
-const sendDb = async () => {
+const blocked = async (gen) => stale(gen) || wiped() || !!(await q.vacant?.())
+const stop = () => up.postMessage({ op: 'halt' })
+
+const sendDb = async (gen) => {
   const body = await draft()
   if (!body) return { ok: false, status: 0 }
+  if (await blocked(gen)) return { skip: true }
   await q.ship()
+  if (await blocked(gen)) return (stop(), { skip: true })
   return q.send(body)
 }
 
@@ -230,23 +235,30 @@ const bad = (sent) => {
 }
 
 const upload = async (again, gen) => {
-  if (stale(gen) || wiped() || (await q.vacant?.())) return false
+  if (await blocked(gen)) return false
   if (!again && (await clash())) {
+    if (await blocked(gen)) return false
     const next = await allow()
+    if (await blocked(gen)) return false
     if (next === 'pulled') return true
     if (next !== 'go') return Promise.reject(held)
   }
-  const sent = await sendDb()
+  const sent = await sendDb(gen)
+  if (sent.skip || (await blocked(gen))) return false
   if (sent.status === 409 && !again) {
     const next = await allow()
+    if (await blocked(gen)) return false
     if (next === 'pulled') return true
     if (next !== 'go') return Promise.reject(held)
     return upload(true, gen)
   }
   if (sent.status === 409) return Promise.reject(held)
   if (!sent.ok) return Promise.reject(bad(sent))
-  if (!wiped()) localStorage.sha = sent.sha || (await peek())
-  return !stale(gen)
+  if (await blocked(gen)) return false
+  const sha = sent.sha || (await peek())
+  if (await blocked(gen)) return false
+  localStorage.sha = sha
+  return true
 }
 
 const go = () => {
@@ -281,6 +293,7 @@ export const halt = () => {
   q.more = false
   q.hold = false
   clearTimeout(q.timer)
+  stop()
 }
 
 export const flush = () => {

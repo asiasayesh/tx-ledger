@@ -12,19 +12,20 @@ Tracker for the Svelte rewrite of TX Ledger. Rules and stack live in [AGENTS.md]
 
 ## Overview
 
-| ID  | Milestone          | Status   |
-| --- | ------------------ | -------- |
-| M0  | Docs               | complete |
-| M1  | Scaffold           | complete |
-| M2  | Chrome and routing | complete |
-| M3  | Records browse     | complete |
-| M4  | Record edit        | complete |
-| M5  | Entities           | complete |
-| M6  | Print              | complete |
-| M7  | Settings and files | complete |
-| M8  | Remote sync        | complete |
-| M9  | PWA and cutover    | complete |
-| M10 | Remote reliability | complete |
+| ID  | Milestone            | Status      |
+| --- | -------------------- | ----------- |
+| M0  | Docs                 | complete    |
+| M1  | Scaffold             | complete    |
+| M2  | Chrome and routing   | complete    |
+| M3  | Records browse       | complete    |
+| M4  | Record edit          | complete    |
+| M5  | Entities             | complete    |
+| M6  | Print                | complete    |
+| M7  | Settings and files   | complete    |
+| M8  | Remote sync          | complete    |
+| M9  | PWA and cutover      | complete    |
+| M10 | Remote reliability   | complete    |
+| M11 | Monthly data backups | in progress |
 
 ## M0 Docs
 
@@ -379,10 +380,32 @@ Tracker for the Svelte rewrite of TX Ledger. Rules and stack live in [AGENTS.md]
 
 **Notes:**
 
-- Browser OPFS remains the source of truth. GitHub is a backup copy. Git history is the long archive. No monthly backups.
+- Browser OPFS remains the source of truth. GitHub is a backup copy. M11 replaces git history as the long archive with monthly snapshots.
 - `localStorage.out` still means a pending upload. Wipe sets `localStorage.wiped`, clears `out` and `sha`, and blocks upload of a wiped or empty ledger. Letterhead writes do not clear `wiped`. The next ledger write or successful pull clears `wiped`. After wipe, an empty local ledger with a remote `db.sqlite` offers the existing pull confirm.
 - `sync.catchup()` flushes pending `out` without requiring auto-save. `sync.halt()` bumps a generation so a late upload cannot write `sha` or clear `out` after wipe, import, Offline, or credential change.
 - Slot index is the local `sv` day modulo 3. Same-day backups overwrite that slot. Leftover `YYYY-MM-DD` backup files are deleted after a slot write.
 - Probe and GitHub calls time out. Rate-limit 403/429 retries. Auth failure still disarms.
 - Reconcile runs only on full probes: startup after load, reconnect, pageshow, and visible resume. Settings credential typing still validates without pulling.
 - Empty local and never synced, with a remote `db.sqlite`, offers the existing pull confirm.
+
+## M11 Monthly data backups
+
+**Status:** in progress
+
+**Goal:** Keep the latest `db.sqlite` at the data-repo root, store one monthly snapshot, and squash history every quarter so the branch does not grow thousands of commits.
+
+**Scope:**
+
+- Ship a copy-paste workflow and install notes in `backup/`.
+- Snapshot the previous Gregorian month to `months/YYYY-MM.sqlite` without overwriting.
+- Squash on January, April, July, and October, or when a manual run asks for it.
+- Keep app sync on `db.sqlite` blob SHA. No Settings or remote API change.
+
+**Done criteria:**
+
+- The template lives in this repo. This repo's workflows stay Pages-only.
+- A first run writes last month's snapshot and leaves `db.sqlite` unchanged.
+- A squash leaves one reachable commit with the latest `db.sqlite` at the root.
+- A second run does not overwrite an existing monthly file.
+- After squash, pull and upload still see the same `db.sqlite` blob SHA.
+- A concurrent push makes `--force-with-lease` fail.

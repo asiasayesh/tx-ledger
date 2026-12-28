@@ -6,7 +6,7 @@ Handbook for agents working on TX Ledger. Read this file and [MILESTONE.md](MILE
 
 TX Ledger is an offline-first sale and purchase ledger. It tracks documents (records), parties (entities), line items, payments, and each entity's running debt. It is bilingual (Persian RTL and English LTR), uses the Persian calendar in Persian mode, prints invoices and statements, and installs as a PWA.
 
-It is a client-only app. There is no server. SQLite runs in the browser through WASM and is stored in OPFS. Optional sync copies the database file to a private GitHub repository. It is deployed to GitHub Pages under `/tx-ledger/`.
+It is a client-only app. There is no server. SQLite runs in the browser through WASM and is stored in OPFS. Optional sync copies the database file to a private GitHub repository. That data repo keeps the latest `db.sqlite` at the root, one snapshot per month under `months/`, and a quarterly history squash from [`backup/monthly.yml`](backup/monthly.yml). It is deployed to GitHub Pages under `/tx-ledger/`.
 
 ## Rewrite status
 
@@ -54,7 +54,7 @@ Old SQLite files must open, import, and export unchanged. Nothing about the data
 - Keep the OPFS SAH pool name `registry` and the file `/registry.sqlite3`, so an existing browser keeps its data.
 - Keep the OPFS `backups` directory, one backup per day, 3 slot files named `0.sqlite3`, `1.sqlite3`, and `2.sqlite3`.
 - Keep import accepting `.sqlite`, `.sqlite3`, `.db`, and export as raw SQLite bytes named `tx-ledger-<date>.sqlite3`.
-- Keep the remote layout: `db.sqlite` at the repo root. Git history is the remote archive.
+- Keep the remote layout: `db.sqlite` at the repo root. Monthly snapshots live at `months/YYYY-MM.sqlite`. Git history is compacted every quarter. The copy-paste workflow is [`backup/monthly.yml`](backup/monthly.yml).
 - Keep the save rules in `src/store.js`: an `other` party is matched by trimmed name, deleting an entity detaches its records and keeps `party`, and saving a record replaces its items and payments in one transaction.
 
 Data modules may be reshaped into a cleaner API for Svelte consumers. The bytes on disk and the meaning of every column stay the same.
@@ -173,6 +173,7 @@ Live Svelte app on `dev`:
 - `src/search.js`: fuzzy, Persian-aware search and filters.
 - `src/i18n.svelte.js`: reactive en and fa strings, digits, money, dates.
 - `src/remote.js`, `src/push.js`: GitHub remote HTTP API and upload worker.
+- `backup/monthly.yml`, `backup/README.md`: data-repo monthly snapshot and quarterly squash workflow. Copy it into the private data repo. This app repo's `.github/workflows/` stays Pages-only.
 - `vite.config.js`: base `/tx-ledger/`, `@` alias to `src`, Svelte plugin, generated `sw.js`.
 
 Vanilla reference in `archive/`. Live code must not import from it. Lint and format ignore it.
