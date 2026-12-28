@@ -12,20 +12,20 @@ Tracker for the Svelte rewrite of TX Ledger. Rules and stack live in [AGENTS.md]
 
 ## Overview
 
-| ID  | Milestone            | Status      |
-| --- | -------------------- | ----------- |
-| M0  | Docs                 | complete    |
-| M1  | Scaffold             | complete    |
-| M2  | Chrome and routing   | complete    |
-| M3  | Records browse       | complete    |
-| M4  | Record edit          | complete    |
-| M5  | Entities             | complete    |
-| M6  | Print                | complete    |
-| M7  | Settings and files   | complete    |
-| M8  | Remote sync          | complete    |
-| M9  | PWA and cutover      | complete    |
-| M10 | Remote reliability   | complete    |
-| M11 | Monthly data backups | in progress |
+| ID  | Milestone            | Status   |
+| --- | -------------------- | -------- |
+| M0  | Docs                 | complete |
+| M1  | Scaffold             | complete |
+| M2  | Chrome and routing   | complete |
+| M3  | Records browse       | complete |
+| M4  | Record edit          | complete |
+| M5  | Entities             | complete |
+| M6  | Print                | complete |
+| M7  | Settings and files   | complete |
+| M8  | Remote sync          | complete |
+| M9  | PWA and cutover      | complete |
+| M10 | Remote reliability   | complete |
+| M11 | Monthly data backups | complete |
 
 ## M0 Docs
 
@@ -390,7 +390,7 @@ Tracker for the Svelte rewrite of TX Ledger. Rules and stack live in [AGENTS.md]
 
 ## M11 Monthly data backups
 
-**Status:** in progress
+**Status:** complete
 
 **Goal:** Keep the latest `db.sqlite` at the data-repo root, store one monthly snapshot, and squash history every quarter so the branch does not grow thousands of commits.
 
@@ -409,3 +409,11 @@ Tracker for the Svelte rewrite of TX Ledger. Rules and stack live in [AGENTS.md]
 - A second run does not overwrite an existing monthly file.
 - After squash, pull and upload still see the same `db.sqlite` blob SHA.
 - A concurrent push makes `--force-with-lease` fail.
+
+**Notes:**
+
+- The workflow template is `backup/monthly.yml`. Copy it to the private data repo as `.github/workflows/monthly.yml`. Keep it out of this app repo's `.github/workflows/`.
+- Snapshot path is `months/YYYY-MM.sqlite`. `archive/` stays the vanilla UI reference in this app repo.
+- Squash runs on January, April, July, and October, or when a manual run sets `squash`. Other months only add the snapshot commit.
+- App sync still keys off the `db.sqlite` blob SHA. A snapshot or squash that leaves those bytes unchanged does not look like a clash.
+- `--force-with-lease` uses the tip after the snapshot push. If the app uploads during squash, the rewrite fails and the workflow should be rerun.
